@@ -36,10 +36,22 @@ incoming() { # name, number, expected: blocked | rings
 adb install -r "$APK"
 open_app; shot 1-first-launch
 
-tap "Turn on protection"; shot 2-role-prompt
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell cmd role add-role-holder android.app.role.CALL_SCREENING "$PKG"
-check "role granted" "$PKG" "$(adb shell cmd role get-role-holders android.app.role.CALL_SCREENING | tr -d '\r')"
+adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG"
+role_granted=false
+for _ in {1..15}; do
+  holders=$(adb shell cmd role get-role-holders --user 0 android.app.role.CALL_SCREENING | tr -d '\r')
+  if printf '%s\n' "$holders" | grep -Fxq "$PKG"; then
+    role_granted=true
+    break
+  fi
+  sleep 1
+done
+if [ "$role_granted" != true ]; then
+  check "role granted" "$PKG" "${holders:-<none>}"
+  exit 1
+fi
+echo "PASS  role granted ($PKG)"
+open_app; shot 2-protection-on
 
 # Seed one rule of each type, plus one for a number that will be saved as a contact.
 adb shell am force-stop "$PKG"
