@@ -1,0 +1,62 @@
+name: CallBlocker
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+targets:
+  CallBlocker:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Call Blocker
+        UILaunchScreen: {}
+    entitlements:
+      path: App/CallBlocker.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.example.callblocker]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker
+    dependencies:
+      - target: CallDirectory
+  CallDirectory:
+    type: app-extension
+    platform: iOS
+    sources: [Extension, Shared]
+    info:
+      path: Extension/Info.plist
+      properties:
+        CFBundleDisplayName: Call Blocker
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+    entitlements:
+      path: Extension/CallDirectory.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.example.callblocker]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.callblocker.CallDirectory
+  CallBlockerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: CallBlocker
+schemes:
+  CallBlocker:
+    build:
+      targets:
+        CallBlocker: all
+    test:
+      targets: [CallBlockerTests]
