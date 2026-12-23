@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
-"""Draws the NoRing PNG icons (needs Pillow). The Android icon is the vector in res/drawable."""
-import math
+"""Draws the NoRing PNG icons (needs Pillow): a keypad whose diagonal is the block slash.
+The Android icon is the same design as a vector in res/drawable."""
 import os
 from PIL import Image, ImageDraw
 
-BG = '#B3261E'
-def arc(cx, cy, r, a0, a1, n=16):
-    return [(cx + r*math.cos(math.radians(a0+(a1-a0)*i/n)), cy + r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
-bell = arc(54, 48, 15, 180, 360) + [(69,62),(75,68),(75,71),(33,71),(33,68),(39,62)]
-knob = arc(54, 33, 4, 0, 360)
-clapper = arc(54, 73, 6, 0, 180)
-slash = [(34,32),(75,76)]
+WHITE, BG, ACCENT = "#FFFFFF", "#1F2A5C", "#FF6B57"
+
+
 def render(size):
-    N = 4096; view = 76; off = (108-view)/2; k = N/view
-    im = Image.new('RGB', (N,N), BG); d = ImageDraw.Draw(im)
-    T = lambda pts: [((x-off)*k, (y-off)*k) for x,y in pts]
-    for poly in (knob, bell, clapper): d.polygon(T(poly), fill='white')
-    for w, c in ((11, BG), (5, 'white')):
-        d.line(T(slash), fill=c, width=int(w*k))
-        for x,y in T(slash):
-            r = w*k/2; d.ellipse((x-r,y-r,x+r,y+r), fill=c)
-    return im.resize((size,size), Image.LANCZOS)
+    n, view = 4096, 76
+    k, off = n / view, (108 - view) / 2
+    image = Image.new("RGB", (n, n), BG)
+    draw = ImageDraw.Draw(image)
+
+    def box(x, y, r):
+        return [(x - r - off) * k, (y - r - off) * k, (x + r - off) * k, (y + r - off) * k]
+
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            if i != j:
+                draw.ellipse(box(54 + 12 * i, 54 + 12 * j, 3.2), fill=WHITE)
+    draw.ellipse(box(54, 54, 29.5), outline=WHITE, width=int(5 * k))
+    ends = [54 - 19.09, 54 + 19.09]
+    draw.line([((v - off) * k, (v - off) * k) for v in ends], fill=ACCENT, width=int(7 * k))
+    for v in ends:
+        draw.ellipse(box(v, v, 3.5), fill=ACCENT)
+    return image.resize((size, size), Image.LANCZOS)
+
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 os.makedirs("store", exist_ok=True)
