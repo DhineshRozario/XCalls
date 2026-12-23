@@ -114,7 +114,8 @@ fun NoRingApp(
         floatingActionButton = {
             if (tab == 0) ExtendedFloatingActionButton(
                 onClick = { adding = true },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                // Material hides the label text from accessibility, so the icon carries the name.
+                icon = { Icon(Icons.Filled.Add, contentDescription = "Add rule") },
                 text = { Text("Add rule") },
             )
         },

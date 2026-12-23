@@ -1,6 +1,7 @@
 # NoRing
 
 A call-blocking app for Android and iOS. Blocks a fixed number, a number range or a regular expression.
+Design details: [docs/LOW_LEVEL_DESIGN.md](docs/LOW_LEVEL_DESIGN.md).
 You can build both apps online with GitHub Actions, so a Windows laptop is enough.
 
 ## 1. Set up your laptop (once)
@@ -46,7 +47,8 @@ explorer "apk-$id"
 ### Install on your phone (Android 10+)
 1. Copy `app-debug.apk` to the phone (USB, or upload it to your own Drive).
 2. Open it and allow installation from that source.
-3. Open NoRing, tap **Enable call blocking** and accept.
+3. Open NoRing, tap **Turn on protection**, choose NoRing and confirm.
+4. To block numbers that are in your Contacts too, tap **Allow** on the contacts card.
 
 Each online build is signed with a new debug key. Uninstall the old version before installing
 a new one; this deletes your rules.
@@ -72,9 +74,9 @@ The build appears in the TestFlight app. This release step has not been run yet.
 |---|---|---|
 | When a call arrives | The phone asks NoRing, which checks your rules | iOS checks a list NoRing loaded earlier |
 | After changing rules | Applies at once | The app reloads the list |
-| Turn it on | Tap **Enable call blocking** | Settings > Apps > Phone > Call Blocking & Identification |
+| Turn it on | Tap **Turn on protection** | Settings > Apps > Phone > Call Blocking & Identification |
 
-Android lets hidden numbers and callers saved in your Contacts through.
+Android lets saved contacts through unless you allow Contacts access.
 
 ### Rule format
 Write numbers as `+447700900123` or `07700900123`. The default country code is 44.
@@ -91,7 +93,7 @@ Apple developer forum reports say iOS 26 may let a blocked number ring if you ha
 ## 6. Test it
 1. Add a fixed rule for a second phone's number. Check that number is not in your Contacts.
 2. Use **Test** in the app: it should say Blocked.
-3. Call from the second phone. It should not ring.
+3. Call from the second phone. It should not ring, and the **Activity** tab should list it.
 
 ## Cost
 GitHub Free gives private repositories 2,000 Actions minutes a month. macOS minutes use them

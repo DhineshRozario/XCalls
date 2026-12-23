@@ -14,7 +14,7 @@ tap() { # tap the centre of the first element with this text
   read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
 for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
-    if f"text=\"{sys.argv[1]}\"" in node:
+    if f"text=\"{sys.argv[1]}\"" in node or f"content-desc=\"{sys.argv[1]}\"" in node:
         a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", node).groups())
         print((a + c) // 2, (b + d) // 2)
         break

@@ -55,8 +55,8 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           script: |
-            cd android && gradle connectedDebugAndroidTest assembleDebug
-            bash tools/e2e.sh
+            cd android && gradle assembleDebug
+            bash tools/e2e.sh; calls=$?; cd android && gradle connectedDebugAndroidTest && exit $calls
       - name: Publish screenshots
         if: always() && github.event_name != 'pull_request'
         run: |

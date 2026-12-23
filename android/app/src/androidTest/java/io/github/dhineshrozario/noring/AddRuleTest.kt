@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -29,10 +30,10 @@ class AddRuleTest {
     val screen = createAndroidComposeRule<MainActivity>()
 
     private fun add(tab: String?, fields: List<Pair<String, String>>) {
-        screen.onNodeWithText("Add rule").performClick()
+        screen.onNodeWithContentDescription("Add rule").performClick()
         if (tab != null) screen.onNodeWithText(tab).performClick()
         fields.forEach { (label, text) -> screen.onNodeWithText(label).performTextInput(text) }
-        screen.onNodeWithText("Save rule").performClick()
+        screen.onNodeWithText("Save rule").performScrollTo().performClick()
         screen.waitForIdle()
     }
 

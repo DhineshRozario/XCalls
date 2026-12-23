@@ -1,0 +1,213 @@
+# NoRing: Low-Level Design
+
+Version 1.1 (Android), 1.0 (iOS). Covers the code on the `main` branch.
+
+## 1. Scope
+NoRing rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
+number range, or a regular expression. Outgoing calls are never changed.
+
+Not in scope: SMS, VoIP calls (WhatsApp, Teams and similar), online spam lists, accounts, sync.
+
+## 2. Architecture
+There is no server. Each platform is a native app with on-device storage.
+
+```mermaid
+flowchart LR
+  subgraph Android
+    UI[MainActivity + Compose screens] <--> Store[(SharedPreferences: rules)]
+    Telecom[Android Telecom] -->|onScreenCall| Svc[BlockerService]
+    Svc --> Matcher
+    Svc <--> Store
+    UI --> Matcher
+  end
+  subgraph iOS
+    App[SwiftUI app] <--> Group[(App Group UserDefaults)]
+    App -->|reloadExtension| Ext[Call Directory extension]
+    Ext --> Group
+    Ext -->|sorted number list| CallKit
+  end
+```
+
+| | Android | iOS |
+|---|---|---|
+| Minimum OS | 10 (API 29), targets API 36 | 16 |
+| Language / UI | Kotlin, Jetpack Compose, Material 3 | Swift, SwiftUI |
+| Blocking API | `CallScreeningService` + `ROLE_CALL_SCREENING` | CallKit `CXCallDirectoryProvider` |
+| When rules run | As each call arrives | In advance, when the list is loaded |
+
+## 3. Android
+
+### 3.1 Files (`android/app/src/main/java/io/github/dhineshrozario/noring`)
+| File | Responsibility |
+|---|---|
+| `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
+| `RuleStore.kt` | Persistence of rules, country code and checked calls |
+| `BlockerService.kt` | Decides whether to reject each incoming call |
+| `MainActivity.kt` | `UiState`, role and permission requests, wiring |
+| `Screens.kt` | Rules, Activity and Test tabs, add-rule sheet |
+| `Theme.kt` | Light and dark colour schemes |
+
+### 3.2 Classes
+```mermaid
+classDiagram
+  class Rule { RuleType type; String value; String end }
+  class CallEntry { String number; Boolean blocked; Long time }
+  class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
+  class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; firstMatch(rules, number, cc) Rule? }
+  class RuleStore { countryCode; load(); save(rules); calls(); log(entry); saveCalls(list) }
+  class BlockerService { onScreenCall(details) }
+  class MainActivity { UiState state; refresh(); requestRole() }
+  BlockerService --> RuleStore
+  BlockerService --> Matcher
+  MainActivity --> RuleStore
+  Matcher --> Rule
+  Matcher --> Numbers
+  RuleStore --> CallEntry
+```
+
+### 3.3 Permissions and role
+| Item | Why | Required |
+|---|---|---|
+| `ROLE_CALL_SCREENING` (the "caller ID & spam app") | Lets Android send calls to `BlockerService` | Yes |
+| `READ_CONTACTS` | Without it Android does not send calls from saved contacts | No, user opts in |
+| `BIND_SCREENING_SERVICE` on the service | Only the system can bind to it | Declared in the manifest |
+
+The app does not request call log, phone state or internet permissions. The role is not listed
+under the app's permissions in Settings; it is under **Default apps > Caller ID & spam app**.
+
+If the role prompt returns without the role (Android stops showing it after repeated refusals), the
+app opens the default apps screen. If Contacts is permanently refused, it opens the app's settings.
+
+### 3.4 Incoming call sequence
+```mermaid
+sequenceDiagram
+  participant C as Caller
+  participant T as Android Telecom
+  participant S as BlockerService
+  participant R as RuleStore
+  participant M as Matcher
+  C->>T: incoming call
+  T->>S: onScreenCall(details)
+  alt direction is not incoming
+    S->>T: allow
+  else incoming
+    S->>R: load() and countryCode
+    S->>M: isBlocked(rules, number)
+    M-->>S: true or false (false on any error)
+    S->>T: respondToCall(reject, no notification) or allow
+    S->>R: log(number, blocked, time)
+  end
+```
+The service answers before it writes the log, so storage cannot delay the decision. Android allows
+a few seconds for a response. Any error lets the call through.
+
+A blocked call is rejected with `setDisallowCall` and `setRejectCall`. No missed-call notification
+is shown. The call still appears in the phone's call log.
+
+### 3.5 Screens
+| Screen | Content |
+|---|---|
+| Rules | Protection status, contacts opt-in, rule list, delete with Undo, **Add rule** |
+| Add rule (bottom sheet) | Number, Range or Pattern; example chips; validation on save |
+| Activity | Last 100 incoming calls checked, with a **Block** action on allowed ones |
+| Test | Which rule, if any, blocks a typed number; default country code |
+
+State is one immutable `UiState`, re-read from `RuleStore` on start, on resume, on window focus and
+after every change.
+
+## 4. Data model
+Android, SharedPreferences file `rules`:
+
+| Key | Type | Example |
+|---|---|---|
+| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999"}]` |
+| `cc` | String | `44` |
+| `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","blocked":true,"time":1798060000000}]` |
+
+iOS, `UserDefaults` in `group.io.github.dhineshrozario.noring`: `rules` (JSON-encoded `[Rule]` with
+`id`, `type`, `value`, `start`, `end`) and `cc`.
+
+Both apps allow system backup of this data.
+
+## 5. Matching
+
+### 5.1 Normalisation
+1. Remove spaces and `- ( ) .`
+2. `+x` becomes `x`; `00x` becomes `x`; `0x` becomes country code + `x`
+3. Require 3 to 15 digits
+4. Android keeps `+digits` as text. iOS keeps an `Int64`.
+
+### 5.2 Rule types
+| Type | Match condition | Validation |
+|---|---|---|
+| Fixed | Normalised numbers are equal | Valid number |
+| Range | Same length and `first <= n <= last` | Both valid, same length, in order |
+| Regex | The **whole** number matches | Compiles and is not blank |
+
+Rules are checked in the order they were added and the first match wins. There is no allow list.
+
+**Platform difference:** Android tries a pattern against both `+44...` and `0...`. iOS tries only
+`+44...`, so write iOS patterns in that form.
+
+Complexity on Android is O(number of rules) per call.
+
+## 6. iOS
+
+### 6.1 Files
+| File | Responsibility |
+|---|---|
+| `Shared/Rules.swift` | `Rule`, `Numbers`, `Interval`, `BlockList` |
+| `Shared/RuleStore.swift` | App Group persistence |
+| `Extension/CallDirectoryHandler.swift` | Loads blocked numbers into CallKit |
+| `App/NoRingApp.swift` | Single-screen SwiftUI app |
+
+### 6.2 Loading the list
+iOS runs no app code when a call arrives, so the extension lists every blocked number.
+
+1. Turn each rule into an interval `[low, high]`, with an optional regex filter. A regex rule
+   therefore needs a from and to number.
+2. Reject the set if the intervals cover more than 2,000,000 candidates.
+3. Split all intervals at their edges and walk the segments in order, which gives ascending numbers
+   without duplicates and without building a large array.
+4. Call `addBlockingEntry` for each, replacing earlier entries on an incremental load.
+
+CallKit does not tell the app about blocked calls, so iOS has no Activity tab. The user enables the
+extension under Settings > Apps > Phone > Call Blocking & Identification.
+
+## 7. Error handling
+| Case | Behaviour |
+|---|---|
+| Invalid rule input | Message under the fields; nothing saved |
+| Unreadable rules during a call | Call is allowed |
+| Hidden number | Allowed, listed as "Hidden number" if Android sends it |
+| iOS extension load failure | Error shown in the app's status section |
+
+## 8. Privacy and security
+- No network permission on Android and no network code on either platform.
+- Numbers are not written to the system log.
+- The only exported Android components are the launcher activity and the service, which needs a
+  system permission to bind.
+
+## 9. Testing
+| Level | What | Where |
+|---|---|---|
+| Unit | Matching and validation | `MatcherTest.kt`, `BlockListTests.swift` |
+| Screen | Add all three rule types, test a number, delete | `AddRuleTest.kt` |
+| End to end | Simulated incoming and outgoing calls on an emulator | `tools/e2e.sh` |
+| Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
+
+## 10. Build and release
+| Workflow | Trigger | Output |
+|---|---|---|
+| `android.yml` | Android changes or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
+| `ios.yml` | iOS changes or manual | Simulator build and unit tests |
+| `release.yml` | Manual | Signed `.aab`, or TestFlight upload. Needs secrets; not yet run |
+
+See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declaration to justify
+`READ_CONTACTS`.
+
+## 11. Limitations and next steps
+- No allow list, rule editing, or schedules.
+- Patterns are not checked for catastrophic backtracking.
+- Debug APKs from CI are signed with a new key each time, so uninstall before reinstalling.
+- iOS UI has not had the redesign that Android has.
