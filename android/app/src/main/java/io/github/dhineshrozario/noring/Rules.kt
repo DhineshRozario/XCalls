@@ -3,13 +3,13 @@ package io.github.dhineshrozario.noring
 /** Pure matching logic, no Android imports, so it can be unit tested on the JVM. */
 enum class RuleType { EXACT, RANGE, REGEX }
 
-/** EXACT: value. RANGE: value..end. REGEX: value (matched against "+<digits>"). */
+/** EXACT: value. RANGE: value..end. REGEX: value. */
 data class Rule(val type: RuleType, val value: String, val end: String = "")
 
 object Numbers {
     /** Returns "+<country><number>", or null if the input is not a phone number. */
     fun normalise(raw: String, countryCode: String = "44"): String? {
-        var s = raw.filterNot { it in " -()." }
+        var s = raw.filterNot { it.isWhitespace() || it in "-()." }
         s = when {
             s.startsWith("+") -> s.drop(1)
             s.startsWith("00") -> s.drop(2)
@@ -19,25 +19,29 @@ object Numbers {
         if (s.length !in 3..15 || s.any { it !in '0'..'9' }) return null
         return "+$s"
     }
+
+    /** The way the number is dialled at home, e.g. "07700900123", or null if it is foreign. */
+    fun national(normalised: String, countryCode: String): String? =
+        if (normalised.startsWith("+$countryCode")) "0" + normalised.drop(countryCode.length + 1) else null
 }
 
 object Matcher {
-    /** Returns an error message, or null if the rule is valid. */
+    /** Returns a message the user can act on, or null if the rule is valid. */
     fun validate(rule: Rule, countryCode: String = "44"): String? = when (rule.type) {
         RuleType.EXACT ->
-            if (Numbers.normalise(rule.value, countryCode) == null) "Invalid number" else null
+            if (Numbers.normalise(rule.value, countryCode) == null) "Enter a valid phone number" else null
         RuleType.RANGE -> {
             val a = Numbers.normalise(rule.value, countryCode)
             val b = Numbers.normalise(rule.end, countryCode)
             when {
-                a == null || b == null -> "Invalid number"
-                a.length != b.length -> "Start and end must be the same length"
-                a > b -> "Start must not be greater than end"
+                a == null || b == null -> "Enter a valid first and last number"
+                a.length != b.length -> "Both numbers must have the same number of digits"
+                a > b -> "The first number must not be greater than the last"
                 else -> null
             }
         }
         RuleType.REGEX ->
-            if (rule.value.isBlank() || runCatching { Regex(rule.value) }.isFailure) "Invalid regex" else null
+            if (rule.value.isBlank() || runCatching { Regex(rule.value) }.isFailure) "Enter a valid pattern" else null
     }
 
     fun matches(rule: Rule, number: String, countryCode: String = "44"): Boolean {
@@ -51,10 +55,16 @@ object Matcher {
                 // Equal-length digit strings sort the same way as the numbers.
                 n.length == a.length && n >= a && n <= b
             }
-            RuleType.REGEX -> Regex(rule.value).matches(n)
+            // A pattern may be written either way: +447700... or 07700...
+            RuleType.REGEX -> Regex(rule.value).let { regex ->
+                regex.matches(n) || Numbers.national(n, countryCode)?.let(regex::matches) == true
+            }
         }
     }
 
+    fun firstMatch(rules: List<Rule>, number: String, countryCode: String = "44"): Rule? =
+        rules.firstOrNull { matches(it, number, countryCode) }
+
     fun isBlocked(rules: List<Rule>, number: String, countryCode: String = "44") =
-        rules.any { matches(it, number, countryCode) }
+        firstMatch(rules, number, countryCode) != null
 }

@@ -40,4 +40,11 @@ class MatcherTest {
         assertNotNull(Matcher.validate(Rule(RuleType.RANGE, "+441234", "+4412345")))
         assertFalse(Matcher.isBlocked(emptyList(), "+447700900123"))
     }
+
+    @Test fun patternMayUseTheNationalForm() {
+        val national = Rule(RuleType.REGEX, "07700.*")
+        assertTrue(Matcher.matches(national, "+447700900123"))
+        assertTrue(Matcher.matches(national, "07700900123"))
+        assertFalse(Matcher.matches(national, "+17700900123"))
+    }
 }

@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -11,7 +12,8 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
-        versionName = "1.0"
+        versionName = "1.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val keystore = System.getenv("KEYSTORE_FILE")
     signingConfigs {
@@ -22,6 +24,7 @@ android {
             keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
+    buildFeatures { compose = true }
     buildTypes {
         release { signingConfig = signingConfigs.findByName("release") }
     }
@@ -33,5 +36,16 @@ android {
 }
 
 dependencies {
+    val compose = platform("androidx.compose:compose-bom:2024.12.01")
+    implementation(compose)
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.activity:activity-compose:1.9.3")
+
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation(compose)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# End-to-end test on an emulator: real incoming calls through Android's telephony stack.
+set -uo pipefail
+PKG=io.github.dhineshrozario.noring
+APK=android/app/build/outputs/apk/debug/app-debug.apk
+SHOTS=screenshots
+mkdir -p "$SHOTS"
+failures=0
+
+shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
+open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
+tap() { # tap the centre of the first element with this text
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if f"text=\"{sys.argv[1]}\"" in node:
+        a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", node).groups())
+        print((a + c) // 2, (b + d) // 2)
+        break
+' "$1")
+  adb shell input tap "${x:-0}" "${y:-0}"; sleep 2
+}
+prefs() { adb shell "run-as $PKG cat shared_prefs/rules.xml" 2>/dev/null; }
+call_state() { adb shell dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]' | cut -d= -f2; }
+check() { # name, expected, actual
+  if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1)); fi
+}
+incoming() { # name, number, expected: blocked | rings
+  adb emu gsm call "$2" >/dev/null; sleep 7
+  if [ "$(call_state)" = "1" ]; then result=rings; else result=blocked; fi
+  check "$1" "$3" "$result"
+  adb emu gsm cancel "$2" >/dev/null 2>&1; sleep 4
+}
+
+adb install -r "$APK"
+open_app; shot 1-first-launch
+
+tap "Turn on protection"; shot 2-role-prompt
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell cmd role add-role-holder android.app.role.CALL_SCREENING "$PKG"
+check "role granted" "$PKG" "$(adb shell cmd role get-role-holders android.app.role.CALL_SCREENING | tr -d '\r')"
+
+# Seed one rule of each type, plus one for a number that will be saved as a contact.
+adb shell am force-stop "$PKG"
+python3 - > rules.xml <<'PY'
+import json, html
+rules = [("EXACT", "07700900123", ""), ("RANGE", "02079460000", "02079460999"),
+         ("REGEX", "08451.*", ""), ("EXACT", "07700900555", "")]
+data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules])
+print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string></map>')
+PY
+adb push rules.xml /data/local/tmp/rules.xml >/dev/null
+adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/rules.xml shared_prefs/rules.xml'"
+open_app; shot 3-rules
+adb shell input keyevent KEYCODE_HOME; sleep 2
+
+incoming "fixed number"            07700900123  blocked
+incoming "range"                   02079460500  blocked
+incoming "pattern (national form)" 08451234567  blocked
+incoming "number with no rule"     07700900999  rings
+
+# Outgoing calls must not be touched or logged.
+before=$(prefs | grep -o '07700900123' | wc -l)
+adb shell am start -a android.intent.action.CALL -d tel:07700900123 >/dev/null; sleep 6
+check "outgoing call to a blocked number goes through" 2 "$(call_state)"
+check "outgoing call is not logged" "$before" "$(prefs | grep -o '07700900123' | wc -l)"
+adb emu gsm cancel 07700900123 >/dev/null 2>&1; adb shell input keyevent KEYCODE_ENDCALL; sleep 4
+
+# A saved contact: rings without Contacts access, blocked with it.
+adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
+adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
+  --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:07700900555
+sleep 5
+incoming "saved contact without Contacts access" 07700900555 rings
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+incoming "saved contact with Contacts access"    07700900555 blocked
+
+open_app; shot 4-protection-on
+tap "Activity"; shot 5-activity
+tap "Test"; shot 6-test
+tap "Rules"; tap "Add rule"; shot 7-add-rule
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell cmd uimode night yes; open_app; shot 8-dark
+
+echo "$failures failure(s)"
+[ "$failures" -eq 0 ]
