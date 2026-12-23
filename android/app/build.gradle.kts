@@ -4,14 +4,26 @@ plugins {
 }
 
 android {
-    namespace = "com.example.callblocker"
-    compileSdk = 35
+    namespace = "io.github.dhineshrozario.noring"
+    compileSdk = 36
     defaultConfig {
-        applicationId = "com.example.callblocker"
+        applicationId = "io.github.dhineshrozario.noring"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 1
+        targetSdk = 36
+        versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
         versionName = "1.0"
+    }
+    val keystore = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        release { signingConfig = signingConfigs.findByName("release") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

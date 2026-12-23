@@ -1,4 +1,4 @@
-package com.example.callblocker
+package io.github.dhineshrozario.noring
 
 /** Pure matching logic, no Android imports, so it can be unit tested on the JVM. */
 enum class RuleType { EXACT, RANGE, REGEX }

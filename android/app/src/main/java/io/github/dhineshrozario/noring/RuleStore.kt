@@ -1,4 +1,4 @@
-package com.example.callblocker
+package io.github.dhineshrozario.noring
 
 import android.content.Context
 import org.json.JSONArray

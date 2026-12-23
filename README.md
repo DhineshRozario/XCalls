@@ -6,16 +6,18 @@ Numbers are normalised to +<country code><number>; the default country code is 4
 
 ## Android (Android 10+)
 1. Open the `android` folder in Android Studio and let it sync.
-2. Run on a real phone, tap **Enable call blocking** and accept both prompts
-   (call screening role, and Contacts so saved callers are screened too).
+2. Run on a real phone, tap **Enable call blocking** and accept the call
+   screening role.
 3. Tests: run `MatcherTest` in Android Studio.
 
-Rules are checked live as each call arrives. Hidden numbers are let through.
+Rules are checked live as each call arrives. Hidden numbers and callers saved in your
+Contacts are let through.
 
 ## iOS (16+)
-1. `brew install xcodegen`, then `cd ios && xcodegen && open CallBlocker.xcodeproj`.
-2. Set your signing team on both app targets. Change `com.example.callblocker` to your own ID
-   everywhere (project.yml, RuleStore.swift, CallBlockerApp.swift), including the App Group.
+1. `pip install pillow && python3 tools/make_icons.py` to draw the icon.
+   Then `brew install xcodegen` and `cd ios && xcodegen && open NoRing.xcodeproj`.
+2. Set your signing team on both app targets. The bundle ID is
+   `io.github.dhineshrozario.noring`.
 3. Run on a real iPhone. Turn the app on under Settings > Apps > Phone >
    Call Blocking & Identification, return to the app and tap **Reload block list**.
 
@@ -27,9 +29,7 @@ Rules are checked live as each call arrives. Hidden numbers are let through.
 - Apple developer forum reports say iOS 26 may let a blocked number ring if you have
   previously called it.
 
-## What has been tested
-The Kotlin matching logic passed its 5 tests. The Android UI and service and all of the
-Swift code have **not** been compiled or run.
-
-## Before publishing
-Add an app icon, use your own bundle/application ID, and write a privacy policy.
+## Builds and publishing
+GitHub Actions builds and tests each platform on push. Private repositories on GitHub Free get
+2,000 minutes a month, and macOS minutes use them about 10x faster. To publish, see
+[store/PUBLISHING.md](store/PUBLISHING.md).

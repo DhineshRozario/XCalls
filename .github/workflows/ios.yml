@@ -1,0 +1,32 @@
+name: iOS
+# macOS minutes cost about 10x Linux minutes on private repos, so only run for iOS changes.
+on:
+  push:
+    paths: ["ios/**", "tools/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**"]
+  workflow_dispatch:
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Draw app icon
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" tools/make_icons.py
+      - run: brew install xcodegen
+      - run: xcodegen
+        working-directory: ios
+      - run: >
+          xcodebuild test -project NoRing.xcodeproj -scheme NoRing
+          -destination "platform=iOS Simulator,name=iPhone 17,OS=latest"
+          CODE_SIGNING_ALLOWED=NO
+        working-directory: ios

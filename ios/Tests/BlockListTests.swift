@@ -1,5 +1,5 @@
 import XCTest
-@testable import CallBlocker
+@testable import NoRing
 
 final class BlockListTests: XCTestCase {
     private func blocked(_ rules: [Rule]) throws -> [Int64] {

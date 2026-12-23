@@ -1,6 +1,5 @@
-package com.example.callblocker
+package io.github.dhineshrozario.noring
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.role.RoleManager
@@ -10,6 +9,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.Spinner
@@ -51,7 +51,6 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
             setPadding(32, 32, 32, 32)
             addView(button("Enable call blocking") { requestRole() })
             addView(cc); addView(type); addView(value); addView(end)
@@ -73,7 +72,8 @@ class MainActivity : Activity() {
             addView(TextView(context).apply { text = "Rules (long press to delete)" })
             addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         }
-        setContentView(root)
+        // The outer frame takes the system bar insets, so the inner padding is kept.
+        setContentView(FrameLayout(this).apply { fitsSystemWindows = true; addView(root) })
         refresh()
     }
 
@@ -103,18 +103,10 @@ class MainActivity : Activity() {
     private fun requestRole() {
         val roles = getSystemService(RoleManager::class.java)
         if (roles.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) {
-            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
             toast("Call blocking is enabled")
         } else {
             @Suppress("DEPRECATION")
             startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), 1)
-        }
-    }
-
-    @Deprecated("Framework Activity result API")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
-        if (requestCode == 1 && resultCode == RESULT_OK) {
-            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
         }
     }
 }

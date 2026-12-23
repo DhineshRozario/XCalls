@@ -2,12 +2,12 @@ import CallKit
 import SwiftUI
 
 @main
-struct CallBlockerApp: App {
+struct NoRingApp: App {
     var body: some Scene { WindowGroup { ContentView() } }
 }
 
 struct ContentView: View {
-    private let extensionID = "com.example.callblocker.CallDirectory"
+    private let extensionID = "io.github.dhineshrozario.noring.CallDirectory"
 
     @State private var rules = RuleStore.load()
     @State private var countryCode = RuleStore.countryCode
@@ -53,7 +53,7 @@ struct ContentView: View {
             }
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
-            .navigationTitle("Call Blocker")
+            .navigationTitle("NoRing")
             .onAppear { reload() }
         }
     }

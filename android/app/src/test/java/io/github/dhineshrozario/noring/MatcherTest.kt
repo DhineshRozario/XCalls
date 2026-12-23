@@ -1,4 +1,4 @@
-package com.example.callblocker
+package io.github.dhineshrozario.noring
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
