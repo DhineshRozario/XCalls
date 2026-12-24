@@ -1,38 +1,79 @@
 # XCalls product requirements
 
-**Status:** requirements captured; planned features and release verification pending
-**Scope:** Branding and app identities apply to Android and iOS; functional requirements are
-Android-first unless separately agreed.
+**Status:** Current built app is the V1 `r1.0` candidate; release setup is in progress
+**Last updated:** 24 December 2026
+**Scope:** V1 is the existing built app plus release preparation. Unimplemented product features are
+V2 backlog unless explicitly identified as V1 release gates. Branding and app identities apply to
+Android and iOS; functional requirements are Android-first unless separately agreed.
 
 This document tracks accepted product requirements and user acceptance criteria. A requirement
-marked **Planned** is not a claim that the behavior already exists. Update this file as requirements
-are implemented and verified. Do not update public privacy statements to claim a control is in
-place until it has been implemented and checked.
+marked **Pending** is not a claim that the behavior already exists. Keep implementation status,
+verification evidence, and release blockers current here. Do not publish privacy claims for controls
+that have not been implemented and checked.
+
+## V1 r1.0 and V2 scope
+
+V1 `r1.0` contains the currently built product; do not delay its cut for new V2 features. V2
+development happens on a feature branch and is submitted by pull request. Keep repository
+settings as directed by the owner. The branch and tag rulesets are currently disabled; continue to
+use the branch-and-PR process even though GitHub is not enforcing those rules.
+
+V2 product backlog: global protection pause/resume, per-rule activation, region selection,
+configuration backup/restore/history, and encryption at rest. The V1 release still requires accurate
+privacy/data-flow verification, store disclosures, Android signing and Play setup, and completion
+of the already-implemented range behavior's release-device checks.
 
 ## Requirement status
 
-| ID | Requirement | Status |
-| --- | --- | --- |
-| BRAND-01 | XCalls branding and pre-release app identifiers | Android build/tests and iOS CI passed; local checkout renamed |
-| CTRL-01 | Global protection pause and resume | Planned |
-| CTRL-02 | Activate or deactivate individual rules | Planned |
-| REGION-01 | Select one or more default regions | Planned |
-| PRIV-01 | Keep app data local and encrypted | Android cloud backup/device transfer disabled; encryption verification pending |
-| PRIV-02 | XCalls does not upload or automatically sync app data | Planned |
-| BACKUP-01 | User-controlled configuration export and restore | Planned |
-| BACKUP-02 | Preview and safely validate before restoring | Planned |
-| BACKUP-03 | Device-bound recovery and version retention | Planned |
-| SCALE-01 | Efficient handling of very large number ranges | Android tests and iOS CI passed; physical-device verification pending |
-| RELEASE-01 | Build a signed V1 AAB from a version tag for manual Play upload | Workflow ready; signing secrets and tagged AAB build pending |
-| STORE-01 | Store disclosures match verified behavior | Planned |
+| ID | Target | Requirement | Status | Remaining action |
+| --- | --- | --- | --- | --- |
+| BRAND-01 | V1 | XCalls branding and pre-release app identifiers | **Done** | Android build/tests and iOS CI passed; repository and local checkout use XCalls |
+| CTRL-01 | V2 | Global protection pause and resume | **Pending** | Implement on a V2 feature branch and submit a PR; excluded from V1 `r1.0` |
+| CTRL-02 | V2 | Activate or deactivate individual rules | **Pending** | Implement on a V2 feature branch and submit a PR; excluded from V1 `r1.0` |
+| REGION-01 | V2 | Select one or more default regions | **Pending** | Decide rule scope and implement on a V2 feature branch |
+| PRIV-01 | V1/V2 | Keep app data local; encrypt sensitive data at rest | **In progress** | V1: verify local-data handling and disclosures; V2: implement and verify encryption at rest |
+| PRIV-02 | V1 | XCalls does not upload or automatically sync app data | **In progress** | Finish the privacy/data-flow audit before production declarations |
+| BACKUP-01 | V2 | User-controlled configuration export and restore | **Pending** | Implement after resolving same-device recovery design |
+| BACKUP-02 | V2 | Preview and safely validate before restoring | **Pending** | Depends on BACKUP-01 |
+| BACKUP-03 | V2 | Device-bound recovery and version retention | **Pending** | Resolve key recovery and factory-reset behavior first |
+| SCALE-01 | V1 | Efficient handling of very large number ranges | **In progress** | Android tests and iOS CI pass; complete release-device verification |
+| RELEASE-01 | V1 | Build a signed V1 AAB from a version tag for manual Play upload | **In progress** | Add signing secrets, then build and upload the AAB to Closed testing |
+| PLAY-01 | V1 | Complete new-personal-account testing and request production access | **In progress** | Account verification is pending; then create app entry and run the required closed test |
+| STORE-01 | V1 | Store disclosures match verified behavior | **In progress** | Policy is public; enter its URL and finish Play Console declarations |
+| BUILD-DL-01 | V1 tooling | Download Android debug APK and signed iOS IPA from GitHub Actions | **In progress** | Downloader and IPA artifact workflow are local; configure Apple secrets, merge, then validate an iOS release run |
+| SUPPORT-01 | V1 | Provide a customer thank-you and feedback email template | **Done** | Reusable template: `store/SUPPORT_EMAIL.md` |
+| REPO-01 | Project process | Preserve owner-directed GitHub settings and use the PR contribution process | **In progress** | Rulesets are currently disabled; continue the PR process and record any owner-directed setting changes |
 
 ## Current action order
 
 | Order | Action | Status |
 | --- | --- | --- |
-| 1 | Rename the product, GitHub repository, and Android/iOS app identities to XCalls / `xcalls` before V1 publication | Complete; Android build/tests and iOS CI passed |
-| 2 | Analyze handling of the one-billion-number `+91 7xxxxxxxxx` range on Android and iOS | Analysis documented; Android tests and iOS CI passed |
-| 3 | Build V1 from `r1.0` and upload the signed AAB manually to Play Console | Workflow ready; signing setup and closed-test upload pending |
+| 1 | Rename the product, repository, local checkout, and Android/iOS identities to XCalls / `xcalls` | **Done** |
+| 2 | Verify the implemented one-billion-number `+91 7xxxxxxxxx` range behavior for V1 | **In progress** — automated tests pass; release-device checks remain |
+| 3 | Disable Android app-data cloud backup and device transfer; align privacy wording | **Done** — Android manifest/resources and policy updated |
+| 4 | Complete Google Play developer verification and create the XCalls app entry | **In progress** — account verification pending |
+| 5 | Publish the privacy policy and configure upload signing secrets in GitHub | **In progress** — public policy URL is available; secrets have not been added |
+| 6 | Build `r1.0` signed AAB and upload it to Closed testing | **Pending** — do not tag until steps 4–5 are complete |
+| 7 | Keep 12 testers opted in for 14 consecutive days, then apply for production access | **Pending** |
+| 8 | Merge the release guide through the repository's PR process | **In progress** — local branch exists; PR is being prepared |
+| 9 | Add and verify the Android/iOS artifact download flow | **In progress** — downloader and iOS IPA artifact upload are local; validate after merge |
+
+## Current Play release state
+
+- Developer account: new personal account created; Google verification is pending.
+- Play app entry: not created yet; wait for account verification.
+- Signing: the four `ANDROID_*` GitHub Actions secrets are not configured.
+- iOS signing: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_BASE64` are not
+  configured; the signed IPA artifact cannot be produced yet.
+- Privacy policy: public at
+  `https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md`; contact email is
+  `contactdrexpo@gmail.com`.
+- Release tag and artifact: `r1.0` has not been tagged; no signed release AAB has been produced.
+- Track: Closed testing must precede production for this new personal account. Google requires at
+  least 12 testers to remain opted in continuously for 14 days before applying for production access.
+- Validation: local Android unit tests/build passed; GitHub Android run `51497075774` completed
+  successfully and produced `xcalls-debug-apk`. iOS CI passed on the previous release commit. The
+  signed iOS IPA awaits merging the updated Release workflow and configuring Apple secrets.
 
 The GitHub repository is named `DhineshRozario/XCalls`. Local clone directories are user-selected
 and are independent of the app and repository identities.
@@ -53,7 +94,7 @@ not migrate automatically to XCalls.
 - Make clear that current NoRing installs are separate apps and their rules/settings are not
   automatically migrated.
 
-### CTRL-01 — Global protection pause and resume
+### CTRL-01 — Global protection pause and resume (V2)
 
 - Provide a clear global protection control in the Android app.
 - Turning protection off immediately causes XCalls to allow all incoming calls, regardless of
@@ -65,7 +106,7 @@ not migrate automatically to XCalls.
 - Do not remove the Android role merely because the user pauses protection; this avoids requiring
   another system-settings flow on resume.
 
-### CTRL-02 — Per-rule activation
+### CTRL-02 — Per-rule activation (V2)
 
 - Each rule can be activated or deactivated without deleting it.
 - An inactive rule never blocks a call and is excluded from the app's number-test result.
@@ -75,7 +116,7 @@ not migrate automatically to XCalls.
 - Effective blocking requires both global protection to be on and at least one active matching
   rule.
 
-### REGION-01 — Select one or more default regions
+### REGION-01 — Select one or more default regions (V2)
 
 - On first-run setup, let the user select one or more default country/regions and show their
   country calling codes. The user can change the selection later in settings.
@@ -88,33 +129,31 @@ not migrate automatically to XCalls.
   before saving. Existing rules must not be silently reinterpreted when the selected regions
   change.
 
-### PRIV-01 — Local, encrypted app data
+### PRIV-01 — Local app data and encryption at rest (V1/V2)
 
-- Keep rules, rule activation states, selected regions, configuration, and locally recorded call
-  activity on the device. Encrypt sensitive app data at rest using a device-bound key protected by
-  Android Keystore or an equally strong Android-supported mechanism.
+- **V1:** Keep currently supported app data on-device, require no account, and describe actual
+  storage protections accurately. Verify data flow and disclosures before release.
+- **V2:** Encrypt sensitive app data at rest using a device-bound key protected by Android Keystore
+  or an equally strong Android-supported mechanism.
 - Do not put decryption keys in exported files, app backups, cloud storage, or XCalls-operated
-  services.
-- Disable Android automatic cloud backup and device-to-device app-data transfer for XCalls data.
-  Only the explicit user-directed export flow in BACKUP-01 may create a configuration backup.
-- XCalls must not require an account.
+  services when V2 encryption is implemented.
+- Android automatic cloud backup and device-to-device app-data transfer for XCalls data are
+  disabled in V1. Configuration export is a V2 feature under BACKUP-01.
 
 ### PRIV-02 — XCalls does not upload or automatically sync app data
 
-- XCalls must not send rules, selected regions, call numbers, call activity, contacts, or backup
-  contents to an XCalls server or any analytics, advertising, crash-reporting, or synchronization
-  service.
+- **V1:** XCalls must not send rules, selected regions, call numbers, call activity, or contacts to
+  an XCalls server or any analytics, advertising, crash-reporting, or synchronization service.
 - Do not add network-capable third-party SDKs that collect app or call data.
-- XCalls must not scan for backup files, sync them in the background, or access files other than
-  those the user selects through Android's document picker.
-- If the user explicitly selects a cloud-backed document provider for an export or import, explain
-  that the provider may store or sync the selected file. The provider's transfer is user-directed;
-  XCalls must not implement its own cloud upload or sync.
-- A backup contains configuration only: rules, active states, selected regions, and the backup
-  format metadata. Do not include call activity, contacts, device identifiers, or Android
-  permission state.
+- **V2 backup flow:** Do not scan for backup files, sync them in the background, or access files
+  other than those the user selects through Android's document picker.
+- **V2 backup flow:** If the user selects a cloud-backed provider, explain that it may store or sync
+  the selected file. Keep the transfer user-directed; XCalls must not upload or sync it itself.
+- **V2 backup flow:** A backup contains configuration only: rules, active states, selected regions,
+  and format metadata. Exclude call activity, contacts, device identifiers, and Android permission
+  state.
 
-### BACKUP-01 — User-controlled configuration export and restore
+### BACKUP-01 — User-controlled configuration export and restore (V2)
 
 - Let the user explicitly export configuration to a location chosen with Android's system document
   picker. Do not choose a network location or upload anything on the user's behalf.
@@ -126,7 +165,7 @@ not migrate automatically to XCalls.
   XCalls account or server and without weakening the other-device restriction.
 - Explain that selecting a cloud-backed provider may let that provider sync the exported file.
 
-### BACKUP-02 — Preview and safe restore
+### BACKUP-02 — Preview and safe restore (V2)
 
 - Before changing current configuration, show a local preview of the selected backup, including its
   creation time, format version, selected regions, and the rules that would be restored.
@@ -136,7 +175,7 @@ not migrate automatically to XCalls.
   incompatible, or wrong-device backup, show an actionable error and leave current data unchanged.
 - Preserve a recoverable pre-restore version before applying a confirmed restore.
 
-### BACKUP-03 — Version retention
+### BACKUP-03 — Version retention (V2)
 
 - Version backup snapshots and expose their creation time and format version in the local backup
   history.
@@ -165,16 +204,58 @@ not migrate automatically to XCalls.
 - Reject malformed tags and labels outside the supported `rX.Y` form, where each numeric component
   is from 0 through 99.
 
+### BUILD-DL-01 — Download Android and iOS build artifacts
+
+- Provide a PowerShell script that downloads the latest unexpired Android debug APK and signed iOS
+  IPA artifacts from `main` into a user-accessible downloads folder.
+- The Android debug APK is for local testing and must not be confused with the signed Play release
+  AAB.
+- The iOS Release workflow must retain the signed IPA as a GitHub Actions artifact and continue its
+  separate TestFlight upload.
+- The repository is public; disclose that the signed IPA artifact is publicly downloadable.
+- Report missing artifacts or authentication failures explicitly. Require GitHub CLI authentication.
+
+### PLAY-01 — New personal account testing and production access
+
+- Create the Play app entry with application ID `io.github.dhineshrozario.xcalls`.
+- For this new personal developer account, publish to Closed testing before applying for production.
+- Keep at least 12 testers opted in continuously for 14 consecutive days, then apply for production
+  access in Play Console and answer its readiness questions.
+- Do not claim production availability until Google grants production access and approves the release.
+
 ### STORE-01 — Accurate store disclosures
 
 - Before release, verify the implementation and make the Play Store privacy policy and Data safety
-  answers match actual behavior, including contacts access, local call screening, encryption,
-  automatic-backup exclusions, and the explicitly user-selected file-provider flow.
+  answers match actual V1 behavior, including contacts access, local call screening, call history,
+  automatic-backup exclusions, and actual storage protections. Do not claim V2 encryption or
+  backup/export features before they are implemented.
 - Do not claim that data is never transferred by any provider if the user chooses a cloud-backed
-  destination. Distinguish XCalls' lack of uploads/sync from the provider's handling of a file
-  selected by the user.
+  destination for a V2 backup. Distinguish XCalls' lack of uploads/sync from the provider's handling
+  of a file selected by the user.
+
+### SUPPORT-01 — Customer thank-you and feedback email
+
+- Provide a reusable thank-you email signed by Dhinesh Rozario for XCalls.
+- Invite customers to report app issues with reproduction steps and device details, and to share
+  general feedback.
+- Avoid soliciting real phone numbers or other private call data unless essential to investigate an
+  issue.
+
+### REPO-01 — Protected Git contribution process
+
+- Keep repository permissions and rulesets as directed by the owner. The branch and tag rulesets
+  are currently disabled.
+- Do not push directly to `main`, even while rulesets are disabled. New contributors use a feature
+  branch and pull request.
+- Use verified signed commits and linear history; do not include merge commits in contribution
+  branches.
+- Run the required code-scanning and coverage checks before merging through GitHub's approved
+  UI/API flow; do not assume GitHub enforces these checks while rulesets are disabled.
 
 ## User acceptance scenarios
+
+Scenarios for CTRL-01, CTRL-02, REGION-01, and BACKUP-01/02/03 define V2 behavior and are not V1
+`r1.0` release gates.
 
 1. **Pause protection:** Given protection is on and an incoming number matches an active rule, when
    the user turns global protection off, that call is allowed. Rules remain present. Turning
@@ -223,6 +304,18 @@ not migrate automatically to XCalls.
 17. **Tagged Play bundle:** Pushing `r1.0` builds a signed AAB whose Android version name is `r1.0`
     and whose integer version code increases. The user manually uploads the artifact in Play
     Console; malformed tags do not produce a release bundle.
+18. **New personal Play account:** Given the account has not yet received production access, when
+    XCalls is uploaded, it is released to Closed testing first. At least 12 testers stay opted in
+    continuously for 14 days before the developer applies for production access.
+19. **Customer feedback:** Given a customer receives the XCalls thank-you email, they can report an
+    issue with reproduction details or send general feedback without being asked to include real
+    call numbers.
+20. **Protected contribution:** Given a new contributor proposes a change, it is submitted through
+    the approved PR process with verified signatures, linear history, and required checks; branch
+    protections and permissions remain unchanged.
+21. **Build downloads:** Given unexpired Android and iOS artifacts exist from `main`, running the
+    PowerShell downloader saves the debug APK and signed IPA to separate local folders. If no iOS
+    artifact exists yet, it reports that clearly without discarding the downloaded Android APK.
 
 ## Decisions and verification still required
 
