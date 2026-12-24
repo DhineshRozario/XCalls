@@ -36,18 +36,30 @@ incoming() { # name, number, expected: blocked | rings
 adb install -r "$APK"
 open_app; shot 1-first-launch
 
-adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG"
 role_granted=false
-for _ in {1..15}; do
-  holders=$(adb shell cmd role get-role-holders --user 0 android.app.role.CALL_SCREENING | tr -d '\r')
-  if printf '%s\n' "$holders" | grep -Fxq "$PKG"; then
-    role_granted=true
-    break
+holders="<none>"
+for attempt in 1 2; do
+  role_output=$(adb shell cmd role add-role-holder --user 0 --dont-kill android.app.role.CALL_SCREENING "$PKG" 2>&1)
+  role_status=$?
+  if [ "$role_status" -ne 0 ] || [ -n "$role_output" ]; then
+    echo "Role grant attempt $attempt (exit $role_status): $role_output" >&2
   fi
-  sleep 1
+  # RoleManager can complete the grant after its shell command times out.
+  for _ in {1..30}; do
+    holders=$(adb shell cmd role get-role-holders --user 0 android.app.role.CALL_SCREENING | tr -d '\r')
+    if printf '%s\n' "$holders" | grep -Fxq "$PKG"; then
+      role_granted=true
+      break
+    fi
+    sleep 1
+  done
+  [ "$role_granted" = true ] && break
 done
 if [ "$role_granted" != true ]; then
   check "role granted" "$PKG" "${holders:-<none>}"
+  adb shell cmd role help >&2
+  adb shell dumpsys package "$PKG" | grep -i -A3 -B3 'CallScreeningService\|BIND_SCREENING_SERVICE' >&2 || true
+  adb logcat -d -t 300 | grep -iE 'RoleManager|RoleController|CALL_SCREENING|TimeoutException' | tail -n 40 >&2 || true
   exit 1
 fi
 echo "PASS  role granted ($PKG)"
