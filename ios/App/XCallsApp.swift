@@ -21,7 +21,13 @@ struct ContentView: View {
                 Section("Status") {
                     Text(status)
                     Button("Open call blocking settings") {
-                        CXCallDirectoryManager.sharedInstance.openSettings { _ in }
+                        CXCallDirectoryManager.sharedInstance.openSettings { error in
+                            if let error {
+                                DispatchQueue.main.async {
+                                    status = "Could not open call blocking settings: \(error.localizedDescription)"
+                                }
+                            }
+                        }
                     }
                     Button("Reload block list") { reload() }
                 }
@@ -92,15 +98,19 @@ struct ContentView: View {
     }
 
     private func reload() {
+        RuleStore.countryCode = countryCode
         let manager = CXCallDirectoryManager.sharedInstance
         status = "Updating..."
         manager.reloadExtension(withIdentifier: extensionID) { error in
-            manager.getEnabledStatusForExtension(withIdentifier: extensionID) { state, _ in
+            let reloadError = error
+            manager.getEnabledStatusForExtension(withIdentifier: extensionID) { state, statusError in
                 DispatchQueue.main.async {
-                    if state != .enabled {
+                    if let statusError {
+                        status = "Could not check call blocking status: \(statusError.localizedDescription)"
+                    } else if state != .enabled {
                         status = "Not enabled. Turn it on in Settings."
-                    } else if let error {
-                        status = "Reload failed: \(error.localizedDescription)"
+                    } else if let reloadError {
+                        status = "Reload failed: \(reloadError.localizedDescription)"
                     } else {
                         status = "Active"
                     }

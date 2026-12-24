@@ -18,14 +18,14 @@ gh auth login
 ```
 
 ## 2. Get the code
-If `F:\MyExperiments\NoRing` is empty or does not exist:
+If `F:\MyExperiments\XCalls` is empty or does not exist:
 ```powershell
-gh repo clone DhineshRozario/NoRing F:\MyExperiments\NoRing
-cd F:\MyExperiments\NoRing
+gh repo clone DhineshRozario/XCalls F:\MyExperiments\XCalls
+cd F:\MyExperiments\XCalls
 ```
 If it already has files:
 ```powershell
-cd F:\MyExperiments\NoRing
+cd F:\MyExperiments\XCalls
 git status
 git pull
 ```
@@ -81,7 +81,7 @@ The build appears in the TestFlight app. This release step has not been run yet.
 |---|---|---|
 | When a call arrives | The phone asks XCalls, which checks your rules | iOS checks a list XCalls loaded earlier |
 | After changing rules | Applies at once | The app reloads the list |
-| Turn it on | Tap **Turn on protection** | Settings > Apps > Phone > Call Blocking & Identification |
+| Turn it on | Tap **Turn on protection** | Enable XCalls under Call Blocking & Identification in Settings |
 
 Android lets saved contacts through unless you allow Contacts access.
 
@@ -92,15 +92,26 @@ Write numbers as `+447700900123` or `07700900123`. The default country code is 4
 |---|---|---|
 | Fixed number | `+447700900123` | `+447700900123` |
 | Range (both ends included, same length) | start `+442079460000`, end `+442079460999` | same |
-| Regex (matched against the whole `+44...` number) | `\+44845\d{7}` | `\+4420794600\d{2}`, from `+442079460000` to `+442079460999` |
+| Regex (matched against the whole international or national number) | `\+44845\d{7}` or `0845\d{7}` | either form, plus a from/to range |
 
-On iOS a regex needs the from/to range, and all rules together can cover up to 2,000,000 numbers.
+On iOS, enable XCalls in Settings > Phone > Call Blocking & Identification (iOS 16/17), or
+Settings > Apps > Phone > Call Blocking & Identification (iOS 18+). The XCalls status must say
+**Active**. Each iOS regex needs a from/to range, and all rules together can cover up to 2,000,000
+numbers.
 Apple developer forum reports say iOS 26 may let a blocked number ring if you have called it before.
 
 ## 6. Test it
+### Android
 1. Add a fixed rule for a second phone's number. Check that number is not in your Contacts.
 2. Use **Test** in the app: it should say Blocked.
 3. Call from the second phone. It should not ring, and the **Activity** tab should list it.
+
+### iPhone
+1. Add a fixed rule for a second phone's number.
+2. Enable XCalls under **Call Blocking & Identification** in Settings and confirm the app says
+   **Active**.
+3. Call from the second phone. It should not ring. iOS does not provide XCalls with a blocked-call
+   activity log.
 
 ## Cost
 GitHub Free gives private repositories 2,000 Actions minutes a month. macOS minutes use them

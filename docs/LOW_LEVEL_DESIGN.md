@@ -146,8 +146,9 @@ Both apps allow system backup of this data.
 
 Rules are checked in the order they were added and the first match wins. There is no allow list.
 
-**Platform difference:** Android tries a pattern against both `+44...` and `0...`. iOS tries only
-`+44...`, so write iOS patterns in that form.
+**Platform behavior:** Android and iOS try a pattern against both the international form (for
+example `+447700900123`) and the configured country's national form (for example `07700900123`).
+iOS still requires a from/to range and expands matching candidates into CallKit entries.
 
 Complexity on Android is O(number of rules) per call.
 

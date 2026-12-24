@@ -36,13 +36,21 @@ struct Interval {
     let low: Int64
     let high: Int64
     let regex: NSRegularExpression?
+    let countryCode: String
 
     func matches(_ n: Int64) -> Bool {
         guard n >= low, n <= high else { return false }
         guard let regex else { return true }
-        let s = "+\(n)"
-        let whole = NSRange(location: 0, length: s.utf16.count)
-        return regex.firstMatch(in: s, options: .anchored, range: whole)?.range == whole
+        func matches(_ number: String) -> Bool {
+            let whole = NSRange(location: 0, length: number.utf16.count)
+            return regex.firstMatch(in: number, options: .anchored, range: whole)?.range == whole
+        }
+        if matches("+\(n)") { return true }
+        let digits = String(n)
+        guard !countryCode.isEmpty,
+              digits.hasPrefix(countryCode),
+              digits.count > countryCode.count else { return false }
+        return matches("0" + String(digits.dropFirst(countryCode.count)))
     }
 }
 
@@ -59,7 +67,7 @@ enum BlockList {
         }
         if rule.type == .exact {
             let n = try number(rule.value)
-            return Interval(low: n, high: n, regex: nil)
+            return Interval(low: n, high: n, regex: nil, countryCode: countryCode)
         }
         let low = try number(rule.start), high = try number(rule.end)
         guard low <= high, String(low).count == String(high).count else {
@@ -74,7 +82,7 @@ enum BlockList {
             }
             regex = r
         }
-        return Interval(low: low, high: high, regex: regex)
+        return Interval(low: low, high: high, regex: regex, countryCode: countryCode)
     }
 
     static func intervals(for rules: [Rule], countryCode: String) throws -> [Interval] {

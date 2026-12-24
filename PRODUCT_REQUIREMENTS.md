@@ -1,6 +1,6 @@
 # XCalls product requirements
 
-**Status:** requirements captured; implementation and verification pending
+**Status:** requirements captured; planned features and release verification pending
 **Scope:** Branding and app identities apply to Android and iOS; functional requirements are
 Android-first unless separately agreed.
 
@@ -13,7 +13,7 @@ place until it has been implemented and checked.
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| BRAND-01 | XCalls branding and pre-release app identifiers | Code updated; build verification pending |
+| BRAND-01 | XCalls branding and pre-release app identifiers | Android local build/tests passed; iOS CI pending |
 | CTRL-01 | Global protection pause and resume | Planned |
 | CTRL-02 | Activate or deactivate individual rules | Planned |
 | REGION-01 | Select one or more default regions | Planned |
@@ -22,7 +22,7 @@ place until it has been implemented and checked.
 | BACKUP-01 | User-controlled configuration export and restore | Planned |
 | BACKUP-02 | Preview and safely validate before restoring | Planned |
 | BACKUP-03 | Device-bound recovery and version retention | Planned |
-| SCALE-01 | Efficient handling of very large number ranges | Analysis documented; tests pending |
+| SCALE-01 | Efficient handling of very large number ranges | Android tests passed locally; iOS tests pending CI |
 | RELEASE-01 | Build a signed V1 AAB from a version tag for manual Play upload | Code updated; secrets/CI pending |
 | STORE-01 | Store disclosures match verified behavior | Planned |
 
@@ -30,11 +30,12 @@ place until it has been implemented and checked.
 
 | Order | Action | Status |
 | --- | --- | --- |
-| 1 | Rename the product and Android/iOS app identities to XCalls / `xcalls` before V1 publication | Code updated; build verification pending |
-| 2 | Analyze handling of the one-billion-number `+91 7xxxxxxxxx` range on Android and iOS | Analysis documented; tests pending |
+| 1 | Rename the product, GitHub repository, and Android/iOS app identities to XCalls / `xcalls` before V1 publication | Android local build/tests passed; folder rename and iOS CI pending |
+| 2 | Analyze handling of the one-billion-number `+91 7xxxxxxxxx` range on Android and iOS | Analysis documented; Android tests passed locally, iOS tests pending CI |
 | 3 | Build V1 from `r1.0` and upload the signed AAB manually to Play Console | Workflow updated; secrets and CI validation pending |
 
-The GitHub repository remains named `NoRing`; app/store identity changes do not rename the repository.
+The GitHub repository is named `DhineshRozario/XCalls`. Local clone directories are user-selected
+and are independent of the app and repository identities.
 The old `io.github.dhineshrozario.noring` installation is a different app identity and its data will
 not migrate automatically to XCalls.
 
@@ -46,7 +47,7 @@ not migrate automatically to XCalls.
   identifiers.
 - Describe the core use case with phrases such as "block calls by number, range, or pattern" in
   store metadata. Use only tag/category options the relevant store actually provides.
-- Keep the GitHub repository name and repository URL `NoRing` unchanged.
+- Use `DhineshRozario/XCalls` as the GitHub repository name and URL.
 - Complete identifier changes before creating the first Play Store or App Store release; changing
   identifiers after publication creates a different app and cannot update the existing listing.
 - Make clear that current NoRing installs are separate apps and their rules/settings are not

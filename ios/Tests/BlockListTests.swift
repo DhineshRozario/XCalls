@@ -22,6 +22,16 @@ final class BlockListTests: XCTestCase {
         XCTAssertEqual(try blocked([rule]), [441000000, 441000005])
     }
 
+    func testRegexMatchesNationalFormWithinScope() throws {
+        let rule = Rule(
+            type: .regex,
+            value: "0770090012[34]",
+            start: "+447700900123",
+            end: "+447700900125"
+        )
+        XCTAssertEqual(try blocked([rule]), [447700900123, 447700900124])
+    }
+
     func testHugeRangeIsRejected() {
         let rule = Rule(type: .range, start: "+440000000000", end: "+449999999999")
         XCTAssertThrowsError(try blocked([rule]))
