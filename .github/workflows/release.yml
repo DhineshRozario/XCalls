@@ -1,17 +1,23 @@
 name: Release
-# Manual only. Needs the secrets listed in store/PUBLISHING.md.
+# Android tags build signed bundles for manual upload to Play Console.
 on:
+  push:
+    tags: ["r*.*"]
   workflow_dispatch:
     inputs:
       platform:
         type: choice
         options: [android, ios]
         required: true
+      version_name:
+        description: "Android version label when building manually (for example r1.0)"
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
   android:
-    if: inputs.platform == 'android'
+    if: github.event_name == 'push' || inputs.platform == 'android'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -27,16 +33,21 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           BUILD_NUMBER: ${{ github.run_number }}
+          VERSION_NAME: ${{ github.event_name == 'push' && github.ref_name || inputs.version_name }}
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "Signing secrets are not set"; exit 1; }
+          [[ "$VERSION_NAME" =~ ^r(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || {
+            echo "Use a release label such as r1.0 (major and minor must be below 100)"
+            exit 1
+          }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" gradle -p android bundleRelease
       - uses: actions/upload-artifact@v6
         with:
-          name: noring-release-aab
+          name: xcalls-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
   ios:
-    if: inputs.platform == 'ios'
+    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'ios'
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -60,12 +71,12 @@ jobs:
           echo "$KEY_BASE64" | base64 -d > "$KEY"
           brew install xcodegen && xcodegen
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
-          xcodebuild archive -project NoRing.xcodeproj -scheme NoRing -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/NoRing.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID" \
+          xcodebuild archive -project XCalls.xcodeproj -scheme XCalls -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/XCalls.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}"
           plutil -create xml1 "$RUNNER_TEMP/export.plist"
           plutil -insert method -string app-store-connect "$RUNNER_TEMP/export.plist"
           plutil -insert destination -string upload "$RUNNER_TEMP/export.plist"
           plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/export.plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/NoRing.xcarchive" \
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/XCalls.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}"

@@ -2,7 +2,7 @@ import Foundation
 
 /// Stored in the App Group so the app and the extension see the same rules.
 enum RuleStore {
-    static let appGroup = "group.io.github.dhineshrozario.noring"
+    static let appGroup = "group.io.github.dhineshrozario.xcalls"
     private static var defaults: UserDefaults { UserDefaults(suiteName: appGroup)! }
 
     static var countryCode: String {

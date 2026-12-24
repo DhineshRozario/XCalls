@@ -2,12 +2,12 @@ import CallKit
 import SwiftUI
 
 @main
-struct NoRingApp: App {
+struct XCallsApp: App {
     var body: some Scene { WindowGroup { ContentView() } }
 }
 
 struct ContentView: View {
-    private let extensionID = "io.github.dhineshrozario.noring.CallDirectory"
+    private let extensionID = "io.github.dhineshrozario.xcalls.CallDirectory"
 
     @State private var rules = RuleStore.load()
     @State private var countryCode = RuleStore.countryCode
@@ -53,7 +53,7 @@ struct ContentView: View {
             }
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
-            .navigationTitle("NoRing")
+            .navigationTitle("XCalls")
             .onAppear { reload() }
         }
     }

@@ -1,5 +1,5 @@
 import XCTest
-@testable import NoRing
+@testable import XCalls
 
 final class BlockListTests: XCTestCase {
     private func blocked(_ rules: [Rule]) throws -> [Int64] {
@@ -25,5 +25,20 @@ final class BlockListTests: XCTestCase {
     func testHugeRangeIsRejected() {
         let rule = Rule(type: .range, start: "+440000000000", end: "+449999999999")
         XCTAssertThrowsError(try blocked([rule]))
+    }
+
+    func testBillionNumberIndianRangeIsRejected() {
+        let rule = Rule(type: .range, start: "+91 70000 00000", end: "+91 79999 99999")
+        XCTAssertThrowsError(try BlockList.intervals(for: [rule], countryCode: "91"))
+    }
+
+    func testRegexOverBillionCandidatesIsRejected() {
+        let rule = Rule(
+            type: .regex,
+            value: "\\+917\\d{9}",
+            start: "+91 70000 00000",
+            end: "+91 79999 99999"
+        )
+        XCTAssertThrowsError(try BlockList.intervals(for: [rule], countryCode: "91"))
     }
 }

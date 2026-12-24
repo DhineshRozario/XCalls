@@ -1,7 +1,8 @@
-# NoRing
+# XCalls
 
 A call-blocking app for Android and iOS. Blocks a fixed number, a number range or a regular expression.
-Design details: [docs/LOW_LEVEL_DESIGN.md](docs/LOW_LEVEL_DESIGN.md).
+Design details: [LOW_LEVEL_DESIGN.md](docs/LOW_LEVEL_DESIGN.md).
+Android product requirements and acceptance scenarios: [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md).
 You can build both apps online with GitHub Actions, so a Windows laptop is enough.
 
 ## 1. Set up your laptop (once)
@@ -40,18 +41,24 @@ gh run watch
 Pick the running build when asked (about 3 minutes). Then download the APK:
 ```powershell
 $id = gh run list --workflow android.yml --status success --limit 1 --json databaseId --jq ".[0].databaseId"
-gh run download $id -n noring-debug-apk -D "apk-$id"
+gh run download $id -n xcalls-debug-apk -D "apk-$id"
 explorer "apk-$id"
 ```
 
 ### Install on your phone (Android 10+)
 1. Copy `app-debug.apk` to the phone (USB, or upload it to your own Drive).
 2. Open it and allow installation from that source.
-3. Open NoRing, tap **Turn on protection**, choose NoRing and confirm.
+3. Open XCalls, tap **Turn on protection**, choose XCalls and confirm.
 4. To block numbers that are in your Contacts too, tap **Allow** on the contacts card.
 
-Each online build is signed with a new debug key. Uninstall the old version before installing
-a new one; this deletes your rules.
+XCalls uses the new app ID `io.github.dhineshrozario.xcalls`; old NoRing test installs are separate
+apps, and their rules are not migrated. Each online debug build is signed with a new key, so
+uninstall XCalls before installing a later debug build; this deletes XCalls' local rules.
+
+### Prepare a Google Play release
+The Play release flow uses an Android App Bundle (`.aab`), not the debug APK. Follow
+[store/PUBLISHING.md](store/PUBLISHING.md) to configure signing secrets, then push a tested release
+tag such as `r1.0`. The workflow builds a signed AAB artifact; upload it manually to Play Console.
 
 ## 4. Build the iOS app online
 ```powershell
@@ -72,7 +79,7 @@ The build appears in the TestFlight app. This release step has not been run yet.
 ## 5. How blocking works
 | | Android | iOS |
 |---|---|---|
-| When a call arrives | The phone asks NoRing, which checks your rules | iOS checks a list NoRing loaded earlier |
+| When a call arrives | The phone asks XCalls, which checks your rules | iOS checks a list XCalls loaded earlier |
 | After changing rules | Applies at once | The app reloads the list |
 | Turn it on | Tap **Turn on protection** | Settings > Apps > Phone > Call Blocking & Identification |
 

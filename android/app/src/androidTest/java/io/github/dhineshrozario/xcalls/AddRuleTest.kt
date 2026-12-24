@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.noring
+package io.github.dhineshrozario.xcalls
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed

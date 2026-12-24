@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the NoRing PNG icons (needs Pillow): a telephone handset over a block sign.
+"""Draws the XCalls PNG icons (needs Pillow): a telephone handset over a block sign.
 The Android icon is the same design as a vector in res/drawable."""
 import os
 from PIL import Image, ImageDraw

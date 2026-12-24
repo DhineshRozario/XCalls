@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.noring
+package io.github.dhineshrozario.xcalls
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +27,27 @@ class MatcherTest {
         assertTrue(Matcher.matches(range, "020 7946 0999"))
         assertFalse(Matcher.matches(range, "+442079461000"))
         assertFalse(Matcher.matches(range, "+44207946000"))
+    }
+
+    @Test fun billionNumberIndianRangeMatchesByBounds() {
+        val indianMobileRange = Rule(
+            RuleType.RANGE,
+            "+91 70000 00000",
+            "+91 79999 99999",
+        )
+        assertTrue(Matcher.matches(indianMobileRange, "+91 70000 00000"))
+        assertTrue(Matcher.matches(indianMobileRange, "+91 75000 00000"))
+        assertTrue(Matcher.matches(indianMobileRange, "+91 79999 99999"))
+        assertFalse(Matcher.matches(indianMobileRange, "+91 69999 99999"))
+        assertFalse(Matcher.matches(indianMobileRange, "+91 80000 00000"))
+    }
+
+    @Test fun indianPrefixRegexMatchesWithoutExpandingNumbers() {
+        val indianMobilePrefix = Rule(RuleType.REGEX, "\\+917\\d{9}")
+        assertTrue(Matcher.matches(indianMobilePrefix, "+91 70000 00000"))
+        assertTrue(Matcher.matches(indianMobilePrefix, "+91 75000 00000"))
+        assertTrue(Matcher.matches(indianMobilePrefix, "+91 79999 99999"))
+        assertFalse(Matcher.matches(indianMobilePrefix, "+91 80000 00000"))
     }
 
     @Test fun regexMatchesWholeNumber() {

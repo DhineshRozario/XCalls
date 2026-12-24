@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package io.github.dhineshrozario.noring
+package io.github.dhineshrozario.xcalls
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.horizontalScroll
@@ -78,7 +78,7 @@ private val Tabs = listOf(
 )
 
 @Composable
-fun NoRingApp(
+fun XCallsApp(
     state: UiState,
     onEnable: () -> Unit,
     onAllowContacts: () -> Unit,
@@ -102,7 +102,7 @@ fun NoRingApp(
     }
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("NoRing", fontWeight = FontWeight.Bold) }) },
+        topBar = { CenterAlignedTopAppBar(title = { Text("XCalls", fontWeight = FontWeight.Bold) }) },
         bottomBar = {
             NavigationBar {
                 Tabs.forEachIndexed { i, (label, icon) ->
@@ -144,7 +144,7 @@ fun NoRingApp(
                         }
                     }
                     if (state.calls.isEmpty()) item {
-                        Empty("Nothing yet", "Each incoming call Android passes to NoRing is listed here. " +
+                        Empty("Nothing yet", "Each incoming call Android passes to XCalls is listed here. " +
                             "If a test call does not appear, check protection is on and whether the caller is a saved contact.")
                     }
                     itemsIndexed(state.calls) { _, call ->
@@ -177,7 +177,7 @@ private fun StatusCard(state: UiState, onEnable: () -> Unit) {
             Text(if (state.enabled) "Protection is on" else "Protection is off",
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             Text(if (state.enabled) "Incoming calls that match your rules will be rejected. Outgoing calls are never affected."
-                else "Calls will ring as normal until you make NoRing your caller ID and spam app.")
+                else "Calls will ring as normal until you make XCalls your caller ID and spam app.")
             if (!state.enabled) Button(onClick = onEnable) { Text("Turn on protection") }
         }
     }
@@ -188,7 +188,7 @@ private fun ContactsCard(onAllow: () -> Unit) {
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text("Saved contacts always ring", fontWeight = FontWeight.SemiBold)
-            Text("Allow Contacts access if your rules should apply to them too. NoRing never uploads your contacts.",
+            Text("Allow Contacts access if your rules should apply to them too. XCalls never uploads your contacts.",
                 style = MaterialTheme.typography.bodyMedium)
             TextButton(onClick = onAllow, modifier = Modifier.align(Alignment.End)) { Text("Allow") }
         }

@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "io.github.dhineshrozario.noring"
+    namespace = "io.github.dhineshrozario.xcalls"
     compileSdk = 36
     defaultConfig {
-        applicationId = "io.github.dhineshrozario.noring"
+        applicationId = "io.github.dhineshrozario.xcalls"
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
-        versionName = "1.1"
+        versionName = System.getenv("VERSION_NAME") ?: "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val keystore = System.getenv("KEYSTORE_FILE")

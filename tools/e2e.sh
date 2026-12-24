@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
 set -uo pipefail
-PKG=io.github.dhineshrozario.noring
+PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 SHOTS=screenshots
 mkdir -p "$SHOTS"

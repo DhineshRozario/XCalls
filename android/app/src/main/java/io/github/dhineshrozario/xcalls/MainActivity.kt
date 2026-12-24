@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.noring
+package io.github.dhineshrozario.xcalls
 
 import android.Manifest
 import android.app.role.RoleManager
@@ -46,8 +46,8 @@ class MainActivity : ComponentActivity() {
         store = RuleStore(this)
         refresh()
         setContent {
-            NoRingTheme {
-                NoRingApp(
+            XCallsTheme {
+                XCallsApp(
                     state = state,
                     onEnable = ::requestRole,
                     onAllowContacts = { contactsRequest.launch(Manifest.permission.READ_CONTACTS) },

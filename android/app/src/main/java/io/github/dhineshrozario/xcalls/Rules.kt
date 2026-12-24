@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.noring
+package io.github.dhineshrozario.xcalls
 
 /** Pure matching logic, no Android imports, so it can be unit tested on the JVM. */
 enum class RuleType { EXACT, RANGE, REGEX }

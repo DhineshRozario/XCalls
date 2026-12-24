@@ -24,7 +24,7 @@ jobs:
         working-directory: android
       - uses: actions/upload-artifact@v6
         with:
-          name: noring-debug-apk
+          name: xcalls-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
 
   # Screen tests and real incoming calls on an emulator.

@@ -1,9 +1,9 @@
-# NoRing: Low-Level Design
+# XCalls: Low-Level Design
 
 Version 1.1 (Android), 1.0 (iOS). Covers the code on the `main` branch.
 
 ## 1. Scope
-NoRing rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
+XCalls rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
 number range, or a regular expression. Outgoing calls are never changed.
 
 Not in scope: SMS, VoIP calls (WhatsApp, Teams and similar), online spam lists, accounts, sync.
@@ -37,7 +37,7 @@ flowchart LR
 
 ## 3. Android
 
-### 3.1 Files (`android/app/src/main/java/io/github/dhineshrozario/noring`)
+### 3.1 Files (`android/app/src/main/java/io/github/dhineshrozario/xcalls`)
 | File | Responsibility |
 |---|---|
 | `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
@@ -124,7 +124,7 @@ Android, SharedPreferences file `rules`:
 | `cc` | String | `44` |
 | `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","blocked":true,"time":1798060000000}]` |
 
-iOS, `UserDefaults` in `group.io.github.dhineshrozario.noring`: `rules` (JSON-encoded `[Rule]` with
+iOS, `UserDefaults` in `group.io.github.dhineshrozario.xcalls`: `rules` (JSON-encoded `[Rule]` with
 `id`, `type`, `value`, `start`, `end`) and `cc`.
 
 Both apps allow system backup of this data.
@@ -151,6 +151,29 @@ Rules are checked in the order they were added and the first match wins. There i
 
 Complexity on Android is O(number of rules) per call.
 
+### 5.3 Very large ranges
+
+The inclusive Indian mobile range `+91 70000 00000` through `+91 79999 99999` contains exactly
+1,000,000,000 numbers:
+
+```text
+7,999,999,999 - 7,000,000,000 + 1 = 1,000,000,000
+```
+
+- **Android:** store this as one `RANGE` rule with its two endpoints. The call-screening service
+  normalizes the incoming number and compares it to the endpoints; it does not generate the
+  numbers in between. The cost is per rule and number length, not per number covered. A regex such
+  as `\+917\d{9}` is also evaluated once per incoming call, but an inclusive range is the clearer
+  rule for this use case.
+- **iOS:** CallKit's directory extension must submit individual blocking entries before calls
+  arrive. XCalls currently limits the combined ranges to 2,000,000 candidate numbers and rejects
+  larger rules before expansion. One billion is 500 times that app-imposed limit. Adding a regex
+  over the same billion-number bounds does not avoid the candidate check or expansion.
+
+Therefore the example works as a single efficient range rule on Android, but is rejected on iOS.
+Do not enumerate a billion numbers or raise the iOS limit to that size. The iOS UI should explain
+the platform limitation and require a narrower range; the Android rule remains usable.
+
 ## 6. iOS
 
 ### 6.1 Files
@@ -159,7 +182,7 @@ Complexity on Android is O(number of rules) per call.
 | `Shared/Rules.swift` | `Rule`, `Numbers`, `Interval`, `BlockList` |
 | `Shared/RuleStore.swift` | App Group persistence |
 | `Extension/CallDirectoryHandler.swift` | Loads blocked numbers into CallKit |
-| `App/NoRingApp.swift` | Single-screen SwiftUI app |
+| `App/XCallsApp.swift` | Single-screen SwiftUI app |
 
 ### 6.2 Loading the list
 iOS runs no app code when a call arrives, so the extension lists every blocked number.
@@ -201,7 +224,7 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 |---|---|---|
 | `android.yml` | Android changes or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
 | `ios.yml` | iOS changes or manual | Simulator build and unit tests |
-| `release.yml` | Manual | Signed `.aab`, or TestFlight upload. Needs secrets; not yet run |
+| `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload, or TestFlight upload. Needs secrets; not yet run |
 
 See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declaration to justify
 `READ_CONTACTS`.

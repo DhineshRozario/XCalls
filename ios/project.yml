@@ -1,4 +1,4 @@
-name: NoRing
+name: XCalls
 options:
   deploymentTarget:
     iOS: "16.0"
@@ -11,26 +11,26 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
-  NoRing:
+  XCalls:
     type: application
     platform: iOS
     sources: [App, Shared]
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: NoRing
+        CFBundleDisplayName: XCalls
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     entitlements:
-      path: App/NoRing.entitlements
+      path: App/XCalls.entitlements
       properties:
-        com.apple.security.application-groups: [group.io.github.dhineshrozario.noring]
+        com.apple.security.application-groups: [group.io.github.dhineshrozario.xcalls]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.noring
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.xcalls
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - target: CallDirectory
@@ -41,7 +41,7 @@ targets:
     info:
       path: Extension/Info.plist
       properties:
-        CFBundleDisplayName: NoRing
+        CFBundleDisplayName: XCalls
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -50,11 +50,11 @@ targets:
     entitlements:
       path: Extension/CallDirectory.entitlements
       properties:
-        com.apple.security.application-groups: [group.io.github.dhineshrozario.noring]
+        com.apple.security.application-groups: [group.io.github.dhineshrozario.xcalls]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.noring.CallDirectory
-  NoRingTests:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.xcalls.CallDirectory
+  XCallsTests:
     type: bundle.unit-test
     platform: iOS
     sources: [Tests]
@@ -62,11 +62,11 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
-      - target: NoRing
+      - target: XCalls
 schemes:
-  NoRing:
+  XCalls:
     build:
       targets:
-        NoRing: all
+        XCalls: all
     test:
-      targets: [NoRingTests]
+      targets: [XCallsTests]

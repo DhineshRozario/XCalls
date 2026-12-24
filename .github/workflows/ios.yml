@@ -26,7 +26,7 @@ jobs:
       - run: xcodegen
         working-directory: ios
       - run: >
-          xcodebuild test -project NoRing.xcodeproj -scheme NoRing
+          xcodebuild test -project XCalls.xcodeproj -scheme XCalls
           -destination "platform=iOS Simulator,name=iPhone 17,OS=latest"
           CODE_SIGNING_ALLOWED=NO
         working-directory: ios
