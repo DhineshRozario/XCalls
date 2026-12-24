@@ -39,7 +39,7 @@ open_app; shot 1-first-launch
 role_granted=false
 holders="<none>"
 for attempt in 1 2; do
-  role_output=$(adb shell cmd role add-role-holder --user 0 --dont-kill android.app.role.CALL_SCREENING "$PKG" 2>&1)
+  role_output=$(adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG" 2>&1)
   role_status=$?
   if [ "$role_status" -ne 0 ] || [ -n "$role_output" ]; then
     echo "Role grant attempt $attempt (exit $role_status): $role_output" >&2
