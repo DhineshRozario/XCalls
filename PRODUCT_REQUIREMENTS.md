@@ -1,38 +1,60 @@
 # XCalls product requirements
 
-**Status:** requirements captured; planned features and release verification pending
+**Status:** XCalls V1 is built; Google Play release setup is in progress
+**Last updated:** 24 December 2026
 **Scope:** Branding and app identities apply to Android and iOS; functional requirements are
 Android-first unless separately agreed.
 
 This document tracks accepted product requirements and user acceptance criteria. A requirement
-marked **Planned** is not a claim that the behavior already exists. Update this file as requirements
-are implemented and verified. Do not update public privacy statements to claim a control is in
-place until it has been implemented and checked.
+marked **Pending** is not a claim that the behavior already exists. Keep implementation status,
+verification evidence, and release blockers current here. Do not publish privacy claims for controls
+that have not been implemented and checked.
 
 ## Requirement status
 
-| ID | Requirement | Status |
-| --- | --- | --- |
-| BRAND-01 | XCalls branding and pre-release app identifiers | Android build/tests and iOS CI passed; local checkout renamed |
-| CTRL-01 | Global protection pause and resume | Planned |
-| CTRL-02 | Activate or deactivate individual rules | Planned |
-| REGION-01 | Select one or more default regions | Planned |
-| PRIV-01 | Keep app data local and encrypted | Android cloud backup/device transfer disabled; encryption verification pending |
-| PRIV-02 | XCalls does not upload or automatically sync app data | Planned |
-| BACKUP-01 | User-controlled configuration export and restore | Planned |
-| BACKUP-02 | Preview and safely validate before restoring | Planned |
-| BACKUP-03 | Device-bound recovery and version retention | Planned |
-| SCALE-01 | Efficient handling of very large number ranges | Android tests and iOS CI passed; physical-device verification pending |
-| RELEASE-01 | Build a signed V1 AAB from a version tag for manual Play upload | Workflow ready; signing secrets and tagged AAB build pending |
-| STORE-01 | Store disclosures match verified behavior | Planned |
+| ID | Requirement | Status | Remaining action |
+| --- | --- | --- | --- |
+| BRAND-01 | XCalls branding and pre-release app identifiers | **Done** | Android build/tests and iOS CI passed; repository and local checkout use XCalls |
+| CTRL-01 | Global protection pause and resume | **Pending** | Implement and test; not part of the current Play candidate |
+| CTRL-02 | Activate or deactivate individual rules | **Pending** | Implement and test; not part of the current Play candidate |
+| REGION-01 | Select one or more default regions | **Pending** | Decide rule scope and implement; not part of the current Play candidate |
+| PRIV-01 | Keep app data local and encrypted | **In progress** | Android backup and device transfer are disabled; implement and verify encryption at rest |
+| PRIV-02 | XCalls does not upload or automatically sync app data | **In progress** | Policy updated; finish the privacy/data-flow audit before production declarations |
+| BACKUP-01 | User-controlled configuration export and restore | **Pending** | Implement after resolving same-device recovery design |
+| BACKUP-02 | Preview and safely validate before restoring | **Pending** | Depends on BACKUP-01 |
+| BACKUP-03 | Device-bound recovery and version retention | **Pending** | Resolve key recovery and factory-reset behavior first |
+| SCALE-01 | Efficient handling of very large number ranges | **In progress** | Android tests and iOS CI pass; complete release-device verification |
+| RELEASE-01 | Build a signed V1 AAB from a version tag for manual Play upload | **In progress** | Add signing secrets, then build and upload the AAB to Closed testing |
+| PLAY-01 | Complete new-personal-account testing and request production access | **In progress** | Account verification is pending; then create app entry and run the required closed test |
+| STORE-01 | Store disclosures match verified behavior | **In progress** | Policy is public; enter its URL and finish Play Console declarations |
+| SUPPORT-01 | Provide a customer thank-you and feedback email template | **Done** | Reusable template: `store/SUPPORT_EMAIL.md` |
 
 ## Current action order
 
 | Order | Action | Status |
 | --- | --- | --- |
-| 1 | Rename the product, GitHub repository, and Android/iOS app identities to XCalls / `xcalls` before V1 publication | Complete; Android build/tests and iOS CI passed |
-| 2 | Analyze handling of the one-billion-number `+91 7xxxxxxxxx` range on Android and iOS | Analysis documented; Android tests and iOS CI passed |
-| 3 | Build V1 from `r1.0` and upload the signed AAB manually to Play Console | Workflow ready; signing setup and closed-test upload pending |
+| 1 | Rename the product, repository, local checkout, and Android/iOS identities to XCalls / `xcalls` | **Done** |
+| 2 | Implement and test the one-billion-number `+91 7xxxxxxxxx` range behavior | **In progress** — automated tests pass; release-device checks remain |
+| 3 | Disable Android app-data cloud backup and device transfer; align privacy wording | **Done** — Android manifest/resources and policy updated |
+| 4 | Complete Google Play developer verification and create the XCalls app entry | **In progress** — account verification pending |
+| 5 | Publish the privacy policy and configure upload signing secrets in GitHub | **In progress** — public policy URL is available; secrets have not been added |
+| 6 | Build `r1.0` signed AAB and upload it to Closed testing | **Pending** — do not tag until steps 4–5 are complete |
+| 7 | Keep 12 testers opted in for 14 consecutive days, then apply for production access | **Pending** |
+
+## Current Play release state
+
+- Developer account: new personal account created; Google verification is pending.
+- Play app entry: not created yet; wait for account verification.
+- Signing: the four `ANDROID_*` GitHub Actions secrets are not configured.
+- Privacy policy: public at
+  `https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md`; contact email is
+  `contactdrexpo@gmail.com`.
+- Release tag and artifact: `r1.0` has not been tagged; no signed release AAB has been produced.
+- Track: Closed testing must precede production for this new personal account. Google requires at
+  least 12 testers to remain opted in continuously for 14 days before applying for production access.
+- Validation: local Android unit tests/build passed; GitHub Android build passed for commit
+  `5117bca`; its E2E job was still running when this tracker was updated. iOS CI passed on the
+  previous release commit.
 
 The GitHub repository is named `DhineshRozario/XCalls`. Local clone directories are user-selected
 and are independent of the app and repository identities.
@@ -165,6 +187,14 @@ not migrate automatically to XCalls.
 - Reject malformed tags and labels outside the supported `rX.Y` form, where each numeric component
   is from 0 through 99.
 
+### PLAY-01 — New personal account testing and production access
+
+- Create the Play app entry with application ID `io.github.dhineshrozario.xcalls`.
+- For this new personal developer account, publish to Closed testing before applying for production.
+- Keep at least 12 testers opted in continuously for 14 consecutive days, then apply for production
+  access in Play Console and answer its readiness questions.
+- Do not claim production availability until Google grants production access and approves the release.
+
 ### STORE-01 — Accurate store disclosures
 
 - Before release, verify the implementation and make the Play Store privacy policy and Data safety
@@ -173,6 +203,14 @@ not migrate automatically to XCalls.
 - Do not claim that data is never transferred by any provider if the user chooses a cloud-backed
   destination. Distinguish XCalls' lack of uploads/sync from the provider's handling of a file
   selected by the user.
+
+### SUPPORT-01 — Customer thank-you and feedback email
+
+- Provide a reusable thank-you email signed by Dhinesh Rozario for XCalls.
+- Invite customers to report app issues with reproduction steps and device details, and to share
+  general feedback.
+- Avoid soliciting real phone numbers or other private call data unless essential to investigate an
+  issue.
 
 ## User acceptance scenarios
 
@@ -223,6 +261,12 @@ not migrate automatically to XCalls.
 17. **Tagged Play bundle:** Pushing `r1.0` builds a signed AAB whose Android version name is `r1.0`
     and whose integer version code increases. The user manually uploads the artifact in Play
     Console; malformed tags do not produce a release bundle.
+18. **New personal Play account:** Given the account has not yet received production access, when
+    XCalls is uploaded, it is released to Closed testing first. At least 12 testers stay opted in
+    continuously for 14 days before the developer applies for production access.
+19. **Customer feedback:** Given a customer receives the XCalls thank-you email, they can report an
+    issue with reproduction details or send general feedback without being asked to include real
+    call numbers.
 
 ## Decisions and verification still required
 
