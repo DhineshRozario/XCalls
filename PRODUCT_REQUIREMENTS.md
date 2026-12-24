@@ -13,26 +13,26 @@ place until it has been implemented and checked.
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| BRAND-01 | XCalls branding and pre-release app identifiers | Android local build/tests passed; iOS CI pending |
+| BRAND-01 | XCalls branding and pre-release app identifiers | Android build/tests and iOS CI passed; local checkout renamed |
 | CTRL-01 | Global protection pause and resume | Planned |
 | CTRL-02 | Activate or deactivate individual rules | Planned |
 | REGION-01 | Select one or more default regions | Planned |
-| PRIV-01 | Keep app data local and encrypted | Planned |
+| PRIV-01 | Keep app data local and encrypted | Android cloud backup/device transfer disabled; encryption verification pending |
 | PRIV-02 | XCalls does not upload or automatically sync app data | Planned |
 | BACKUP-01 | User-controlled configuration export and restore | Planned |
 | BACKUP-02 | Preview and safely validate before restoring | Planned |
 | BACKUP-03 | Device-bound recovery and version retention | Planned |
-| SCALE-01 | Efficient handling of very large number ranges | Android tests passed locally; iOS tests pending CI |
-| RELEASE-01 | Build a signed V1 AAB from a version tag for manual Play upload | Code updated; secrets/CI pending |
+| SCALE-01 | Efficient handling of very large number ranges | Android tests and iOS CI passed; physical-device verification pending |
+| RELEASE-01 | Build a signed V1 AAB from a version tag for manual Play upload | Workflow ready; signing secrets and tagged AAB build pending |
 | STORE-01 | Store disclosures match verified behavior | Planned |
 
 ## Current action order
 
 | Order | Action | Status |
 | --- | --- | --- |
-| 1 | Rename the product, GitHub repository, and Android/iOS app identities to XCalls / `xcalls` before V1 publication | Android local build/tests passed; folder rename and iOS CI pending |
-| 2 | Analyze handling of the one-billion-number `+91 7xxxxxxxxx` range on Android and iOS | Analysis documented; Android tests passed locally, iOS tests pending CI |
-| 3 | Build V1 from `r1.0` and upload the signed AAB manually to Play Console | Workflow updated; secrets and CI validation pending |
+| 1 | Rename the product, GitHub repository, and Android/iOS app identities to XCalls / `xcalls` before V1 publication | Complete; Android build/tests and iOS CI passed |
+| 2 | Analyze handling of the one-billion-number `+91 7xxxxxxxxx` range on Android and iOS | Analysis documented; Android tests and iOS CI passed |
+| 3 | Build V1 from `r1.0` and upload the signed AAB manually to Play Console | Workflow ready; signing setup and closed-test upload pending |
 
 The GitHub repository is named `DhineshRozario/XCalls`. Local clone directories are user-selected
 and are independent of the app and repository identities.
