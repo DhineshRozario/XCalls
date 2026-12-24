@@ -47,7 +47,7 @@ jobs:
           name: xcalls-release-aab
           path: android/app/build/outputs/bundle/release/*.aab
   ios:
-    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'ios'
+    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'ios' && github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -61,7 +61,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
           "$RUNNER_TEMP/venv/bin/python" tools/make_icons.py
-      - name: Archive and upload to TestFlight
+      - name: Archive and export signed IPA
         env:
           KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
         working-directory: ios
@@ -76,7 +76,24 @@ jobs:
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}"
           plutil -create xml1 "$RUNNER_TEMP/export.plist"
           plutil -insert method -string app-store-connect "$RUNNER_TEMP/export.plist"
-          plutil -insert destination -string upload "$RUNNER_TEMP/export.plist"
+          plutil -insert destination -string export "$RUNNER_TEMP/export.plist"
           plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/export.plist"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/XCalls.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: xcalls-ios-ipa
+          path: ${{ runner.temp }}/out/*.ipa
+          if-no-files-found: error
+      - name: Upload build to TestFlight
+        working-directory: ios
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          test -f "$KEY" || { echo "App Store Connect API key was not created"; exit 1; }
+          plutil -create xml1 "$RUNNER_TEMP/upload.plist"
+          plutil -insert method -string app-store-connect "$RUNNER_TEMP/upload.plist"
+          plutil -insert destination -string upload "$RUNNER_TEMP/upload.plist"
+          plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/upload.plist"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/XCalls.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/upload.plist" -exportPath "$RUNNER_TEMP/testflight-upload" "${AUTH[@]}"

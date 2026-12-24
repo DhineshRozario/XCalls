@@ -1,8 +1,10 @@
 # Publishing XCalls on Google Play
 
-This is the release runbook for the Android V1. The GitHub Release workflow builds a signed Android
-App Bundle (AAB) from a version tag. It does not upload or publish to Google Play; upload and
-rollout are manual Play Console actions.
+This is the release runbook for Android V1 `r1.0`: the currently built app plus release preparation.
+Do not block this release on V2 features; develop those separately on a feature branch and merge
+them by pull request. The GitHub Release workflow builds a signed Android App Bundle (AAB) from a
+version tag. It does not upload or publish to Google Play; upload and rollout are manual Play
+Console actions.
 
 ## Current setup status
 
@@ -11,9 +13,44 @@ rollout are manual Play Console actions.
 | Play developer account | Created as a new personal account; verification is pending |
 | XCalls app entry | Create it after account verification |
 | Upload signing key and GitHub secrets | Not configured |
+| Apple signing and App Store Connect GitHub secrets | Not configured |
 | Public privacy policy URL | Available: https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md |
 | Signed `r1.0` AAB | Not built; the `r1.0` tag has not been pushed |
 | First Play track | Closed testing; production is not yet available to this new personal account |
+
+## GitHub contribution process
+
+The repository's branch and tag rulesets are currently disabled by the owner. Continue using the
+PR process even while GitHub is not enforcing it: do not push directly to `main`; use a feature
+branch, verified signed commits, linear history, and no merge commits. Run the code-scanning and
+coverage checks before merging. Do not change repository permissions or rules unless the owner
+directs it.
+
+New contributors must use a feature branch and open a pull request to `main`, with verified signed
+commits and no merge commits. Complete the required checks and merge through GitHub's approved
+UI/API flow. Do not push directly to `main` or modify rulesets to bypass this process.
+
+## Download Android and iOS builds
+
+From PowerShell at the repository root, run:
+
+```powershell
+.\tools\download-builds.ps1
+```
+
+The script uses GitHub CLI authentication to download the latest unexpired artifacts produced from
+`main` into `$HOME\Downloads\XCalls`:
+
+- `xcalls-debug-apk`: Android debug APK for local testing; it is not the signed Play release AAB.
+- `xcalls-ios-ipa`: signed App Store distribution IPA from the iOS Release workflow. Run that
+  workflow on `main` with platform `ios`; the IPA artifact is retained before the separate
+  TestFlight upload step. This requires the `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and
+  `ASC_KEY_BASE64` repository Actions secrets.
+
+The repository is public, so the signed IPA artifact is publicly downloadable. Installing it on a
+device still follows Apple's App Store/TestFlight signing and distribution rules. The script requires
+GitHub CLI and Git for Windows; it can find their default installation directories, but you must
+authenticate with `gh auth login` first.
 
 The support contact for the listing and policy is `contactdrexpo@gmail.com`. Current app IDs:
 
