@@ -65,11 +65,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+
+internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md"
 
 private val Tabs = listOf(
     "Rules" to Icons.AutoMirrored.Filled.List,
@@ -258,6 +261,7 @@ private fun NumberField(value: String, onChange: (String) -> Unit, label: String
 private fun TestPanel(state: UiState, onCountryCode: (String) -> Unit) {
     var number by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf(state.countryCode) }
+    val links = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Heading("Would this number be blocked?")
         NumberField(number, { number = it }, "Phone number", "07700 900123")
@@ -281,6 +285,8 @@ private fun TestPanel(state: UiState, onCountryCode: (String) -> Unit) {
             if (code.isNotEmpty()) onCountryCode(code)
         }, "Default country code", "44")
         Text("Used for numbers that start with 0.", style = MaterialTheme.typography.bodySmall)
+        // Opening a link throws if the phone has no browser; that must not crash the app.
+        TextButton(onClick = { runCatching { links.openUri(PRIVACY_POLICY_URL) } }) { Text("Privacy policy") }
     }
 }
 
