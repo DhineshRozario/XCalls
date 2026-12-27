@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$Repository = "DhineshRozario/XCalls",
-    [string]$OutputDirectory = (Join-Path $HOME "Downloads\XCalls")
+    [string]$OutputDirectory = (Join-Path $HOME "Downloads\Solace")
 )
 
 $ErrorActionPreference = "Stop"

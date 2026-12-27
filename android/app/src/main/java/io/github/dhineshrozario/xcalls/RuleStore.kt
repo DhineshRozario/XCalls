@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** An incoming call that Android passed to XCalls. */
+/** An incoming call that Android passed to Solace. */
 data class CallEntry(val number: String, val blocked: Boolean, val time: Long)
 
 class RuleStore(context: Context) {

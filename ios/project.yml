@@ -18,7 +18,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: XCalls
+        CFBundleDisplayName: Solace
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
@@ -41,7 +41,7 @@ targets:
     info:
       path: Extension/Info.plist
       properties:
-        CFBundleDisplayName: XCalls
+        CFBundleDisplayName: Solace
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

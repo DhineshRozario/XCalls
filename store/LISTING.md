@@ -1,22 +1,23 @@
 # Store listing
 
-**Name:** XCalls - Call Blocker (check name availability on both stores)
+**Name:** Solace
+**Brand positioning:** Grounded and calm, promising relief from interruption.
 
 **Short description / subtitle:**
-- Play (80 max): Block calls by number, range, or pattern.
+- Play (80 max): A calmer way to block calls by number, range, or pattern.
 - App Store (30 max): Block calls and number ranges
 
 **Category:** Tools (Play), Utilities (App Store)
 
 **Description:**
-XCalls is a call blocker that lets you block calls using rules you choose.
+Solace is a call blocker that lets you block calls using rules you choose.
 
 - Block a single number
 - Block a range of phone numbers
 - Block numbers matching a regular expression
 - Test any number against your rules
 
-Use XCalls to block calls by number, range, or pattern. No account is required.
+Use Solace to block calls by number, range, or pattern. No account is required.
 
 On iPhone, pattern rules apply to a number range you choose.
 
@@ -30,7 +31,7 @@ as "block calls" and "block number ranges" in the title, short description, and 
 
 **Reviewer notes:**
 Android: tap "Turn on protection", accept the call-screening role, add a rule, then call from a
-matching number. iOS: enable XCalls under Settings > Apps > Phone > Call Blocking &
+matching number. iOS: enable Solace under Settings > Apps > Phone > Call Blocking &
 Identification, add a rule, then tap "Reload block list".
 
 **Data safety (Play):** no data collected or shared. Android call activity is stored locally on

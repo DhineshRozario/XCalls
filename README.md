@@ -1,6 +1,7 @@
-# XCalls
+# Solace
 
-A call-blocking app for Android and iOS. Blocks a fixed number, a number range or a regular expression.
+Solace is a call-blocking app for Android and iOS. It blocks a fixed number, a number range or a
+regular expression.
 Design details: [LOW_LEVEL_DESIGN.md](docs/LOW_LEVEL_DESIGN.md).
 Android product requirements and acceptance scenarios: [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md).
 You can build both apps online with GitHub Actions, so a Windows laptop is enough.
@@ -48,12 +49,12 @@ explorer "apk-$id"
 ### Install on your phone (Android 10+)
 1. Copy `app-debug.apk` to the phone (USB, or upload it to your own Drive).
 2. Open it and allow installation from that source.
-3. Open XCalls, tap **Turn on protection**, choose XCalls and confirm.
+3. Open Solace, tap **Turn on protection**, choose Solace and confirm.
 4. To block numbers that are in your Contacts too, tap **Allow** on the contacts card.
 
-XCalls uses the new app ID `io.github.dhineshrozario.xcalls`; old NoRing test installs are separate
+Solace uses the app ID `io.github.dhineshrozario.xcalls`; old NoRing test installs are separate
 apps, and their rules are not migrated. Each online debug build is signed with a new key, so
-uninstall XCalls before installing a later debug build; this deletes XCalls' local rules.
+uninstall Solace before installing a later debug build; this deletes Solace's local rules.
 
 ### Prepare a Google Play release
 The Play release flow uses an Android App Bundle (`.aab`), not the debug APK. Follow
@@ -79,9 +80,9 @@ The build appears in the TestFlight app. This release step has not been run yet.
 ## 5. How blocking works
 | | Android | iOS |
 |---|---|---|
-| When a call arrives | The phone asks XCalls, which checks your rules | iOS checks a list XCalls loaded earlier |
+| When a call arrives | The phone asks Solace, which checks your rules | iOS checks a list Solace loaded earlier |
 | After changing rules | Applies at once | The app reloads the list |
-| Turn it on | Tap **Turn on protection** | Enable XCalls under Call Blocking & Identification in Settings |
+| Turn it on | Tap **Turn on protection** | Enable Solace under Call Blocking & Identification in Settings |
 
 Android lets saved contacts through unless you allow Contacts access.
 
@@ -94,8 +95,8 @@ Write numbers as `+447700900123` or `07700900123`. The default country code is 4
 | Range (both ends included, same length) | start `+442079460000`, end `+442079460999` | same |
 | Regex (matched against the whole international or national number) | `\+44845\d{7}` or `0845\d{7}` | either form, plus a from/to range |
 
-On iOS, enable XCalls in Settings > Phone > Call Blocking & Identification (iOS 16/17), or
-Settings > Apps > Phone > Call Blocking & Identification (iOS 18+). The XCalls status must say
+On iOS, enable Solace in Settings > Phone > Call Blocking & Identification (iOS 16/17), or
+Settings > Apps > Phone > Call Blocking & Identification (iOS 18+). The Solace status must say
 **Active**. Each iOS regex needs a from/to range, and all rules together can cover up to 2,000,000
 numbers.
 Apple developer forum reports say iOS 26 may let a blocked number ring if you have called it before.
@@ -108,9 +109,9 @@ Apple developer forum reports say iOS 26 may let a blocked number ring if you ha
 
 ### iPhone
 1. Add a fixed rule for a second phone's number.
-2. Enable XCalls under **Call Blocking & Identification** in Settings and confirm the app says
+2. Enable Solace under **Call Blocking & Identification** in Settings and confirm the app says
    **Active**.
-3. Call from the second phone. It should not ring. iOS does not provide XCalls with a blocked-call
+3. Call from the second phone. It should not ring. iOS does not provide Solace with a blocked-call
    activity log.
 
 ## Cost

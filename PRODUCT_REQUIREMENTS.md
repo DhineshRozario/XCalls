@@ -1,4 +1,4 @@
-# XCalls product requirements
+# Solace product requirements
 
 **Status:** Current built app is the V1 `r1.0` candidate; release setup is in progress
 **Last updated:** 24 December 2026
@@ -27,18 +27,18 @@ of the already-implemented range behavior's release-device checks.
 
 | ID | Target | Requirement | Status | Remaining action |
 | --- | --- | --- | --- | --- |
-| BRAND-01 | V1 | XCalls branding and pre-release app identifiers | **Done** | Android build/tests and iOS CI passed; repository and local checkout use XCalls |
+| BRAND-01 | V1 | Solace user-facing branding with stable pre-release app identifiers | **Done** | Android/iOS display names and store copy use Solace; repository and package identifiers remain unchanged |
 | CTRL-01 | V2 | Global protection pause and resume | **Pending** | Implement on a V2 feature branch and submit a PR; excluded from V1 `r1.0` |
 | CTRL-02 | V2 | Activate or deactivate individual rules | **Pending** | Implement on a V2 feature branch and submit a PR; excluded from V1 `r1.0` |
 | REGION-01 | V2 | Select one or more default regions | **Pending** | Decide rule scope and implement on a V2 feature branch |
 | PRIV-01 | V1/V2 | Keep app data local; encrypt sensitive data at rest | **In progress** | V1: verify local-data handling and disclosures; V2: implement and verify encryption at rest |
-| PRIV-02 | V1 | XCalls does not upload or automatically sync app data | **In progress** | Finish the privacy/data-flow audit before production declarations |
+| PRIV-02 | V1 | Solace does not upload or automatically sync app data | **In progress** | Finish the privacy/data-flow audit before production declarations |
 | BACKUP-01 | V2 | User-controlled configuration export and restore | **Pending** | Implement after resolving same-device recovery design |
 | BACKUP-02 | V2 | Preview and safely validate before restoring | **Pending** | Depends on BACKUP-01 |
 | BACKUP-03 | V2 | Device-bound recovery and version retention | **Pending** | Resolve key recovery and factory-reset behavior first |
 | SCALE-01 | V1 | Efficient handling of very large number ranges | **In progress** | Android tests and iOS CI pass; complete release-device verification |
 | RELEASE-01 | V1 | Build a signed V1 AAB from a version tag for manual Play upload | **In progress** | Add signing secrets, then build and upload the AAB to Closed testing |
-| PLAY-01 | V1 | Complete new-personal-account testing and request production access | **In progress** | Account verification is pending; then create app entry and run the required closed test |
+| PLAY-01 | V1 | Complete new-personal-account testing and request production access | **In progress** | Verification complete; create the Solace app entry and run the required closed test |
 | STORE-01 | V1 | Store disclosures match verified behavior | **In progress** | Policy is public; enter its URL and finish Play Console declarations |
 | BUILD-DL-01 | V1 tooling | Download Android debug APK and signed iOS IPA from GitHub Actions | **In progress** | Downloader and IPA artifact workflow are local; configure Apple secrets, merge, then validate an iOS release run |
 | SUPPORT-01 | V1 | Provide a customer thank-you and feedback email template | **Done** | Reusable template: `store/SUPPORT_EMAIL.md` |
@@ -48,10 +48,10 @@ of the already-implemented range behavior's release-device checks.
 
 | Order | Action | Status |
 | --- | --- | --- |
-| 1 | Rename the product, repository, local checkout, and Android/iOS identities to XCalls / `xcalls` | **Done** |
+| 1 | Set Solace as the user-facing brand while retaining the XCalls repository and `xcalls` app identifiers | **Done** |
 | 2 | Verify the implemented one-billion-number `+91 7xxxxxxxxx` range behavior for V1 | **In progress** — automated tests pass; release-device checks remain |
 | 3 | Disable Android app-data cloud backup and device transfer; align privacy wording | **Done** — Android manifest/resources and policy updated |
-| 4 | Complete Google Play developer verification and create the XCalls app entry | **In progress** — account verification pending |
+| 4 | Complete Google Play developer verification and create the Solace app entry | **In progress** — verification complete; app entry not created |
 | 5 | Publish the privacy policy and configure upload signing secrets in GitHub | **In progress** — public policy URL is available; secrets have not been added |
 | 6 | Build `r1.0` signed AAB and upload it to Closed testing | **Pending** — do not tag until steps 4–5 are complete |
 | 7 | Keep 12 testers opted in for 14 consecutive days, then apply for production access | **Pending** |
@@ -60,8 +60,8 @@ of the already-implemented range behavior's release-device checks.
 
 ## Current Play release state
 
-- Developer account: new personal account created; Google verification is pending.
-- Play app entry: not created yet; wait for account verification.
+- Developer account: new personal account; Google verification is complete.
+- Play app entry: not created yet; use the display name Solace and application ID `io.github.dhineshrozario.xcalls`.
 - Signing: the four `ANDROID_*` GitHub Actions secrets are not configured.
 - iOS signing: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_BASE64` are not
   configured; the signed IPA artifact cannot be produced yet.
@@ -78,14 +78,14 @@ of the already-implemented range behavior's release-device checks.
 The GitHub repository is named `DhineshRozario/XCalls`. Local clone directories are user-selected
 and are independent of the app and repository identities.
 The old `io.github.dhineshrozario.noring` installation is a different app identity and its data will
-not migrate automatically to XCalls.
+not migrate automatically to Solace.
 
 ## Functional requirements
 
 ### BRAND-01 — Product brand and discoverability wording
 
-- Use **XCalls** as the user-facing brand and lowercase `xcalls` in Android package and iOS bundle
-  identifiers.
+- Use **Solace** as the user-facing brand and retain lowercase `xcalls` in Android package and iOS
+  bundle identifiers.
 - Describe the core use case with phrases such as "block calls by number, range, or pattern" in
   store metadata. Use only tag/category options the relevant store actually provides.
 - Use `DhineshRozario/XCalls` as the GitHub repository name and URL.
@@ -97,7 +97,7 @@ not migrate automatically to XCalls.
 ### CTRL-01 — Global protection pause and resume (V2)
 
 - Provide a clear global protection control in the Android app.
-- Turning protection off immediately causes XCalls to allow all incoming calls, regardless of
+- Turning protection off immediately causes Solace to allow all incoming calls, regardless of
   matching rules. It preserves the user's rules and settings.
 - Turning protection back on resumes rule-based screening. If Android's call-screening role is
   missing, explain that and request the role using Android's supported flow.
@@ -135,20 +135,20 @@ not migrate automatically to XCalls.
   storage protections accurately. Verify data flow and disclosures before release.
 - **V2:** Encrypt sensitive app data at rest using a device-bound key protected by Android Keystore
   or an equally strong Android-supported mechanism.
-- Do not put decryption keys in exported files, app backups, cloud storage, or XCalls-operated
+- Do not put decryption keys in exported files, app backups, cloud storage, or Solace-operated
   services when V2 encryption is implemented.
-- Android automatic cloud backup and device-to-device app-data transfer for XCalls data are
+- Android automatic cloud backup and device-to-device app-data transfer for Solace data are
   disabled in V1. Configuration export is a V2 feature under BACKUP-01.
 
-### PRIV-02 — XCalls does not upload or automatically sync app data
+### PRIV-02 — Solace does not upload or automatically sync app data
 
-- **V1:** XCalls must not send rules, selected regions, call numbers, call activity, or contacts to
-  an XCalls server or any analytics, advertising, crash-reporting, or synchronization service.
+- **V1:** Solace must not send rules, selected regions, call numbers, call activity, or contacts to
+  a Solace server or any analytics, advertising, crash-reporting, or synchronization service.
 - Do not add network-capable third-party SDKs that collect app or call data.
 - **V2 backup flow:** Do not scan for backup files, sync them in the background, or access files
   other than those the user selects through Android's document picker.
 - **V2 backup flow:** If the user selects a cloud-backed provider, explain that it may store or sync
-  the selected file. Keep the transfer user-directed; XCalls must not upload or sync it itself.
+  the selected file. Keep the transfer user-directed; Solace must not upload or sync it itself.
 - **V2 backup flow:** A backup contains configuration only: rules, active states, selected regions,
   and format metadata. Exclude call activity, contacts, device identifiers, and Android permission
   state.
@@ -161,8 +161,8 @@ not migrate automatically to XCalls.
   access only to that selected file; do not request broad storage access or search the device.
 - Encrypt and integrity-protect backup contents. Bind them to the originating device so they cannot
   be restored on a different phone.
-- Provide a recovery path for restoring on the same phone after reinstalling XCalls, without an
-  XCalls account or server and without weakening the other-device restriction.
+- Provide a recovery path for restoring on the same phone after reinstalling Solace, without a
+  Solace account or server and without weakening the other-device restriction.
 - Explain that selecting a cloud-backed provider may let that provider sync the exported file.
 
 ### BACKUP-02 — Preview and safe restore (V2)
@@ -179,11 +179,11 @@ not migrate automatically to XCalls.
 
 - Version backup snapshots and expose their creation time and format version in the local backup
   history.
-- XCalls-managed history retains at most the five most recent versions.
+- Solace-managed history retains at most the five most recent versions.
 - Before creating a sixth version and removing the oldest managed version, explain what will be
   removed and ask the user to confirm. Canceling leaves existing versions and configuration
   unchanged.
-- Never silently delete a managed version. Users may keep exported files outside XCalls using a
+- Never silently delete a managed version. Users may keep exported files outside Solace using a
   location they choose.
 
 ### SCALE-01 — Very large number ranges
@@ -217,7 +217,7 @@ not migrate automatically to XCalls.
 
 ### PLAY-01 — New personal account testing and production access
 
-- Create the Play app entry with application ID `io.github.dhineshrozario.xcalls`.
+- Create the Play app entry as **Solace** with application ID `io.github.dhineshrozario.xcalls`.
 - For this new personal developer account, publish to Closed testing before applying for production.
 - Keep at least 12 testers opted in continuously for 14 consecutive days, then apply for production
   access in Play Console and answer its readiness questions.
@@ -230,12 +230,12 @@ not migrate automatically to XCalls.
   automatic-backup exclusions, and actual storage protections. Do not claim V2 encryption or
   backup/export features before they are implemented.
 - Do not claim that data is never transferred by any provider if the user chooses a cloud-backed
-  destination for a V2 backup. Distinguish XCalls' lack of uploads/sync from the provider's handling
+  destination for a V2 backup. Distinguish Solace's lack of uploads/sync from the provider's handling
   of a file selected by the user.
 
 ### SUPPORT-01 — Customer thank-you and feedback email
 
-- Provide a reusable thank-you email signed by Dhinesh Rozario for XCalls.
+- Provide a reusable thank-you email signed by Dhinesh Rozario for Solace.
 - Invite customers to report app issues with reproduction steps and device details, and to share
   general feedback.
 - Avoid soliciting real phone numbers or other private call data unless essential to investigate an
@@ -276,11 +276,11 @@ Scenarios for CTRL-01, CTRL-02, REGION-01, and BACKUP-01/02/03 define V2 behavio
 7. **No ambiguous rule surprises:** Given an unprefixed rule that can mean different numbers in
    multiple selected regions, the app shows the regions the rule will affect before saving.
    Changing region settings does not silently rewrite saved rules.
-8. **No automatic upload:** Given rules and call activity exist, using XCalls normally produces no
+8. **No automatic upload:** Given rules and call activity exist, using Solace normally produces no
    network request containing that data. Android automatic backup/device transfer does not copy
-   XCalls' private data to another device.
+   Solace's private data to another device.
 9. **Explicit export:** Given the user requests an export, the system picker lets them choose a
-   destination. Canceling creates no export. If the chosen provider may sync files, XCalls explains
+   destination. Canceling creates no export. If the chosen provider may sync files, Solace explains
    this before writing the backup.
 10. **Restore preview and cancel:** Given a valid selected backup, the app previews its metadata and
     configuration. Canceling leaves current configuration unchanged.
@@ -289,9 +289,9 @@ Scenarios for CTRL-01, CTRL-02, REGION-01, and BACKUP-01/02/03 define V2 behavio
     recoverable.
 12. **Reject unsafe restore:** Given a corrupt, unsupported, tampered, or different-device backup,
     the app explains the failure and leaves current configuration unchanged.
-13. **Same-device recovery:** Given XCalls has been reinstalled on the same phone, the user can
+13. **Same-device recovery:** Given Solace has been reinstalled on the same phone, the user can
     complete the documented local recovery flow and restore a valid backup without contacting a
-    XCalls service.
+    Solace service.
 14. **Five-version limit:** Given five managed versions exist, creating another prompts the user
     that the oldest version will be removed. Confirming retains the five newest; canceling preserves
     all five existing versions.
@@ -305,9 +305,9 @@ Scenarios for CTRL-01, CTRL-02, REGION-01, and BACKUP-01/02/03 define V2 behavio
     and whose integer version code increases. The user manually uploads the artifact in Play
     Console; malformed tags do not produce a release bundle.
 18. **New personal Play account:** Given the account has not yet received production access, when
-    XCalls is uploaded, it is released to Closed testing first. At least 12 testers stay opted in
+    Solace is uploaded, it is released to Closed testing first. At least 12 testers stay opted in
     continuously for 14 days before the developer applies for production access.
-19. **Customer feedback:** Given a customer receives the XCalls thank-you email, they can report an
+19. **Customer feedback:** Given a customer receives the Solace thank-you email, they can report an
     issue with reproduction details or send general feedback without being asked to include real
     call numbers.
 20. **Protected contribution:** Given a new contributor proposes a change, it is submitted through

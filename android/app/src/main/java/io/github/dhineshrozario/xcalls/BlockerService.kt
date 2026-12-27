@@ -22,7 +22,7 @@ class BlockerService : CallScreeningService() {
         if (blocked) response.setDisallowCall(true).setRejectCall(true).setSkipNotification(true)
         respondToCall(details, response.build())
 
-        Log.i("XCalls", "Screened incoming call, blocked=$blocked")
+        Log.i("Solace", "Screened incoming call, blocked=$blocked")
         runCatching {
             store.log(CallEntry(number.ifEmpty { "Hidden number" }, blocked, System.currentTimeMillis()))
         }
