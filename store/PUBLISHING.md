@@ -1,4 +1,4 @@
-# Publishing XCalls on Google Play
+# Publishing Solace on Google Play
 
 This is the release runbook for Android V1 `r1.0`: the currently built app plus release preparation.
 Do not block this release on V2 features; develop those separately on a feature branch and merge
@@ -10,8 +10,8 @@ Console actions.
 
 | Item | Status |
 | --- | --- |
-| Play developer account | Created as a new personal account; verification is pending |
-| XCalls app entry | Create it after account verification |
+| Play developer account | New personal account; verification complete |
+| Solace app entry | Not created; create it with the existing Android application ID |
 | Upload signing key and GitHub secrets | Not configured |
 | Apple signing and App Store Connect GitHub secrets | Not configured |
 | Public privacy policy URL | Available: https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md |
@@ -39,7 +39,7 @@ From PowerShell at the repository root, run:
 ```
 
 The script uses GitHub CLI authentication to download the latest unexpired artifacts produced from
-`main` into `$HOME\Downloads\XCalls`:
+`main` into `$HOME\Downloads\Solace`:
 
 - `xcalls-debug-apk`: Android debug APK for local testing; it is not the signed Play release AAB.
 - `xcalls-ios-ipa`: signed App Store distribution IPA from the iOS Release workflow. Run that
@@ -60,26 +60,26 @@ The support contact for the listing and policy is `contactdrexpo@gmail.com`. Cur
 - iOS App Group: `group.io.github.dhineshrozario.xcalls`
 
 Do not change the Android application ID after creating the Play app. Existing NoRing test builds
-use different IDs and will not update to XCalls or share their stored rules.
+use different IDs and will not update to Solace or share their stored rules.
 
-## 1. Finish developer account verification
+## 1. Create the Solace app in Play Console
 
-Wait for Google to verify the new personal developer account. After verification, create the XCalls
-app in Play Console using the Android application ID above. Choose the app name, default language,
-app/game type, and free/paid status carefully; some app details cannot be changed after publication.
+The developer account is verified. Create the app in Play Console with the display name **Solace**
+and Android application ID above. Choose the default language, app/game type, and free/paid status
+carefully; the package name is permanent.
 
 Complete the Play Console setup sections before creating a Closed testing release:
 
-- Store listing: app name, short and full descriptions, app icon, screenshots from a real device,
-  category, contact details, and countries/regions.
+- Store listing: use **Solace** as the app name; add short and full descriptions, app icon,
+  screenshots from a real device, category, contact details, and countries/regions.
 - App content: content rating, target audience, ads declaration, app access, and any required
   permission declarations.
-- Data safety: answer based on the shipped build. XCalls processes call screening on-device and
+- Data safety: answer based on the shipped build. Solace processes call screening on-device and
   stores up to 100 Android incoming-call history entries locally; the app does not send these to
-  XCalls servers. Contacts permission is optional. Android cloud backup and device-to-device
+  Solace servers. Contacts permission is optional. Android cloud backup and device-to-device
   transfer are disabled.
 - Privacy policy: use the public
-  [XCalls privacy policy](https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md) in
+  [Solace privacy policy](https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md) in
   Play Console. Its raw-text fallback is
   `https://raw.githubusercontent.com/DhineshRozario/XCalls/main/store/PRIVACY.md`.
 
@@ -99,6 +99,10 @@ $keystoreBase64 = [Convert]::ToBase64String(
 )
 Set-Clipboard -Value $keystoreBase64
 ```
+
+If `keytool` is not recognized, it is not installed or is not on `PATH`. Install a JDK (17 or
+newer) or create the keystore using Android Studio's **Build > Generate Signed Bundle / APK**
+wizard. Do not run the Base64 step unless `Test-Path $uploadKey` returns `True`.
 
 The Base64 value is now on the clipboard. Add these repository secrets in
 `DhineshRozario/XCalls` > **Settings** > **Secrets and variables** > **Actions** > **New repository
@@ -128,7 +132,7 @@ From the repository:
 ```powershell
 git checkout main
 git pull --ff-only
-git tag -a r1.0 -m "XCalls r1.0"
+git tag -a r1.0 -m "Solace r1.0"
 git push origin r1.0
 ```
 
@@ -172,8 +176,8 @@ automatically.
 
 ## Release checklist
 
-- [ ] Developer account verification complete
-- [ ] XCalls app entry created with the correct application ID
+- [x] Developer account verification complete
+- [ ] Solace app entry created with the correct application ID
 - [ ] Public privacy policy URL hosted and entered in Play Console
 - [ ] Store listing, screenshots, App content, and Data safety completed
 - [ ] Upload key backed up securely; all four GitHub Actions secrets configured

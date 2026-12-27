@@ -1,9 +1,9 @@
-# XCalls: Low-Level Design
+# Solace: Low-Level Design
 
 Version 1.1 (Android), 1.0 (iOS). Covers the code on the `main` branch.
 
 ## 1. Scope
-XCalls rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
+Solace rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
 number range, or a regular expression. Outgoing calls are never changed.
 
 Not in scope: SMS, VoIP calls (WhatsApp, Teams and similar), online spam lists, accounts, sync.
@@ -34,6 +34,7 @@ flowchart LR
 | Language / UI | Kotlin, Jetpack Compose, Material 3 | Swift, SwiftUI |
 | Blocking API | `CallScreeningService` + `ROLE_CALL_SCREENING` | CallKit `CXCallDirectoryProvider` |
 | When rules run | As each call arrives | In advance, when the list is loaded |
+| App display name | Solace | Solace |
 
 ## 3. Android
 
@@ -167,7 +168,7 @@ The inclusive Indian mobile range `+91 70000 00000` through `+91 79999 99999` co
   as `\+917\d{9}` is also evaluated once per incoming call, but an inclusive range is the clearer
   rule for this use case.
 - **iOS:** CallKit's directory extension must submit individual blocking entries before calls
-  arrive. XCalls currently limits the combined ranges to 2,000,000 candidate numbers and rejects
+  arrive. Solace currently limits the combined ranges to 2,000,000 candidate numbers and rejects
   larger rules before expansion. One billion is 500 times that app-imposed limit. Adding a regex
   over the same billion-number bounds does not avoid the candidate check or expansion.
 
@@ -183,7 +184,7 @@ the platform limitation and require a narrower range; the Android rule remains u
 | `Shared/Rules.swift` | `Rule`, `Numbers`, `Interval`, `BlockList` |
 | `Shared/RuleStore.swift` | App Group persistence |
 | `Extension/CallDirectoryHandler.swift` | Loads blocked numbers into CallKit |
-| `App/XCallsApp.swift` | Single-screen SwiftUI app |
+| `App/XCallsApp.swift` | Solace app and single-screen SwiftUI UI |
 
 ### 6.2 Loading the list
 iOS runs no app code when a call arrives, so the extension lists every blocked number.

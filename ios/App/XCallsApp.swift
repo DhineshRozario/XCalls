@@ -59,7 +59,7 @@ struct ContentView: View {
             }
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
-            .navigationTitle("XCalls")
+            .navigationTitle("Solace")
             .onAppear { reload() }
         }
     }
