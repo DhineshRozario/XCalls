@@ -39,7 +39,7 @@ of the already-implemented range behavior's release-device checks.
 | SCALE-01 | V1 | Efficient handling of very large number ranges | **In progress** | Android tests and iOS CI pass; complete release-device verification |
 | RELEASE-01 | V1 | Build a signed V1 AAB from a version tag for manual Play upload | **In progress** | Add signing secrets, then build and upload the AAB to Closed testing |
 | PLAY-01 | V1 | Complete new-personal-account testing and request production access | **In progress** | Verification complete; create the Solace app entry and run the required closed test |
-| STORE-01 | V1 | Store disclosures match verified behavior | **In progress** | Policy is public; enter its URL and finish Play Console declarations |
+| STORE-01 | V1 | Store disclosures match verified behavior | **In progress** | Policy is public and linked from the Android app's Settings (Test tab); finish Play Console declarations |
 | BUILD-DL-01 | V1 tooling | Download Android debug APK and signed iOS IPA from GitHub Actions | **In progress** | Downloader and IPA artifact workflow are local; configure Apple secrets, merge, then validate an iOS release run |
 | SUPPORT-01 | V1 | Provide a customer thank-you and feedback email template | **Done** | Reusable template: `store/SUPPORT_EMAIL.md` |
 | REPO-01 | Project process | Preserve owner-directed GitHub settings and use the PR contribution process | **In progress** | Rulesets are currently disabled; continue the PR process and record any owner-directed setting changes |
