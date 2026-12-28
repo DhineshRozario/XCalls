@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
+# Usage: e2e.sh rules | settings. The two parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
+SUITE=${1:?rules or settings}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 SHOTS=screenshots
@@ -100,6 +102,7 @@ check "saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
 shot 3-rules
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
+if [ "$SUITE" = rules ]; then
 incoming "fixed number"            07700900123  blocked
 incoming "range"                   02079460500  blocked
 incoming "pattern (national form)" 08451234567  blocked
@@ -112,7 +115,13 @@ check "outgoing call to a blocked number goes through" 2 "$(call_state)"
 adb emu gsm cancel 07700900123 >/dev/null 2>&1; adb shell input keyevent KEYCODE_ENDCALL; sleep 4
 check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
-# A saved contact: rings without Contacts access, blocked with it.
+EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
+  {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; home
+incoming "starts with" 03331234567 blocked
+incoming "rule that is off" 07700900777 rings
+
+else
+# Without Contacts access, Android does not pass calls from a saved contact to Solace.
 adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
 id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
 adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
@@ -134,11 +143,6 @@ incoming "rule still blocks when unknown callers are silenced" 07700900123 block
 seed "$(setting unknown BLOCK)"; home
 incoming "unknown caller blocked" 07700900999 blocked
 incoming "saved contact without Contacts access is not an unknown caller" 07700900555 rings
-
-EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
-  {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; shot 12-rule-off; home
-incoming "starts with" 03331234567 blocked
-incoming "rule that is off" 07700900777 rings
 
 seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
@@ -176,7 +180,11 @@ check "the contact was recognised by Solace" 1 "$(logged 'Allowed · ')"
 seed; home # r1.0 data: rules applied to contacts once access was granted, and must keep doing so
 incoming "upgrade from r1.0 with Contacts access keeps blocking a contact" 07700900555 blocked
 
-open_app; shot 4-protection-on
+# Screens for a person to look at.
+EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
+  {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; shot 4-protection-on; home
+incoming "number with a rule, next to a rule that is off" 07700900123 blocked
+open_app
 tap "Activity"; shot 5-activity
 tap "Settings"; shot 10-settings
 adb shell input swipe 500 1700 500 600; shot 11-settings-end
@@ -184,6 +192,7 @@ tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; open_app; shot 8-dark
+fi
 
 echo "$failures failure(s)"
 [ "$failures" -eq 0 ]
