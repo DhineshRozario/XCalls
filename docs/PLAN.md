@@ -102,3 +102,5 @@ App updates during the test do not restart the 14 days.
 | 28 December 2026 | Without a login, saved data opens only on the same phone. With a login, only for the same user |
 | 28 December 2026 | Google account login and backup come last, after all other features |
 | 28 December 2026 | The number test is a tool in Settings, not a main tab |
+| 28 December 2026 | Each rule blocks or silences; block wins when several rules match |
+| 28 December 2026 | iOS builds are paused. Turn them on again with `gh workflow enable ios.yml` |
