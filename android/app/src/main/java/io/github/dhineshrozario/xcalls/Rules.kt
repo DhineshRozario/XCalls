@@ -4,7 +4,14 @@ package io.github.dhineshrozario.xcalls
 enum class RuleType { EXACT, RANGE, PREFIX, REGEX }
 
 /** EXACT: value. RANGE: value..end. PREFIX: numbers that start with value. REGEX: value. */
-data class Rule(val type: RuleType, val value: String, val end: String = "", val active: Boolean = true)
+data class Rule(
+    val type: RuleType,
+    val value: String,
+    val end: String = "",
+    val active: Boolean = true,
+    /** SILENCE or BLOCK. */
+    val action: CallAction = CallAction.BLOCK,
+)
 
 object Numbers {
     /** Returns "+<country><number>", or null if the input is not a phone number. */
@@ -74,17 +81,20 @@ object Matcher {
         }
     }
 
-    /** Rules that are turned off never match a call. */
-    fun firstMatch(rules: List<Rule>, number: String, countryCode: String = "44"): Rule? =
-        rules.firstOrNull { it.active && matches(it, number, countryCode) }
+    /**
+     * The rule that decides about this number. Block wins over silence, so the order of the rules never matters.
+     * Rules that are turned off never match a call.
+     */
+    fun match(rules: List<Rule>, number: String, countryCode: String = "44"): Rule? =
+        rules.filter { it.active && matches(it, number, countryCode) }.maxByOrNull { it.action }
 
-    /** Adds a rule for this number, or turns the existing one back on. */
+    /** Adds a rule that blocks this number, or makes the existing rule for it do so. */
     fun block(rules: List<Rule>, number: String, countryCode: String = "44"): List<Rule> {
         val i = rules.indexOfFirst { it.type == RuleType.EXACT && matches(it, number, countryCode) }
         return if (i < 0) rules + Rule(RuleType.EXACT, number)
-        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true) else rule }
+        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = CallAction.BLOCK) else rule }
     }
 
     fun isBlocked(rules: List<Rule>, number: String, countryCode: String = "44") =
-        firstMatch(rules, number, countryCode) != null
+        match(rules, number, countryCode)?.action == CallAction.BLOCK
 }

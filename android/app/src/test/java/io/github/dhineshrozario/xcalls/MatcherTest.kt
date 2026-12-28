@@ -90,6 +90,10 @@ class MatcherTest {
     @Test fun blockingANumberReusesItsExistingRule() {
         assertEquals(listOf(range, exact), Matcher.block(listOf(range, exact.copy(active = false)), "+447700900123"))
         assertEquals(listOf(range, Rule(RuleType.EXACT, "+447700900123")), Matcher.block(listOf(range), "+447700900123"))
+        // A silenced number is not blocked yet, and blocking it changes its rule.
+        val silenced = exact.copy(action = CallAction.SILENCE)
+        assertFalse(Matcher.isBlocked(listOf(silenced), "+447700900123"))
+        assertEquals(listOf(exact), Matcher.block(listOf(silenced), "+447700900123"))
     }
 
     @Test fun patternMayUseTheNationalForm() {

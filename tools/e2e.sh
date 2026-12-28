@@ -165,9 +165,12 @@ adb emu gsm cancel 07700900123 >/dev/null 2>&1; adb shell input keyevent KEYCODE
 check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
-  {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; home
+  {"type":"EXACT","value":"07700900777","end":"","active":false},
+  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"}]' seed; home
 incoming "starts with" 03331234567 blocked
 incoming "rule that is off" 07700900777 rings
+incoming "rule that silences does not reject" 07700900888 rings
+check "the silenced call is logged as silenced" 1 "$(logged 'Silenced · ')"
 ;;
 settings)
 save_contact
@@ -273,7 +276,10 @@ incoming "upgrade from r1.0 with Contacts access keeps blocking a contact" 07700
 
 # Screens for a person to look at.
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
-  {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; shot 4-protection-on; home
+  {"type":"EXACT","value":"07700900777","end":"","active":false},
+  {"type":"PREFIX","value":"0345","end":"","active":true,"action":"SILENCE"}]' seed; shot 4-protection-on
+adb shell input swipe 500 1700 500 600; shot 16-other-callers; tap "Unknown callers"; tap "Silence"; shot 17-unknown-callers
+adb shell input keyevent KEYCODE_BACK; sleep 1; home
 incoming "number with a rule, next to a rule that is off" 07700900123 blocked
 open_app
 tap "Activity"; shot 5-activity

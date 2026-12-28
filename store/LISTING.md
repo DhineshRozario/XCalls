@@ -57,6 +57,7 @@ What you can do:
 - Block a range of numbers, useful when telemarketing or spam calls come from similar numbers
 - Block numbers that start with the same digits, such as an area code
 - Block with a pattern (regular expression) if you need more control
+- Choose for each rule whether to block the call or just silence it
 - Silence or block unknown callers and hidden numbers
 - Turn single rules, or all protection, on and off at any time
 - Test any number before you rely on your rules
@@ -74,6 +75,7 @@ To get started, tap "Turn on protection", choose Solace as your caller ID and sp
 **Release notes (500 max):**
 
 - Turn protection on or off at any time
+- Choose block or silence for each rule
 - Silence or block unknown callers and hidden numbers
 - Turn single rules on or off, and edit them
 - New "starts with" rules

@@ -1,6 +1,6 @@
 package io.github.dhineshrozario.xcalls
 
-/** What happens to an incoming call. A silenced call is not rejected, it just does not ring. */
+/** What happens to an incoming call, mildest first. A silenced call is not rejected, it just does not ring. */
 enum class CallAction { RING, SILENCE, BLOCK }
 
 data class AppSettings(
@@ -60,7 +60,7 @@ object Decider {
         }
         val mayBeProtected = contact == ContactCheck.SAVED || contact == ContactCheck.FAILED
         if (mayBeProtected && !settings.rulesApplyToContacts) return otherwise
-        Matcher.firstMatch(rules, number, countryCode)?.let { return Decision(CallAction.BLOCK, Reason.RULE, it) }
+        Matcher.match(rules, number, countryCode)?.let { return Decision(it.action, Reason.RULE, it) }
         return otherwise
     }
 }

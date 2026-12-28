@@ -36,6 +36,17 @@ class DecisionTest {
         }
     }
 
+    @Test fun aRuleDecidesBetweenSilenceAndBlockAndBlockWins() {
+        val silence = Rule(RuleType.PREFIX, "077009", action = CallAction.SILENCE)
+        val strict = AppSettings(unknownCallers = CallAction.BLOCK)
+        fun decide(number: String, rules: List<Rule>) = Decider.decide(number, rules, "44", strict) { ContactCheck.NOT_SAVED }
+        assertEquals(Decision(CallAction.SILENCE, Reason.RULE, silence), decide(other, listOf(silence, rule)))
+        listOf(listOf(silence, rule), listOf(rule, silence)).forEach {
+            assertEquals(Decision(CallAction.BLOCK, Reason.RULE, rule), decide(blocked, it))
+        }
+        assertEquals(CallAction.SILENCE, decide(blocked, listOf(silence, rule.copy(active = false))).action)
+    }
+
     @Test fun hiddenNumbersFollowTheirOwnSetting() {
         CallAction.entries.forEach {
             assertEquals(it, decide("", AppSettings(hiddenNumbers = it)).action)

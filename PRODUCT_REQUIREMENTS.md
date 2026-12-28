@@ -46,6 +46,7 @@ checks.
 | CTRL-02 | r2.0 | Activate or deactivate individual rules | **Built** | Merge, then check on real devices |
 | RULE-01 | r2.0 | Edit an existing rule | **Built** | Merge, then check on real devices |
 | RULE-02 | r2.0 | Simple "starts with" rule | **Built** | Merge, then check on real devices |
+| RULE-03 | r2.0 | Silence or block for each rule | **In progress** | Test, then check on real devices |
 | ALLOW-01 | r2.0 | Always-allow list | **Pending** | Implement on a feature branch and submit a PR |
 | REGION-01 | r2.0 | Select one or more default regions | **Pending** | Scope decided: the user chooses the region per rule |
 | PRIV-01 | r2.0 | Keep app data local; encrypt it at rest | **Built** | Android: merge, then check on real devices. iOS: later |
@@ -129,7 +130,7 @@ not migrate automatically to Solace.
 ### SET-01 — Settings screen (r2.0)
 
 - Provide a settings screen. Every option can be viewed and changed at any time, not only at setup.
-- Options: protection, unknown callers (CALL-01), hidden numbers (CALL-02), apply rules to saved
+- Options: protection, apply rules to saved
   contacts, regions (REGION-01), keep call history, update reminders (UPDATE-01), and the privacy
   policy link. Call history is cleared from the Activity tab. The number tester opens from settings.
 - "Apply rules to saved contacts" is off by default for new users. When upgrading, keep the behavior
@@ -145,8 +146,9 @@ not migrate automatically to Solace.
   and can change this back at any time. The default is to ring.
 - A silenced call does not ring and is not rejected. It remains in the phone's call log, and Solace's
   activity shows it as silenced, distinct from blocked.
-- Before silencing or blocking, explain that it can affect wanted calls such as deliveries, doctors,
-  or banks, and ask the user to confirm.
+- The choice is on the Rules tab under "Other callers", next to the user's own rules (RULE-03).
+- Before silencing or blocking is saved, explain that it can affect wanted calls such as deliveries,
+  doctors, or banks.
 - On Android 10, Contacts access is required for this, because Android 10 also passes calls from saved
   contacts. Without access, let callers that no rule blocks ring.
 - Never silence or block a saved contact as an unknown caller, with or without Contacts access. If a contact
@@ -195,6 +197,16 @@ The number tester uses the same order and names the step that decided the result
 
 - The user can edit a saved rule without deleting it. The same validation applies as for a new rule.
 - Canceling an edit leaves the rule unchanged. Editing keeps the rule's active state.
+
+### RULE-03 — Silence or block for each rule (r2.0)
+
+- Every rule has its own action, Block or Silence, chosen when adding or editing it. New rules start on
+  Block, and rules from earlier versions stay on Block.
+- The rule list shows each rule's action.
+- If several rules match a call, Block wins over Silence. A matching rule always wins over the choice for
+  unknown callers.
+- **Block** in Activity makes the number's rule block, also if that rule silenced it.
+- iOS rules can only block, because iOS does not let apps silence chosen numbers.
 
 ### RULE-02 — "Starts with" rule (r2.0)
 

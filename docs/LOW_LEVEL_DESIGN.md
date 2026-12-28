@@ -65,7 +65,7 @@ classDiagram
   class Decision { CallAction action; Reason reason; Rule? rule }
   class Decider { decide(number, rules, cc, settings, isContact) Decision }
   class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
-  class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; firstMatch(rules, number, cc) Rule? }
+  class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; match(rules, number, cc) Rule? }
   class RuleStore { countryCode; settings; remindAfter; load(); save(rules); calls(); log(entry); saveCalls(list) }
   class BlockerService { onScreenCall(details) }
   class MainActivity { UiState state; refresh(); changeProtection(on); changeSettings(settings) }
@@ -126,7 +126,7 @@ The first step that applies decides:
 1. Protection off: ring, and do not log.
 2. Hidden number: the hidden-number setting.
 3. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
-4. A rule matches: block.
+4. A rule matches: the rule's action. If several match, block wins over silence.
 5. Not a saved contact: the unknown-caller setting.
 6. Otherwise: ring.
 
@@ -144,11 +144,11 @@ is shown. The call still appears in the phone's call log.
 ### 3.5 Screens
 | Screen | Content |
 |---|---|
-| Rules | Protection status and switch, rule list with a switch per rule, tap to edit, delete with Undo, **Add rule** |
-| Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; example chips; validation on save |
+| Rules | Protection status and switch, rule list with a switch and action per rule, tap to edit, delete with Undo, **Add rule**. Below it, "Other callers": unknown callers and hidden numbers |
+| Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; Block or Silence; example chips; validation on save |
 | Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
 | Test a number (from Settings) | What would happen to a typed number, and why |
-| Settings | Protection, unknown callers, hidden numbers, contacts, notifications, country code, history, updates, links |
+| Settings | Protection, contacts, notifications, country code, number test, history, permissions, updates, links |
 
 State is one immutable `UiState`, re-read from `RuleStore` on start, on resume, on window focus and
 after every change.
@@ -164,7 +164,7 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 
 | Key | Type | Example |
 |---|---|---|
-| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true}]`. No `active` (r1.0) means on |
+| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block |
 | `cc` | String | `44` |
 | `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","action":"BLOCK","time":1798060000000}]`. r1.0 wrote `"blocked":true` instead of `action`; both are read |
 | `notifyCalls` | Boolean, default false | `true` |

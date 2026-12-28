@@ -47,12 +47,14 @@ class RuleStore(private val context: Context) {
 
     fun load(): List<Rule> = array("rules").map {
         Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"),
-            // Rules saved before r2.0 have no such field and are all on.
-            active = it.optBoolean("active", true))
+            // Rules saved before r2.0 have neither of these. They are on, and block.
+            active = it.optBoolean("active", true),
+            action = if (it.optString("action") == CallAction.SILENCE.name) CallAction.SILENCE else CallAction.BLOCK)
     }
 
     fun save(rules: List<Rule>) = put("rules", rules.map {
         JSONObject().put("type", it.type.name).put("value", it.value).put("end", it.end).put("active", it.active)
+            .put("action", it.action.name)
     })
 
     fun calls(): List<CallEntry> = array("calls").map {

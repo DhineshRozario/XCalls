@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package io.github.dhineshrozario.xcalls
 
 import androidx.compose.foundation.clickable
@@ -12,12 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -46,7 +40,6 @@ internal fun SettingsPanel(
 ) {
     val settings = state.settings
     var code by rememberSaveable { mutableStateOf(state.countryCode) }
-    var confirmUnknown by rememberSaveable { mutableStateOf<CallAction?>(null) }
     var offerDelete by rememberSaveable { mutableStateOf(false) }
     val links = LocalUriHandler.current
 
@@ -54,15 +47,6 @@ internal fun SettingsPanel(
         Heading("Calls")
         SwitchRow("Protection", "When off, every call rings. Your rules and settings are kept.",
             state.protected, onProtection)
-        ActionChoice("Unknown callers", "Numbers that are not in your contacts and that no rule blocks.",
-            settings.unknownCallers) {
-            // Going back to ringing is always safe; the other choices can hide wanted calls.
-            if (it == CallAction.RING) onSettings(settings.copy(unknownCallers = it)) else confirmUnknown = it
-        }
-        ActionChoice("Hidden numbers", "Callers who withhold their number.", settings.hiddenNumbers) {
-            onSettings(settings.copy(hiddenNumbers = it))
-        }
-        Hint("Silenced calls do not ring, but still appear on screen and in your phone's call log.")
         SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring. Needs Contacts access.",
             settings.rulesApplyToContacts) { onSettings(settings.copy(rulesApplyToContacts = it)) }
         if (state.contactsNeeded) {
@@ -104,24 +88,6 @@ internal fun SettingsPanel(
         }
     }
 
-    confirmUnknown?.let { action ->
-        val block = action == CallAction.BLOCK
-        AlertDialog(
-            onDismissRequest = { confirmUnknown = null },
-            title = { Text(if (block) "Block unknown callers?" else "Silence unknown callers?") },
-            text = {
-                Text("You could miss calls you want, such as deliveries, doctors or your bank. " +
-                    if (block) "These calls will be rejected." else "These calls will not ring.")
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    onSettings(settings.copy(unknownCallers = action))
-                    confirmUnknown = null
-                }) { Text(if (block) "Block them" else "Silence them") }
-            },
-            dismissButton = { TextButton(onClick = { confirmUnknown = null }) { Text("Cancel") } },
-        )
-    }
     if (offerDelete) AlertDialog(
         onDismissRequest = { offerDelete = false },
         title = { Text("Delete existing history?") },
@@ -132,7 +98,7 @@ internal fun SettingsPanel(
 }
 
 @Composable
-private fun Hint(text: String) =
+internal fun Hint(text: String) =
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
@@ -164,24 +130,6 @@ private fun AccessRow(title: String, help: String, allowed: Boolean, onClick: ()
         }
         Text(if (allowed) "Allowed" else "Not allowed", style = MaterialTheme.typography.labelLarge,
             color = if (allowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ActionChoice(title: String, help: String, value: CallAction, onPick: (CallAction) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title)
-        Hint(help)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("Ring", "Silence", "Block").forEachIndexed { i, label ->
-                val action = CallAction.entries[i]
-                SegmentedButton(
-                    selected = value == action,
-                    onClick = { if (value != action) onPick(action) },
-                    shape = SegmentedButtonDefaults.itemShape(i, 3),
-                ) { Text(label) }
-            }
-        }
     }
 }
 
