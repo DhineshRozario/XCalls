@@ -52,7 +52,9 @@ App updates during the test do not restart the 14 days.
 - [ ] Check that updating from r1.0 keeps rules, history and contact behaviour
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
-- [ ] Update the store description and screenshots
+- [ ] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and take new screenshots; the current
+      ones show the r1.0 screens
+- [ ] Build the signed bundle with the Release workflow, and check its signature, version and permissions
 
 ## Later
 
