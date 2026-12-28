@@ -38,12 +38,13 @@ Identification, add a rule, then tap "Reload block list".
 the device (up to 100 incoming calls) and can be cleared in the app.
 **App Privacy (Apple):** verify the final disclosures against the submitted iOS build.
 
-**Screenshots:** take them from a real device once the app is installed.
+**Screenshots:** see [Google Play images](#google-play-images).
 
 ## Google Play images
 
-The images on the live r1.0 listing are in [images](images): the 512 x 512 icon, the 1024 x 500 feature
-graphic and five phone screenshots. Take new screenshots for r2.0.
+[images](images) holds the 512 x 512 icon, the 1024 x 500 feature graphic and five phone screenshots. The
+screenshots show r2.0, so upload them only when r2.0 is released. They come from the emulator tests, which
+publish them to the `ci-screenshots` branch as `show-*.png`.
 
 ## Google Play text for r2.0
 
