@@ -1,5 +1,6 @@
 package io.github.dhineshrozario.xcalls
 
+import android.Manifest
 import android.content.Context
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +24,9 @@ class SettingsTest {
     @get:TestRule(order = 0)
     val oneOldCall = object : ExternalResource() {
         override fun before() {
+            // Android 10 asks for this before unknown callers can be silenced.
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .grantRuntimePermission(context.packageName, Manifest.permission.READ_CONTACTS)
             // Written the way r1.0 did, without an "action".
             context.getSharedPreferences("rules", Context.MODE_PRIVATE).edit().clear()
                 .putString("calls", """[{"number":"07700900123","blocked":true,"time":1798060000000},

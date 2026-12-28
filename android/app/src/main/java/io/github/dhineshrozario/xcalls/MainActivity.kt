@@ -20,6 +20,8 @@ data class UiState(
     /** Android sends calls to Solace. Separate from the user's own protection switch in [settings]. */
     val roleHeld: Boolean = false,
     val contactsAllowed: Boolean = false,
+    /** Android 10 without Contacts access: Solace cannot recognise saved contacts. */
+    val contactsNeeded: Boolean = false,
     /** The saved data cannot be opened, so nothing else here is known. */
     val locked: Boolean = false,
     val settings: AppSettings = AppSettings(),
@@ -41,8 +43,13 @@ class MainActivity : ComponentActivity() {
         if (!state.roleHeld) openDefaultApps()
     }
 
+    /** Settings that wait for Contacts access. */
+    private var afterContacts: AppSettings? = null
+
     private val contactsRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) save { settings = settings.copy(rulesApplyToContacts = true) } else refresh()
+        val wanted = afterContacts
+        afterContacts = null
+        if (granted && wanted != null) save { settings = wanted } else refresh()
         if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)) {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
@@ -70,7 +77,8 @@ class MainActivity : ComponentActivity() {
                     onSettings = ::changeSettings,
                     onDefaultApps = ::openDefaultApps,
                     onCheckForUpdate = ::checkForUpdateNow,
-                    isContact = { Contacts.isSaved(this, it) },
+                    onAllowContacts = { askForContacts(state.settings) },
+                    checkContact = { Contacts.check(this, it) },
                 )
                 if (updateAvailable) UpdateDialog(::answerUpdate)
             }
@@ -108,13 +116,16 @@ class MainActivity : ComponentActivity() {
 
     private fun readState(): UiState {
         val contactsAllowed = Contacts.allowed(this)
+        val contactsNeeded = Contacts.needed(this)
         val settings = store.settings
         return UiState(
             roleHeld = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_CALL_SCREENING),
             contactsAllowed = contactsAllowed,
+            contactsNeeded = contactsNeeded,
             // Access can be taken away in Android's settings, and then these no longer work.
             settings = settings.copy(
                 rulesApplyToContacts = settings.rulesApplyToContacts && contactsAllowed,
+                unknownCallers = if (contactsNeeded) CallAction.RING else settings.unknownCallers,
                 notifyCalls = settings.notifyCalls && CallNotifier.allowed(this),
             ),
             countryCode = store.countryCode,
@@ -132,8 +143,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun changeSettings(settings: AppSettings) {
-        if (settings.rulesApplyToContacts && !state.contactsAllowed) {
-            contactsRequest.launch(Manifest.permission.READ_CONTACTS)
+        if (settings.rulesApplyToContacts && !state.contactsAllowed ||
+            settings.unknownCallers != CallAction.RING && state.contactsNeeded) {
+            askForContacts(settings)
             return
         }
         if (settings.notifyCalls && !CallNotifier.allowed(this)) {
@@ -142,6 +154,11 @@ class MainActivity : ComponentActivity() {
             return
         }
         save { this.settings = settings }
+    }
+
+    private fun askForContacts(then: AppSettings) {
+        afterContacts = then
+        contactsRequest.launch(Manifest.permission.READ_CONTACTS)
     }
 
     private fun openNotificationSettings() = startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

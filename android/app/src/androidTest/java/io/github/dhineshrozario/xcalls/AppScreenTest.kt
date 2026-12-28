@@ -26,6 +26,7 @@ class AppScreenTest {
 
     private var state by mutableStateOf(UiState(roleHeld = true))
     private val opened = mutableListOf<String>()
+    private var asked = 0
 
     private fun show() = screen.setContent {
         val links = object : UriHandler {
@@ -36,7 +37,8 @@ class AppScreenTest {
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
                 onRules = {}, onCountryCode = {}, onClearCalls = {}, onSettings = {},
-                onDefaultApps = {}, onCheckForUpdate = {}, isContact = { false },
+                onDefaultApps = {}, onCheckForUpdate = {}, onAllowContacts = { asked++ },
+                checkContact = { ContactCheck.NOT_SAVED },
             )
         }
     }
@@ -68,6 +70,14 @@ class AppScreenTest {
         screen.onNodeWithText("3 calls", substring = true).assertIsDisplayed()
         screen.onNodeWithText("07700900123").performClick()
         screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(3)
+    }
+
+    @Test fun android10IsAskedForContactsAccess() {
+        state = state.copy(contactsNeeded = true)
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Allow Contacts access").performScrollTo().performClick()
+        assertEquals(1, asked)
     }
 
     @Test fun testerInSettingsSaysThatProtectionIsOff() {

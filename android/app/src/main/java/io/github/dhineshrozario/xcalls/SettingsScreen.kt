@@ -41,6 +41,7 @@ internal fun SettingsPanel(
     onClearCalls: () -> Unit,
     onDefaultApps: () -> Unit,
     onCheckForUpdate: () -> Unit,
+    onAllowContacts: () -> Unit,
     onTestNumber: () -> Unit,
 ) {
     val settings = state.settings
@@ -64,6 +65,11 @@ internal fun SettingsPanel(
         Hint("Silenced calls do not ring, but still appear on screen and in your phone's call log.")
         SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring. Needs Contacts access.",
             settings.rulesApplyToContacts) { onSettings(settings.copy(rulesApplyToContacts = it)) }
+        if (state.contactsNeeded) {
+            Hint("Android 10 does not tell Solace who your contacts are. Without Contacts access, a rule can also " +
+                "block a saved contact, and unknown callers always ring.")
+            TextButton(onClick = onAllowContacts) { Text("Allow Contacts access") }
+        }
         SwitchRow("Notify me", "Show a silent notification when a call is blocked or silenced.",
             settings.notifyCalls) { onSettings(settings.copy(notifyCalls = it)) }
         NumberField(code, { typed ->

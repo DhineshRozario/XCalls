@@ -11,7 +11,7 @@ class DecisionTest {
     private val other = "+447700900999"
     private val rule = Rule(RuleType.EXACT, "07700900123")
 
-    private fun decide(number: String, settings: AppSettings = AppSettings(), contact: Boolean? = false) =
+    private fun decide(number: String, settings: AppSettings = AppSettings(), contact: ContactCheck = ContactCheck.NOT_SAVED) =
         Decider.decide(number, listOf(rule), "44", settings) { contact }
 
     @Test fun defaultsOnlyBlockMatchingRules() {
@@ -23,7 +23,7 @@ class DecisionTest {
     @Test fun protectionOffLetsEverythingRingWithoutLookingUpContacts() {
         val settings = AppSettings(protection = false, unknownCallers = CallAction.BLOCK, hiddenNumbers = CallAction.BLOCK)
         listOf(blocked, other, "").forEach {
-            val decision = Decider.decide(it, listOf(rule), "44", settings) { fail("looked up a contact"); null }
+            val decision = Decider.decide(it, listOf(rule), "44", settings) { fail("looked up a contact"); ContactCheck.FAILED }
             assertEquals(Decision(CallAction.RING, Reason.PROTECTION_OFF), decision)
         }
     }
@@ -45,15 +45,21 @@ class DecisionTest {
 
     @Test fun savedContactsAreNeverUnknownAndRulesReachThemOnlyIfChosen() {
         val strict = AppSettings(unknownCallers = CallAction.BLOCK)
-        assertEquals(Decision(CallAction.RING, Reason.SAVED_CONTACT), decide(blocked, strict, contact = true))
-        assertEquals(CallAction.RING, decide(other, strict.copy(rulesApplyToContacts = true), contact = true).action)
-        assertEquals(CallAction.BLOCK, decide(blocked, strict.copy(rulesApplyToContacts = true), contact = true).action)
+        assertEquals(Decision(CallAction.RING, Reason.SAVED_CONTACT), decide(blocked, strict, contact = ContactCheck.SAVED))
+        assertEquals(CallAction.RING, decide(other, strict.copy(rulesApplyToContacts = true), contact = ContactCheck.SAVED).action)
+        assertEquals(CallAction.BLOCK, decide(blocked, strict.copy(rulesApplyToContacts = true), contact = ContactCheck.SAVED).action)
     }
 
     @Test fun aFailedContactLookupLetsTheCallRing() {
         val strict = AppSettings(unknownCallers = CallAction.BLOCK)
-        assertEquals(Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED), decide(blocked, strict, contact = null))
-        assertEquals(CallAction.RING, decide(other, strict.copy(rulesApplyToContacts = true), contact = null).action)
+        assertEquals(Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED), decide(blocked, strict, contact = ContactCheck.FAILED))
+        assertEquals(CallAction.RING, decide(other, strict.copy(rulesApplyToContacts = true), contact = ContactCheck.FAILED).action)
+    }
+
+    @Test fun withoutAccessOnAndroid10RulesBlockButNobodyIsTreatedAsUnknown() {
+        val strict = AppSettings(unknownCallers = CallAction.BLOCK)
+        assertEquals(CallAction.BLOCK, decide(blocked, strict, ContactCheck.NO_ACCESS).action)
+        assertEquals(Decision(CallAction.RING, Reason.NO_CONTACTS_ACCESS), decide(other, strict, ContactCheck.NO_ACCESS))
     }
 
     @Test fun updateReminderWaitsADayAndCanBeMuted() {

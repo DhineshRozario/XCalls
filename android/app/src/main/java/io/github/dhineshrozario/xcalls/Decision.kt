@@ -13,30 +13,38 @@ data class AppSettings(
     val notifyCalls: Boolean = false,
 )
 
-enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED }
+enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED, NO_CONTACTS_ACCESS }
+
+/** Whether the caller is a saved contact. NO_ACCESS: it could be one, but Solace may not look. */
+enum class ContactCheck { SAVED, NOT_SAVED, FAILED, NO_ACCESS }
 
 data class Decision(val action: CallAction, val reason: Reason, val rule: Rule? = null)
 
 /** Decides what to do with a call. Used by the call service and the number tester, so they always agree. */
 object Decider {
-    /** [isContact] returns null if it could not find out. The call then rings unless a rule applies to contacts too. */
     fun decide(
         number: String,
         rules: List<Rule>,
         countryCode: String,
         settings: AppSettings,
-        isContact: () -> Boolean?,
+        checkContact: () -> ContactCheck,
     ): Decision {
         if (!settings.protection) return Decision(CallAction.RING, Reason.PROTECTION_OFF)
         // Rules and contacts need a number, so a hidden one can go straight to its own setting.
         if (number.isBlank()) return Decision(settings.hiddenNumbers, Reason.HIDDEN_NUMBER)
 
-        val contact = isContact()
-        val notUnknown = Decision(CallAction.RING,
-            if (contact == null) Reason.CONTACT_CHECK_FAILED else Reason.SAVED_CONTACT)
-        if (contact != false && !settings.rulesApplyToContacts) return notUnknown
+        val contact = checkContact()
+        val otherwise = when (contact) {
+            ContactCheck.SAVED -> Decision(CallAction.RING, Reason.SAVED_CONTACT)
+            ContactCheck.FAILED -> Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED)
+            // Possibly a contact, so never treat the caller as unknown.
+            ContactCheck.NO_ACCESS -> Decision(CallAction.RING, Reason.NO_CONTACTS_ACCESS)
+            ContactCheck.NOT_SAVED -> Decision(settings.unknownCallers, Reason.UNKNOWN_CALLER)
+        }
+        val mayBeProtected = contact == ContactCheck.SAVED || contact == ContactCheck.FAILED
+        if (mayBeProtected && !settings.rulesApplyToContacts) return otherwise
         Matcher.firstMatch(rules, number, countryCode)?.let { return Decision(CallAction.BLOCK, Reason.RULE, it) }
-        return if (contact == false) Decision(settings.unknownCallers, Reason.UNKNOWN_CALLER) else notUnknown
+        return otherwise
     }
 }
 

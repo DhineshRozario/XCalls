@@ -147,6 +147,8 @@ not migrate automatically to Solace.
   activity shows it as silenced, distinct from blocked.
 - Before silencing or blocking, explain that it can affect wanted calls such as deliveries, doctors,
   or banks, and ask the user to confirm.
+- On Android 10, Contacts access is required for this, because Android 10 also passes calls from saved
+  contacts. Without access, let callers that no rule blocks ring.
 - Never silence or block a saved contact as an unknown caller, with or without Contacts access. If a contact
   lookup fails, let the call ring.
 
@@ -221,8 +223,8 @@ The number tester uses the same order and names the step that decided the result
 
 ### NOTIFY-01 — Call notifications (r2.0)
 
-- The user can turn on a notification for blocked and silenced calls. It is off by default, and
-  turning it on asks for Android's notification permission.
+- The user can turn on a notification for blocked and silenced calls. It is off by default.
+  Android 13 and newer grant the permission with the call-screening role; ask for it if it is missing.
 - Notifications make no sound or vibration. Repeat calls from one number update one notification,
   which shows the count and the latest time.
 - Activity also lists each caller once, with the count and latest time. Tapping a repeat caller shows each

@@ -84,7 +84,7 @@ classDiagram
 |---|---|---|
 | `ROLE_CALL_SCREENING` (the "caller ID & spam app") | Lets Android send calls to `BlockerService` | Yes |
 | `READ_CONTACTS` | Without it Android does not send calls from saved contacts. With it, Solace looks up whether a number is saved | No, user opts in |
-| `POST_NOTIFICATIONS` | To show blocked and silenced calls. Android 13+ asks; older versions do not | No, user opts in |
+| `POST_NOTIFICATIONS` | To show blocked and silenced calls. Android 13+ grants it with the role; if it was removed, the app asks | No, user opts in |
 | `BIND_SCREENING_SERVICE` on the service | Only the system can bind to it | Declared in the manifest |
 
 The app does not request call log, phone state or internet permissions. The role is not listed
@@ -125,8 +125,10 @@ The first step that applies decides:
 5. Not a saved contact: the unknown-caller setting.
 6. Otherwise: ring.
 
-Without Contacts access Android never sends calls from contacts, so every caller Solace sees is
-unknown.
+Without Contacts access, Android 11 and newer never send calls from contacts, so every caller Solace sees
+is unknown. Android 10 usually sends them (it checks contacts only after a carrier's own screening app).
+There Solace cannot tell, so rules still block but nobody is treated as an unknown caller. Choosing to
+silence or block unknown callers on Android 10 asks for Contacts access first.
 
 A silenced call uses `setSilenceCall`: Android plays no ringtone, but the call is still shown and
 can be answered.

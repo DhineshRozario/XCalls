@@ -15,7 +15,7 @@ class BlockerService : CallScreeningService() {
         // If anything goes wrong, let the call ring.
         val decision = runCatching {
             val store = RuleStore(this)
-            Decider.decide(number, store.load(), store.countryCode, store.settings) { Contacts.isSaved(this, number) }
+            Decider.decide(number, store.load(), store.countryCode, store.settings) { Contacts.check(this, number) }
         }.getOrNull()
 
         val response = CallResponse.Builder()

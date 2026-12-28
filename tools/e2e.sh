@@ -140,22 +140,30 @@ incoming "rule that is off" 07700900777 rings
 settings)
 save_contact
 # Without Contacts access, Android does not pass calls from a saved contact to Solace.
-incoming "saved contact without Contacts access" 07700900555 rings
+if [ "$sdk" -ge 30 ]; then
+  incoming "saved contact without Contacts access" 07700900555 rings
+else
+  # Android 10 passes contacts too. Rules still work, but nobody may be treated as an unknown caller.
+  incoming "Android 10 without Contacts access, a rule still blocks" 07700900123 blocked
+  seed "$(setting unknown BLOCK)"; home
+  incoming "Android 10 without Contacts access, nobody is an unknown caller" 07700900999 rings
+  adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+fi
 
 # Settings. Each block starts from fresh data, with Contacts access still off.
 seed "$(flag protection false)"; shot 9-protection-off; home
 incoming "protection off, number with a rule" 07700900123 rings
 check "protection off, call is not logged" 0 "$(logged ' · ')"
 
-seed "$(setting unknown SILENCE)"; home
+seed "$(flag contactRules false)$(setting unknown SILENCE)"; home
 incoming "silenced unknown caller is not rejected" 07700900999 rings
 check "silenced unknown caller is logged as silenced" 1 "$(logged 'Silenced · ')"
 adb shell dumpsys telecom | grep -i 'silen' | tail -5
 incoming "rule still blocks when unknown callers are silenced" 07700900123 blocked
 
-seed "$(setting unknown BLOCK)"; home
+seed "$(flag contactRules false)$(setting unknown BLOCK)"; home
 incoming "unknown caller blocked" 07700900999 blocked
-incoming "saved contact without Contacts access is not an unknown caller" 07700900555 rings
+incoming "saved contact is not an unknown caller" 07700900555 rings
 
 seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
@@ -163,6 +171,7 @@ check "history off, call is not logged" 0 "$(logged ' · ')"
 ;;
 alerts)
 save_contact
+[ "$sdk" -ge 30 ] || adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 # Notifications: only when turned on and allowed. Android 13 and newer must ask first; older versions cannot.
 on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
 if [ "$sdk" -ge 33 ]; then

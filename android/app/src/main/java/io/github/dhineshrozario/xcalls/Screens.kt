@@ -94,7 +94,8 @@ fun XCallsApp(
     onSettings: (AppSettings) -> Unit,
     onDefaultApps: () -> Unit,
     onCheckForUpdate: () -> Unit,
-    isContact: (String) -> Boolean?,
+    onAllowContacts: () -> Unit,
+    checkContact: (String) -> ContactCheck,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -180,14 +181,14 @@ fun XCallsApp(
                 }
                 else -> item {
                     SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onDefaultApps, onCheckForUpdate,
-                        onTestNumber = { testing = true })
+                        onAllowContacts, onTestNumber = { testing = true })
                 }
             }
         }
     }
 
     if (testing) ModalBottomSheet(onDismissRequest = { testing = false },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, isContact) }
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, checkContact) }
     if (adding) RuleSheet(null, state.countryCode, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
@@ -315,7 +316,7 @@ internal fun NumberField(value: String, onChange: (String) -> Unit, label: Strin
 }
 
 @Composable
-private fun TestPanel(state: UiState, isContact: (String) -> Boolean?) {
+private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
     var number by rememberSaveable { mutableStateOf("") }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(24.dp, 0.dp, 24.dp, 24.dp),
@@ -326,7 +327,7 @@ private fun TestPanel(state: UiState, isContact: (String) -> Boolean?) {
         if (number.isNotBlank()) {
             val valid = Numbers.normalise(number, state.countryCode) != null
             val decision = remember(number, state) {
-                Decider.decide(number, state.rules, state.countryCode, state.settings) { isContact(number) }
+                Decider.decide(number, state.rules, state.countryCode, state.settings) { checkContact(number) }
             }
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 if (valid && decision.action == CallAction.BLOCK) MaterialTheme.colorScheme.errorContainer
@@ -335,7 +336,7 @@ private fun TestPanel(state: UiState, isContact: (String) -> Boolean?) {
             }
             if (!state.roleHeld) Text("Calls ring for now, because protection is not turned on yet.",
                 style = MaterialTheme.typography.bodySmall)
-            else if (!state.contactsAllowed) Text("If this is a saved contact, it will ring.",
+            else if (!state.contactsAllowed && !state.contactsNeeded) Text("If this is a saved contact, it will ring.",
                 style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -357,6 +358,7 @@ internal fun describe(decision: Decision): String {
         Reason.HIDDEN_NUMBER -> "$result: hidden number"
         Reason.SAVED_CONTACT -> "$result: saved contact"
         Reason.CONTACT_CHECK_FAILED -> "$result: could not check your contacts"
+        Reason.NO_CONTACTS_ACCESS -> "$result: no rule matches"
         Reason.UNKNOWN_CALLER -> if (decision.action == CallAction.RING) "$result: no rule matches" else "$result: unknown caller"
     }
 }
