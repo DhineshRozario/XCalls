@@ -27,19 +27,21 @@ sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
 open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
-tap() { # tap the centre of the first element with this text, or else one that starts with it
+tap() { # tap the centre of the first element with exactly this text
   need_android
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
 nodes = re.findall(r"<node [^>]*>", sys.stdin.read())
 name = re.escape(sys.argv[1])
-found = [n for end in ("\"", "") for n in nodes if re.search(f" (text|content-desc)=\"{name}{end}", n)]
+found = [n for n in nodes if re.search(f" (text|content-desc)=\"{name}\"", n)]
 if found:
     a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", found[0]).groups())
     print((a + c) // 2, (b + d) // 2)
 ' "$1")
-  adb shell input tap "${x:-0}" "${y:-0}"; sleep 2
+  # Never tap something else instead: that can open another screen and spoil the checks after it.
+  if [ -z "${x:-}" ]; then echo "NOTE  nothing to tap with the text: $1" >&2; return; fi
+  adb shell input tap "$x" "$y"; sleep 2
 }
 prefs() { adb shell "run-as $PKG cat shared_prefs/rules.xml" 2>/dev/null; }
 call_state() { adb shell dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]' | cut -d= -f2; }
@@ -262,7 +264,7 @@ tap "Notify me"; shot 14-notification-permission
 asked=$(on_screen 'permission_allow_button')
 if [ "$sdk" -ge 33 ]; then
   check "Android $sdk asks before notifications" 1 "$asked"
-  tap "Allow"
+  tap "Allow" # Android may have given the permission back by itself, and then the prompt is already gone
 else
   check "Android $sdk has no notification prompt" 0 "$asked"
 fi
