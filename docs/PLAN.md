@@ -51,10 +51,19 @@ App updates during the test do not restart the 14 days.
 - [ ] Automated test that really updates the r1.0 code to this version
 - [ ] Automated tests pass, pull request merged
 
-### Step 4: always-allow list
+### Step 4: silence or block for each rule
+Proposed, design not agreed yet.
+- [ ] RULE-03: each rule has its own action, Block or Silence. Existing rules stay on Block
+- [ ] The add and edit form has a Block / Silence choice; the rule list shows each rule's action
+- [ ] Unknown callers and hidden numbers move from Settings to the Rules tab, under "Other callers"
+- [ ] If several rules match a call, Block wins over Silence
+- [ ] The number test, Activity and notifications show the action of the rule that matched
+- [ ] iOS: rules can only block, because iOS cannot silence single numbers for an app
+
+### Step 5: always-allow list
 - [ ] ALLOW-01: numbers that always ring, also added from Activity
 
-### Step 5: regions
+### Step 6: regions
 - [ ] REGION-01: choose one or more regions, and a region per rule
 
 ### Before releasing r2.0
