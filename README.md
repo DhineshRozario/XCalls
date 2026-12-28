@@ -89,7 +89,7 @@
     <td valign="top">
       <h3>👥 Saved contacts</h3>
       <ul>
-        <li>People in your contacts always ring by default</li>
+        <li>People in your contacts always ring by default. Android 10 needs Contacts access for this</li>
         <li>You can choose to apply your rules to them too</li>
         <li>They are never treated as unknown callers</li>
       </ul>
@@ -232,6 +232,8 @@ To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
 | [Publishing](store/PUBLISHING.md) | Signing and store releases |
 | [Contributing](CONTRIBUTING.md) | Folder guide and how to propose a change |
 | [Security](SECURITY.md) | Reporting a problem privately |
+| [Compliance](docs/COMPLIANCE.md) | Privacy, accessibility and legal checklist |
 
 Android is written in Kotlin with Jetpack Compose, and iOS in Swift with SwiftUI. Released under the
-[MIT license](LICENSE).
+[MIT license](LICENSE). Libraries keep
+their own licences, listed in the [third-party notices](THIRD_PARTY_NOTICES.md).

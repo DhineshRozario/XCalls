@@ -46,6 +46,17 @@ the device (up to 100 incoming calls) and can be cleared in the app.
 screenshots show r2.0, so upload them only when r2.0 is released. They come from the emulator tests, which
 publish them to the `ci-screenshots` branch as `show-*.png`.
 
+Alt text for Play Console (140 characters at most):
+
+| Image | Alt text |
+|---|---|
+| Feature graphic | Solace: a calmer way to block calls |
+| phone-1-rules | Rules tab: protection is on, one rule blocks a number and one silences numbers that start with 0845 |
+| phone-2-add-rule | New rule form with number, range, starts with and pattern, and a choice of what happens to the call |
+| phone-3-activity | Activity tab listing one blocked caller with two calls and one silenced caller |
+| phone-4-test | Testing a number: the result says it is silenced because it starts with 0845 |
+| phone-5-dark | Rules tab in dark mode |
+
 ## Google Play text for r2.0
 
 Enter this only when r2.0 is released. Until then the live listing describes r1.0.
@@ -72,7 +83,9 @@ What you can do:
 
 You decide what gets blocked. Solace does not use a spam database. Every call rings unless your rules or settings say otherwise.
 
-Only incoming calls are checked. Outgoing calls are never affected. Saved contacts always ring unless you choose to apply your rules to them.
+Only incoming calls are checked. Outgoing calls are never affected. Saved contacts always ring unless you choose to apply your rules to them. On Android 10, allow Contacts access so that Solace can recognise them.
+
+Solace blocks what your rules cover. It cannot detect every unwanted call.
 
 Private by design: your rules and call activity stay on your phone, encrypted. No account, no ads, no tracking.
 

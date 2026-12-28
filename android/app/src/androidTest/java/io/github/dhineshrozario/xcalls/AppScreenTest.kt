@@ -113,6 +113,14 @@ class AppScreenTest {
         screen.onNodeWithText("Rings: protection is off").assertIsDisplayed()
     }
 
+    @Test fun contactsAccessIsExplainedBeforeAndroidAsks() {
+        val answers = mutableListOf<Boolean>()
+        screen.setContent { ContactsDialog { answers += it } }
+        screen.onNodeWithText("never uploaded", substring = true).assertIsDisplayed()
+        listOf("Not now", "Continue").forEach { screen.onNodeWithText(it).performClick() }
+        assertEquals(listOf(false, true), answers)
+    }
+
     @Test fun updateDialogOffersUpdateTomorrowAndMute() {
         val answers = mutableListOf<UpdateAnswer>()
         screen.setContent { UpdateDialog { answers += it } }

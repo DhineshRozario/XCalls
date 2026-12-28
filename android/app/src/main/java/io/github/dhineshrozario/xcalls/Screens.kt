@@ -72,7 +72,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -81,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md"
+internal const val LICENCES_URL = "https://github.com/DhineshRozario/XCalls/blob/main/THIRD_PARTY_NOTICES.md"
 
 private val Tabs = listOf(
     "Rules" to Icons.AutoMirrored.Filled.List,
@@ -176,7 +180,7 @@ fun XCallsApp(
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Heading("Incoming calls checked", Modifier.weight(1f))
-                            if (state.calls.isNotEmpty()) TextButton(onClick = onClearCalls) { Text("Clear") }
+                            if (state.calls.isNotEmpty()) TextButton(onClick = onClearCalls) { Text("Clear history") }
                         }
                     }
                     if (state.calls.isEmpty()) item {
@@ -252,7 +256,7 @@ private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
 
 @Composable
 internal fun Heading(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text(text, modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
 @Composable
 private fun Empty(title: String, body: String) {
@@ -364,8 +368,12 @@ private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, offer
                     tint = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             },
             trailingContent = {
-                if (offer != null) TextButton(onClick = { onRule(offer) }) {
-                    Text(if (offer == CallAction.RING) "Always ring" else "Block")
+                if (offer != null) {
+                    val label = if (offer == CallAction.RING) "Always ring" else "Block"
+                    // A screen reader also says which caller the button is for.
+                    TextButton(onClick = { onRule(offer) }, Modifier.semantics { contentDescription = "$label ${call.number}" }) {
+                        Text(label)
+                    }
                 }
             },
         )
@@ -493,7 +501,8 @@ private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, on
                 }
             }
             ActionChoice(action, ring = "Always rings, even if another rule or setting would stop the call.") { action = it }
-            if (tried && error != null) Text(error, color = MaterialTheme.colorScheme.error)
+            if (tried && error != null) Text(error, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error)
             Button(onClick = { if (error == null) onSave(rule) else tried = true }, Modifier.fillMaxWidth()) {
                 Text("Save rule")
             }

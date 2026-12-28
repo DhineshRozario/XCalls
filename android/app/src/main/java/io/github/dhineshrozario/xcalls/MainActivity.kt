@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var store: RuleStore
     private var state by mutableStateOf(UiState())
     private var updateAvailable by mutableStateOf(false)
+    private var explainContacts by mutableStateOf(false)
 
     private val roleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         refresh()
@@ -85,6 +86,10 @@ class MainActivity : ComponentActivity() {
                     checkContact = { Contacts.check(this, it) },
                 )
                 if (updateAvailable) UpdateDialog(::answerUpdate)
+                if (explainContacts) ContactsDialog { yes ->
+                    explainContacts = false
+                    if (yes) contactsRequest.launch(Manifest.permission.READ_CONTACTS) else afterContacts = null
+                }
             }
         }
     }
@@ -170,7 +175,7 @@ class MainActivity : ComponentActivity() {
 
     private fun askForContacts(then: AppSettings?) {
         afterContacts = then
-        contactsRequest.launch(Manifest.permission.READ_CONTACTS)
+        explainContacts = true
     }
 
     private fun openNotificationSettings() = startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

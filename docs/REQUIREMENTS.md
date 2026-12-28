@@ -155,6 +155,7 @@ The number tester uses the same order and names the step that decided the result
 
 - Settings shows whether call screening, Contacts and Notifications are allowed now, and opens the Android
   prompt or screen to change each one.
+- Before Android asks for Contacts access, Solace explains what it is for and that contacts stay on the phone.
 - A change made in Android's own settings applies to the next call and is shown when Solace is opened.
 - A setting that needs missing access is shown as off. The user's choice is kept and works again when access
   is given back, even if other settings were changed in between.
