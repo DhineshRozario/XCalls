@@ -6,8 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -56,6 +58,16 @@ class AppScreenTest {
 
         screen.onNodeWithContentDescription("Protection").performClick()
         screen.onNodeWithText("Protection is on").assertIsDisplayed()
+    }
+
+    @Test fun repeatCallerIsListedOnceWithACountAndOpensItsCalls() {
+        state = state.copy(calls = listOf(3L, 2L, 1L).map { CallEntry("07700900123", CallAction.BLOCK, it) })
+        show()
+        screen.onNodeWithText("Activity").performClick()
+        screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(0)
+        screen.onNodeWithText("3 calls", substring = true).assertIsDisplayed()
+        screen.onNodeWithText("07700900123").performClick()
+        screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(3)
     }
 
     @Test fun testerInSettingsSaysThatProtectionIsOff() {

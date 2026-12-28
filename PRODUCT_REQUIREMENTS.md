@@ -223,7 +223,10 @@ The number tester uses the same order and names the step that decided the result
 
 - The user can turn on a notification for blocked and silenced calls. It is off by default, and
   turning it on asks for Android's notification permission.
-- Notifications make no sound or vibration. Repeat calls from one number update one notification.
+- Notifications make no sound or vibration. Repeat calls from one number update one notification,
+  which shows the count and the latest time.
+- Activity also lists each caller once, with the count and latest time. Tapping a repeat caller shows each
+  call.
 - If permission is refused or removed, calls are handled as before and nothing is shown.
 
 ### PRIV-01 — Local app data and encryption at rest (r2.0)

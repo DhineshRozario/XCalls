@@ -168,6 +168,10 @@ check "no notification when turned off" 0 "$(notices 'Call blocked')"
 seed "$(flag notifyCalls true)$(setting unknown SILENCE)"; home
 incoming "blocked, notifications on" 07700900123 blocked
 check "notification for a blocked call" 1 "$(notices 'Call blocked')"
+incoming "same caller again" 07700900123 blocked
+check "still one notification for the same caller" 1 "$(notices 'Call blocked')"
+check "the notification counts the calls" 1 "$(adb shell dumpsys notification --noredact | grep -c 'android.text=String (07700900123 · 2 calls)')"
+check "the caller is listed once with a count" 1 "$(logged ' · 2 calls')"
 incoming "silenced, notifications on" 07700900999 rings
 check "notification for a silenced call" 1 "$(notices 'Call silenced')"
 adb shell cmd statusbar expand-notifications; shot 13-notification; adb shell cmd statusbar collapse; sleep 1

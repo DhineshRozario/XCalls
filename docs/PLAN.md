@@ -44,6 +44,7 @@ App updates during the test do not restart the 14 days.
 ### Step 3: privacy and notifications
 - [x] PRIV-01: saved rules, settings and history encrypted, and readable only on the same phone
 - [x] NOTIFY-01: optional silent notification when a call is blocked or silenced
+- [x] Repeat callers listed once in Activity and in notifications, with a count and the latest time
 - [x] Number test moved from its own tab into Settings
 - [ ] Automated tests pass, pull request merged
 

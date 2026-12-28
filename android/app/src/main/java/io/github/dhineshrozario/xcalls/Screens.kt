@@ -54,6 +54,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -99,6 +100,8 @@ fun XCallsApp(
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var testing by rememberSaveable { mutableStateOf(false) }
+    var openCaller by rememberSaveable { mutableStateOf<String?>(null) }
+    val callers = remember(state.calls, state.countryCode) { CallHistory.group(state.calls, state.countryCode) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val rules by rememberUpdatedState(state.rules)
@@ -165,8 +168,11 @@ fun XCallsApp(
                         Empty("Nothing yet", "Each incoming call Android passes to Solace is listed here. " +
                             "If a test call does not appear, check protection is on and whether the caller is a saved contact.")
                     }
-                    itemsIndexed(state.calls) { _, call ->
-                        CallCard(call, canBlock = call.action != CallAction.BLOCK &&
+                    itemsIndexed(callers) { _, caller ->
+                        val call = caller.latest
+                        CallCard(caller, open = openCaller == caller.key,
+                            onOpen = { openCaller = if (openCaller == caller.key) null else caller.key },
+                            canBlock = call.action != CallAction.BLOCK &&
                             Numbers.normalise(call.number, state.countryCode) != null &&
                             !Matcher.isBlocked(state.rules, call.number, state.countryCode),
                         ) { onRules(Matcher.block(state.rules, call.number, state.countryCode)) }
@@ -262,18 +268,18 @@ private fun RuleCard(rule: Rule, onEdit: () -> Unit, onDelete: () -> Unit, onAct
 }
 
 @Composable
-private fun CallCard(call: CallEntry, canBlock: Boolean, onBlock: () -> Unit) {
+private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, canBlock: Boolean, onBlock: () -> Unit) {
+    val call = caller.latest
+    val repeated = caller.calls.size > 1
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
+            modifier = if (repeated) Modifier.clickable(
+                onClickLabel = if (open) "Hide calls" else "Show all calls", onClick = onOpen) else Modifier,
             headlineContent = { Text(call.number, fontWeight = FontWeight.Medium) },
             supportingContent = {
                 val whenText = DateUtils.getRelativeTimeSpanString(call.time).toString()
-                val result = when (call.action) {
-                    CallAction.BLOCK -> "Blocked"
-                    CallAction.SILENCE -> "Silenced"
-                    CallAction.RING -> "Allowed"
-                }
-                Text("$result · $whenText")
+                val count = if (repeated) " · ${CallHistory.count(caller.calls.size)}" else ""
+                Text("${result(call.action)} · $whenText$count")
             },
             leadingContent = {
                 val blocked = call.action == CallAction.BLOCK
@@ -282,7 +288,23 @@ private fun CallCard(call: CallEntry, canBlock: Boolean, onBlock: () -> Unit) {
             },
             trailingContent = { if (canBlock) TextButton(onClick = onBlock) { Text("Block") } },
         )
+        if (repeated && open) Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val context = LocalContext.current
+            caller.calls.forEach {
+                val time = DateUtils.formatDateTime(context, it.time,
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+                Text("$time, ${result(it.action).lowercase()}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
+}
+
+private fun result(action: CallAction) = when (action) {
+    CallAction.BLOCK -> "Blocked"
+    CallAction.SILENCE -> "Silenced"
+    CallAction.RING -> "Allowed"
 }
 
 @Composable

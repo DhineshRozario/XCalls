@@ -47,7 +47,8 @@ flowchart LR
 | `Contacts.kt` | Whether a number is a saved contact |
 | `RuleStore.kt` | Rules, settings and checked calls, saved as one encrypted text |
 | `Vault.kt` | Encrypts and decrypts with an Android Keystore key |
-| `CallNotifier.kt` | Silent notification for a blocked or silenced call |
+| `CallNotifier.kt` | One silent notification per caller, with a count since it was last dismissed |
+| `CallHistory.kt` | Groups checked calls by caller |
 | `BlockerService.kt` | Applies the decision to each incoming call |
 | `Updates.kt` | Asks the Play Store app whether an update exists, opens the store page |
 | `MainActivity.kt` | `UiState`, role and permission requests, wiring |
@@ -138,7 +139,7 @@ is shown. The call still appears in the phone's call log.
 |---|---|
 | Rules | Protection status and switch, rule list with a switch per rule, tap to edit, delete with Undo, **Add rule** |
 | Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; example chips; validation on save |
-| Activity | Last 100 incoming calls checked, with a **Block** action on allowed ones |
+| Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
 | Test a number (from Settings) | What would happen to a typed number, and why |
 | Settings | Protection, unknown callers, hidden numbers, contacts, notifications, country code, history, updates, links |
 
