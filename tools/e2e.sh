@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | settings | alerts | upgrade. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | settings | alerts | photos | upgrade. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
-SUITE=${1:?rules, settings, alerts or upgrade}
+SUITE=${1:?rules, settings, alerts, photos or upgrade}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
@@ -26,7 +26,8 @@ need_android() {
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
-open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
+# Short waits are enough here: "-W" waits for the first screen, and uiautomator waits until the screen is still.
+open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 1; }
 tap() { # tap the centre of the first element with exactly this text
   need_android
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
@@ -41,7 +42,7 @@ if found:
 ' "$1")
   # Never tap something else instead: that can open another screen and spoil the checks after it.
   if [ -z "${x:-}" ]; then echo "NOTE  nothing to tap with the text: $1" >&2; return; fi
-  adb shell input tap "$x" "$y"; sleep 2
+  adb shell input tap "$x" "$y"; sleep 1
 }
 prefs() { adb shell "run-as $PKG cat shared_prefs/rules.xml" 2>/dev/null; }
 call_state() { adb shell dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]' | cut -d= -f2; }
@@ -50,10 +51,14 @@ check() { # name, expected, actual
   if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1)); fi
 }
 incoming() { # name, number, expected: blocked | rings
+  # Always wait the full time. The phone reports ringing before Solace has decided, so looking earlier could
+  # give a wrong result.
   adb emu gsm call "$2" >/dev/null; sleep 7
   case "$(call_state)" in 1) result=rings ;; 0) result=blocked ;; *) result="unknown call state" ;; esac
   check "$1" "$3" "$result"
-  adb emu gsm cancel "$2" >/dev/null 2>&1; sleep 4
+  adb emu gsm cancel "$2" >/dev/null 2>&1
+  for _ in 1 2 3 4 5; do sleep 1; [ "$(call_state)" = 0 ] && break; done
+  sleep 1
 }
 
 if [ "$SUITE" = upgrade ]; then adb install -r "$R1_APK"; else adb install -r "$APK"; fi
@@ -112,7 +117,7 @@ PY
   adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/rules.xml shared_prefs/rules.xml'"
   open_app
 }
-home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
+home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 logged() { # how many entries in the Activity tab contain this text; saved data itself is encrypted
   open_app >&2; tap "Activity" >&2
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
@@ -293,7 +298,10 @@ check "the contact was recognised by Solace" 1 "$(logged 'Allowed · ')"
 seed; home # r1.0 data: rules applied to contacts once access was granted, and must keep doing so
 incoming "upgrade from r1.0 with Contacts access keeps blocking a contact" 07700900555 blocked
 
+;;
+photos)
 # Screens for a person to look at.
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":false},
   {"type":"PREFIX","value":"0345","end":"","active":true,"action":"SILENCE"}]' seed; shot 4-protection-on
@@ -317,14 +325,14 @@ demo enter; demo clock -e hhmm 0900; demo notifications -e visible false
 demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4
 EXTRA_RULES='[{"type":"EXACT","value":"07700900123","end":"","active":true,"action":"BLOCK"},
   {"type":"PREFIX","value":"0845","end":"","active":true,"action":"SILENCE"}]' \
-  ONLY_EXTRA=1 seed "$(setting unknown SILENCE)"; shot show-rules
+  ONLY_EXTRA=1 seed "$(flag contactRules false)$(setting unknown SILENCE)"; shot show-rules
 home
 incoming "sample: blocked" 07700900123 blocked
 incoming "sample: silenced by a rule" 08451234567 rings
 incoming "sample: blocked again" 07700900123 blocked
 open_app; tap "Activity"; shot show-activity
 tap "Settings"; shot show-settings
-tap "Test a number"; tap "Phone number"; adb shell input text 08451234567; sleep 1
+tap "Test a number"; tap "Phone number"; sleep 1; adb shell input text 08451234567; sleep 1
 adb shell input keyevent KEYCODE_BACK; shot show-test # Back only closes the keyboard here
 check "the number test names the rule that silences" 1 "$(on_screen 'Silenced: starts with 0845')"
 adb shell input keyevent KEYCODE_BACK; sleep 1
