@@ -28,7 +28,12 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
 
   # Screen tests and real incoming calls on an emulator.
+  # On the oldest supported Android and on one that asks before showing notifications (13+).
   e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [29, 34]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -48,7 +53,7 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -58,7 +63,7 @@ jobs:
             cd android && gradle assembleDebug
             bash tools/e2e.sh; calls=$?; cd android && gradle connectedDebugAndroidTest && exit $calls
       - name: Publish screenshots
-        if: always() && github.event_name != 'pull_request'
+        if: always() && github.event_name != 'pull_request' && matrix.api-level == 34
         run: |
           [ -d screenshots ] || exit 0
           cd screenshots

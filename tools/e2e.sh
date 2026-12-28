@@ -9,15 +9,16 @@ failures=0
 
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
 open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
-tap() { # tap the centre of the first element with this text
+tap() { # tap the centre of the first element with this text, or else one that starts with it
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
-for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
-    if f"text=\"{sys.argv[1]}\"" in node or f"content-desc=\"{sys.argv[1]}\"" in node:
-        a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", node).groups())
-        print((a + c) // 2, (b + d) // 2)
-        break
+nodes = re.findall(r"<node [^>]*>", sys.stdin.read())
+name = re.escape(sys.argv[1])
+found = [n for end in ("\"", "") for n in nodes if re.search(f" (text|content-desc)=\"{name}{end}", n)]
+if found:
+    a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", found[0]).groups())
+    print((a + c) // 2, (b + d) // 2)
 ' "$1")
   adb shell input tap "${x:-0}" "${y:-0}"; sleep 2
 }
@@ -143,8 +144,20 @@ seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
 check "history off, call is not logged" 0 "$(logged ' · ')"
 
-# Notifications: only when turned on and allowed.
-adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
+# Notifications: only when turned on and allowed. Android 13 and newer must ask first; older versions cannot.
+sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
+seed; tap "Settings"; tap "Notify me"; shot 14-notification-permission
+asked=$(on_screen 'permission_allow_button')
+if [ "$sdk" -ge 33 ]; then
+  check "Android $sdk asks before notifications" 1 "$asked"
+  tap "Allow"
+else
+  check "Android $sdk has no notification prompt" 0 "$asked"
+fi
+home
+incoming "blocked, after turning notifications on in Settings" 07700900123 blocked
+check "notification after turning it on in Settings" 1 "$(notices 'Call blocked')"
 seed; home
 incoming "blocked, notifications off" 07700900123 blocked
 check "no notification when turned off" 0 "$(notices 'Call blocked')"

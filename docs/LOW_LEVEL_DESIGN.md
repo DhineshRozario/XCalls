@@ -265,7 +265,7 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 | Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt`, `BlockListTests.swift` |
 | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt` |
 | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
-| End to end | Simulated incoming and outgoing calls on an emulator | `tools/e2e.sh` |
+| End to end | Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 
 ## 10. Build and release
