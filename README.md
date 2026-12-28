@@ -97,6 +97,7 @@ Write numbers as `+447700900123` or `07700900123`. The default country code is 4
 |---|---|---|
 | Fixed number | `+447700900123` | `+447700900123` |
 | Range (both ends included, same length) | start `+442079460000`, end `+442079460999` | same |
+| Starts with | `0845` or `+44845` | not available; use a range |
 | Regex (matched against the whole international or national number) | `\+44845\d{7}` or `0845\d{7}` | either form, plus a from/to range |
 
 On iOS, enable Solace in Settings > Phone > Call Blocking & Identification (iOS 16/17), or

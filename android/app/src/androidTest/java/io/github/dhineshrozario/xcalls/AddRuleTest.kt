@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -50,6 +51,31 @@ class AddRuleTest {
         screen.onNodeWithText("Test").performClick()
         screen.onNodeWithText("Phone number").performTextInput("08451234567")
         screen.onNodeWithText("Blocked by pattern 08451.*").assertIsDisplayed()
+    }
+
+    @Test fun startsWithRuleShowsInTheTester() {
+        add("Starts with", listOf("First digits" to "0845"))
+        assertEquals(listOf(Rule(RuleType.PREFIX, "0845")), RuleStore(context).load())
+        screen.onNodeWithText("Test").performClick()
+        screen.onNodeWithText("Phone number").performTextInput("08451234567")
+        screen.onNodeWithText("Blocked: starts with 0845").assertIsDisplayed()
+    }
+
+    @Test fun ruleCanBeTurnedOffEditedAndTurnedOn() {
+        add(null, listOf("Phone number" to "07700900123"))
+        screen.onNodeWithContentDescription("Use rule 07700900123").performClick()
+        screen.onNodeWithText("Fixed number · Off", substring = true).assertExists()
+
+        screen.onNodeWithText("07700900123").performClick()
+        screen.onNodeWithText("Phone number").performTextReplacement("07700900124")
+        screen.onNodeWithText("Save rule").performScrollTo().performClick()
+        screen.waitForIdle()
+        assertEquals("editing keeps the rule off",
+            listOf(Rule(RuleType.EXACT, "07700900124", active = false)), RuleStore(context).load())
+
+        screen.onNodeWithContentDescription("Use rule 07700900124").performClick()
+        screen.waitForIdle()
+        assertEquals(listOf(Rule(RuleType.EXACT, "07700900124")), RuleStore(context).load())
     }
 
     @Test fun deletesARule() {

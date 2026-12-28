@@ -45,11 +45,13 @@ class RuleStore(context: Context) {
         set(v) = prefs.edit().putLong("remindAfter", v).apply()
 
     fun load(): List<Rule> = array("rules").map {
-        Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"))
+        Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"),
+            // Rules saved before r2.0 have no such field and are all on.
+            active = it.optBoolean("active", true))
     }
 
     fun save(rules: List<Rule>) = put("rules", rules.map {
-        JSONObject().put("type", it.type.name).put("value", it.value).put("end", it.end)
+        JSONObject().put("type", it.type.name).put("value", it.value).put("end", it.end).put("active", it.active)
     })
 
     fun calls(): List<CallEntry> = array("calls").map {

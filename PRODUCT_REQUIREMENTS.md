@@ -44,9 +44,9 @@ checks.
 | CALL-01 | r2.0 | Choose whether unknown callers that no rule blocks ring, are silenced, or are blocked | **Built** | Merge, then check on real devices |
 | CALL-02 | r2.0 | Choose whether hidden numbers ring, are silenced, or are blocked | **Built** | Merge, then check on real devices |
 | UPDATE-01 | r2.0 | Daily update reminder that can be postponed or muted | **Built** | Merge, then check on real devices |
-| CTRL-02 | r2.0 | Activate or deactivate individual rules | **Pending** | Implement on a feature branch and submit a PR |
-| RULE-01 | r2.0 | Edit an existing rule | **Pending** | Implement on a feature branch and submit a PR |
-| RULE-02 | r2.0 | Simple "starts with" rule | **Pending** | Implement on a feature branch and submit a PR |
+| CTRL-02 | r2.0 | Activate or deactivate individual rules | **Built** | Merge, then check on real devices |
+| RULE-01 | r2.0 | Edit an existing rule | **Built** | Merge, then check on real devices |
+| RULE-02 | r2.0 | Simple "starts with" rule | **Built** | Merge, then check on real devices |
 | ALLOW-01 | r2.0 | Always-allow list | **Pending** | Implement on a feature branch and submit a PR |
 | REGION-01 | r2.0 | Select one or more default regions | **Pending** | Scope decided: the user chooses the region per rule |
 | PRIV-01 | V1/Later | Keep app data local; encrypt sensitive data at rest | **In progress** | V1: verify local-data handling and disclosures; later: implement and verify encryption at rest |

@@ -62,6 +62,36 @@ class MatcherTest {
         assertFalse(Matcher.isBlocked(emptyList(), "+447700900123"))
     }
 
+    @Test fun startsWithMatchesEitherWayOfWritingTheNumber() {
+        listOf("0845", "+44845", "0044 845").forEach {
+            val prefix = Rule(RuleType.PREFIX, it)
+            assertTrue(it, Matcher.matches(prefix, "08451234567"))
+            assertTrue(it, Matcher.matches(prefix, "+448451234567"))
+            assertFalse(it, Matcher.matches(prefix, "08441234567"))
+            assertFalse(it, Matcher.matches(prefix, "+18451234567"))
+        }
+        assertTrue(Matcher.matches(Rule(RuleType.PREFIX, "+1"), "+12025550123"))
+        assertFalse(Matcher.matches(Rule(RuleType.PREFIX, "+1"), "07700900123"))
+    }
+
+    @Test fun startsWithRejectsUnclearOrEmptyInput() {
+        listOf("", "845", "+", "00", "0a", "+44845123456789012").forEach {
+            assertNotNull(it, Matcher.validate(Rule(RuleType.PREFIX, it)))
+        }
+    }
+
+    @Test fun rulesThatAreOffNeverBlock() {
+        val number = "+447700900123"
+        assertFalse(Matcher.isBlocked(listOf(exact.copy(active = false)), number))
+        // A later rule that is on still applies.
+        assertTrue(Matcher.isBlocked(listOf(exact.copy(active = false), exact), number))
+    }
+
+    @Test fun blockingANumberReusesItsExistingRule() {
+        assertEquals(listOf(range, exact), Matcher.block(listOf(range, exact.copy(active = false)), "+447700900123"))
+        assertEquals(listOf(range, Rule(RuleType.EXACT, "+447700900123")), Matcher.block(listOf(range), "+447700900123"))
+    }
+
     @Test fun patternMayUseTheNationalForm() {
         val national = Rule(RuleType.REGEX, "07700.*")
         assertTrue(Matcher.matches(national, "+447700900123"))

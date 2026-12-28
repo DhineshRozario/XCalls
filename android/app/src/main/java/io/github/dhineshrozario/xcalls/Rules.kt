@@ -1,14 +1,23 @@
 package io.github.dhineshrozario.xcalls
 
 /** Pure matching logic, no Android imports, so it can be unit tested on the JVM. */
-enum class RuleType { EXACT, RANGE, REGEX }
+enum class RuleType { EXACT, RANGE, PREFIX, REGEX }
 
-/** EXACT: value. RANGE: value..end. REGEX: value. */
-data class Rule(val type: RuleType, val value: String, val end: String = "")
+/** EXACT: value. RANGE: value..end. PREFIX: numbers that start with value. REGEX: value. */
+data class Rule(val type: RuleType, val value: String, val end: String = "", val active: Boolean = true)
 
 object Numbers {
     /** Returns "+<country><number>", or null if the input is not a phone number. */
-    fun normalise(raw: String, countryCode: String = "44"): String? {
+    fun normalise(raw: String, countryCode: String = "44"): String? = digits(raw, countryCode, 3)
+
+    /**
+     * The start of a number, normalised the same way. It must begin with 0 or +, because "845" could mean
+     * either 0845 or +845.
+     */
+    fun prefix(raw: String, countryCode: String = "44"): String? =
+        if (raw.trim().firstOrNull() in listOf('0', '+')) digits(raw, countryCode, 1) else null
+
+    private fun digits(raw: String, countryCode: String, atLeast: Int): String? {
         var s = raw.filterNot { it.isWhitespace() || it in "-()." }
         s = when {
             s.startsWith("+") -> s.drop(1)
@@ -16,7 +25,7 @@ object Numbers {
             s.startsWith("0") -> countryCode + s.drop(1)
             else -> s
         }
-        if (s.length !in 3..15 || s.any { it !in '0'..'9' }) return null
+        if (s.length !in atLeast..15 || s.any { it !in '0'..'9' }) return null
         return "+$s"
     }
 
@@ -40,6 +49,8 @@ object Matcher {
                 else -> null
             }
         }
+        RuleType.PREFIX ->
+            if (Numbers.prefix(rule.value, countryCode) == null) "Start with 0 or +, for example 0845 or +1" else null
         RuleType.REGEX ->
             if (rule.value.isBlank() || runCatching { Regex(rule.value) }.isFailure) "Enter a valid pattern" else null
     }
@@ -55,6 +66,7 @@ object Matcher {
                 // Equal-length digit strings sort the same way as the numbers.
                 n.length == a.length && n >= a && n <= b
             }
+            RuleType.PREFIX -> n.startsWith(Numbers.prefix(rule.value, countryCode)!!)
             // A pattern may be written either way: +447700... or 07700...
             RuleType.REGEX -> Regex(rule.value).let { regex ->
                 regex.matches(n) || Numbers.national(n, countryCode)?.let(regex::matches) == true
@@ -62,8 +74,16 @@ object Matcher {
         }
     }
 
+    /** Rules that are turned off never match a call. */
     fun firstMatch(rules: List<Rule>, number: String, countryCode: String = "44"): Rule? =
-        rules.firstOrNull { matches(it, number, countryCode) }
+        rules.firstOrNull { it.active && matches(it, number, countryCode) }
+
+    /** Adds a rule for this number, or turns the existing one back on. */
+    fun block(rules: List<Rule>, number: String, countryCode: String = "44"): List<Rule> {
+        val i = rules.indexOfFirst { it.type == RuleType.EXACT && matches(it, number, countryCode) }
+        return if (i < 0) rules + Rule(RuleType.EXACT, number)
+        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true) else rule }
+    }
 
     fun isBlocked(rules: List<Rule>, number: String, countryCode: String = "44") =
         firstMatch(rules, number, countryCode) != null
