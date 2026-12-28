@@ -40,6 +40,11 @@ the device (up to 100 incoming calls) and can be cleared in the app.
 
 **Screenshots:** take them from a real device once the app is installed.
 
+## Google Play images
+
+The images on the live r1.0 listing are in [images](images): the 512 x 512 icon, the 1024 x 500 feature
+graphic and five phone screenshots. Take new screenshots for r2.0.
+
 ## Google Play text for r2.0
 
 Enter this only when r2.0 is released. Until then the live listing describes r1.0.
