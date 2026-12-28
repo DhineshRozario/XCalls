@@ -1,13 +1,15 @@
 name: Android
+# Once per change: on the pull request, and on main after the merge. Other branches can be started by hand.
 on:
   push:
+    branches: [main]
     paths: ["android/**", "tools/e2e.sh", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**"]
+    paths: ["android/**", "tools/e2e.sh", ".github/workflows/android.yml"]
   workflow_dispatch:
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # a new build waits for the one before it
 permissions:
   contents: read
 jobs:
@@ -72,12 +74,12 @@ jobs:
             cd android && gradle ${{ matrix.suite == 'screens' && 'connectedDebugAndroidTest' || 'assembleDebug' }}
             ${{ matrix.suite == 'screens' && 'true' || format('bash tools/e2e.sh {0}', matrix.suite) }}
       - name: Publish screenshots
-        if: always() && github.event_name != 'pull_request' && matrix.api-level == 34 && matrix.suite == 'photos'
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && matrix.api-level == 34 && matrix.suite == 'photos'
         run: |
           [ -d screenshots ] || exit 0
           cd screenshots
           git init -q -b ci-screenshots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add . && git commit -qm "Screenshots for ${GITHUB_SHA}"
+          git add . && git commit -qm "Screenshots for ${{ github.event.pull_request.head.sha || github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots

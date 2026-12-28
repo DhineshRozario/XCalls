@@ -283,8 +283,8 @@ about the app; run the job again.
 ## 10. Build and release
 | Workflow | Trigger | Output |
 |---|---|---|
-| `android.yml` | Android changes or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
-| `ios.yml` | iOS changes or manual | Simulator build and unit tests |
+| `android.yml` | Pull requests and `main` with Android changes, or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
+| `ios.yml` | Paused. Pull requests and `main` with iOS changes, or manual | Simulator build and unit tests |
 | `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload, or TestFlight upload. Needs signing secrets |
 
 See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declaration to justify

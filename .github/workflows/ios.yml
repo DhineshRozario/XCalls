@@ -2,13 +2,14 @@ name: iOS
 # macOS minutes cost about 10x Linux minutes on private repos, so only run for iOS changes.
 on:
   push:
+    branches: [main]
     paths: ["ios/**", "tools/make_icons.py", ".github/workflows/ios.yml"]
   pull_request:
-    paths: ["ios/**"]
+    paths: ["ios/**", "tools/make_icons.py", ".github/workflows/ios.yml"]
   workflow_dispatch:
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
