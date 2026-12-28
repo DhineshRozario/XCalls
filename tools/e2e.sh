@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | settings | alerts. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | settings | alerts | upgrade. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
-SUITE=${1:?rules, settings or alerts}
+SUITE=${1:?rules, settings, alerts or upgrade}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
+R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
 SHOTS=screenshots
 mkdir -p "$SHOTS"
 failures=0
@@ -37,7 +38,7 @@ incoming() { # name, number, expected: blocked | rings
   adb emu gsm cancel "$2" >/dev/null 2>&1; sleep 4
 }
 
-adb install -r "$APK"
+if [ "$SUITE" = upgrade ]; then adb install -r "$R1_APK"; else adb install -r "$APK"; fi
 open_app; shot 1-first-launch
 
 role_holders() {
@@ -102,6 +103,36 @@ logged() { # how many entries in the Activity tab contain this text; saved data 
 notices() { adb shell dumpsys notification --noredact | grep -c "android.title=String ($1)"; }
 setting() { echo "<string name=\"$1\">$2</string>"; }
 flag() { echo "<boolean name=\"$1\" value=\"$2\" />"; }
+
+# Install r1.0, let it save its own data, then install this version over it, as Google Play does.
+if [ "$SUITE" = upgrade ]; then
+  # Country code 91 instead of the default, so that losing it would be noticed.
+  seed "$(setting cc 91)"; home
+  incoming "r1.0 blocks a fixed number" 07700900123 blocked
+  incoming "r1.0 lets other callers through" 07700900999 rings
+  check "r1.0 wrote its own history" 1 "$(prefs | grep -c 'blocked&quot;:true')"
+
+  updated() { # a call first, without opening the app: that alone must be enough
+    incoming "$1: fixed number still blocked, app not opened" 07700900123 blocked
+    incoming "$1: range still blocked" 02079460500 blocked
+    incoming "$1: pattern still blocked" 08451234567 blocked
+    incoming "$1: fourth rule still blocked" 07700900555 blocked
+    incoming "$1: country code kept" 917700900123 blocked
+    incoming "$1: other callers still ring" 07700900999 rings
+    check "$1: still the call-screening app" "$PKG" "$(role_holders)"
+    check "$1: saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
+    check "$1: no readable copy is left" 0 "$(prefs | grep -c '07700900')"
+  }
+  check "update from r1.0 installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
+  updated "r1.0 to this version"
+  # One blocked call from r1.0 and two since, under both ways of writing the number.
+  check "history from r1.0 is kept" 1 "$(logged ' · 3 calls')"
+  open_app; shot 15-after-upgrade; home
+  check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
+  updated "next update"
+  echo "$failures failure(s)"
+  [ "$failures" -eq 0 ]; exit
+fi
 
 check "no internet permission" 0 "$(adb shell dumpsys package "$PKG" | grep -c 'android.permission.INTERNET')"
 seed

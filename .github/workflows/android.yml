@@ -34,7 +34,7 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [29, 34]
-        suite: [rules, settings, alerts, screens] # independent, so they run side by side
+        suite: [rules, settings, alerts, screens, upgrade] # independent, so they run side by side
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -52,6 +52,14 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Free disk space for the emulator
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      # The commit that r1.0 (build 3) on Google Play was made from.
+      - name: Build r1.0 to upgrade from
+        if: matrix.suite == 'upgrade'
+        run: |
+          git fetch -q --depth 1 origin aaeb773213ce52fabb7a2f6d7b0623fdae0ebb17
+          git worktree add -q ../r1 FETCH_HEAD
+          (cd ../r1/android && gradle assembleDebug)
+          cp ../r1/android/app/build/outputs/apk/debug/app-debug.apk r1.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}

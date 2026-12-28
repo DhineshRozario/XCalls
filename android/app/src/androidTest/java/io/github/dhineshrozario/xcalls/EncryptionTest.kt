@@ -31,8 +31,14 @@ class EncryptionTest {
 
     @Test fun dataFromTheFirstReleaseIsEncryptedAndKept() {
         prefs.edit().putString("cc", "91")
-            .putString("rules", """[{"type":"EXACT","value":"07700900123","end":""}]""").commit()
-        assertEquals(listOf(rule), RuleStore(context).load())
+            .putString("rules", """[{"type":"EXACT","value":"07700900123","end":""},
+                {"type":"RANGE","value":"02079460000","end":"02079460999"},{"type":"REGEX","value":"0845.*","end":""}]""")
+            .putString("calls", """[{"number":"07700900123","blocked":true,"time":2},
+                {"number":"07700900999","blocked":false,"time":1}]""").commit()
+        assertEquals(listOf(rule, Rule(RuleType.RANGE, "02079460000", "02079460999"), Rule(RuleType.REGEX, "0845.*")),
+            RuleStore(context).load())
+        assertEquals(listOf(CallEntry("07700900123", CallAction.BLOCK, 2), CallEntry("07700900999", CallAction.RING, 1)),
+            RuleStore(context).calls())
         assertEquals("91", RuleStore(context).countryCode)
         assertEquals(setOf("sealed"), prefs.all.keys)
     }

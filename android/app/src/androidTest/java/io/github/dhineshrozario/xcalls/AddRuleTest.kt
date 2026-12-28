@@ -36,6 +36,8 @@ class AddRuleTest {
         fields.forEach { (label, text) -> screen.onNodeWithText(label).performTextInput(text) }
         screen.onNodeWithText("Save rule").performScrollTo().performClick()
         screen.waitForIdle()
+        // If the form is still open, the tap missed. If it closed, a missing rule means that saving failed.
+        screen.onNodeWithText("New blocking rule").assertDoesNotExist()
     }
 
     @Test fun addsAllThreeRuleTypesAndTestsANumber() {
