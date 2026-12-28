@@ -27,7 +27,8 @@ sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
 # Short waits are enough here: "-W" waits for the first screen, and uiautomator waits until the screen is still.
-open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 1; }
+# Clearing the task closes any Android screen left on top of Solace.
+open_app() { adb shell am start -W --activity-clear-task -n "$PKG/.MainActivity" >/dev/null; sleep 1; }
 tap() { # tap the centre of the first element with exactly this text
   need_android
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
