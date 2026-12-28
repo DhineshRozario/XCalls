@@ -34,7 +34,7 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [29, 34]
-        suite: [rules, settings, screens] # independent, so they run side by side
+        suite: [rules, settings, alerts, screens] # independent, so they run side by side
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -64,7 +64,7 @@ jobs:
             cd android && gradle ${{ matrix.suite == 'screens' && 'connectedDebugAndroidTest' || 'assembleDebug' }}
             ${{ matrix.suite == 'screens' && 'true' || format('bash tools/e2e.sh {0}', matrix.suite) }}
       - name: Publish screenshots
-        if: always() && github.event_name != 'pull_request' && matrix.api-level == 34 && matrix.suite == 'settings'
+        if: always() && github.event_name != 'pull_request' && matrix.api-level == 34 && matrix.suite == 'alerts'
         run: |
           [ -d screenshots ] || exit 0
           cd screenshots

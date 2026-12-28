@@ -2,7 +2,7 @@ name: iOS
 # macOS minutes cost about 10x Linux minutes on private repos, so only run for iOS changes.
 on:
   push:
-    paths: ["ios/**", "tools/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "tools/make_icons.py", ".github/workflows/ios.yml"]
   pull_request:
     paths: ["ios/**"]
   workflow_dispatch:

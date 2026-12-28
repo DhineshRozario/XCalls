@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | settings. The two parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | settings | alerts. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
-SUITE=${1:?rules or settings}
+SUITE=${1:?rules, settings or alerts}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 SHOTS=screenshots
 mkdir -p "$SHOTS"
 failures=0
+sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
 open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
@@ -39,6 +40,13 @@ incoming() { # name, number, expected: blocked | rings
 adb install -r "$APK"
 open_app; shot 1-first-launch
 
+role_holders() {
+  if [ "$sdk" -ge 31 ]; then
+    adb shell cmd role get-role-holders --user 0 android.app.role.CALL_SCREENING
+  else # older versions have no command for this
+    adb shell dumpsys role | grep -A3 'name=android.app.role.CALL_SCREENING' | sed -n 's/.*holders=//p'
+  fi | tr -d '\r'
+}
 role_granted=false
 holders="<none>"
 for attempt in 1 2; do
@@ -49,7 +57,7 @@ for attempt in 1 2; do
   fi
   # RoleManager can complete the grant after its shell command times out.
   for _ in {1..30}; do
-    holders=$(adb shell cmd role get-role-holders --user 0 android.app.role.CALL_SCREENING | tr -d '\r')
+    holders=$(role_holders)
     if printf '%s\n' "$holders" | grep -Fxq "$PKG"; then
       role_granted=true
       break
@@ -102,7 +110,16 @@ check "saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
 shot 3-rules
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
-if [ "$SUITE" = rules ]; then
+save_contact() { # 07700900555, which also has a rule
+  adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+  id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
+  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
+    --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:07700900555
+  sleep 5
+}
+
+case "$SUITE" in
+rules)
 incoming "fixed number"            07700900123  blocked
 incoming "range"                   02079460500  blocked
 incoming "pattern (national form)" 08451234567  blocked
@@ -119,14 +136,10 @@ EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; home
 incoming "starts with" 03331234567 blocked
 incoming "rule that is off" 07700900777 rings
-
-else
+;;
+settings)
+save_contact
 # Without Contacts access, Android does not pass calls from a saved contact to Solace.
-adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
-id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
-adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
-  --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:07700900555
-sleep 5
 incoming "saved contact without Contacts access" 07700900555 rings
 
 # Settings. Each block starts from fresh data, with Contacts access still off.
@@ -147,9 +160,10 @@ incoming "saved contact without Contacts access is not an unknown caller" 077009
 seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
 check "history off, call is not logged" 0 "$(logged ' · ')"
-
+;;
+alerts)
+save_contact
 # Notifications: only when turned on and allowed. Android 13 and newer must ask first; older versions cannot.
-sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
 seed; tap "Settings"; tap "Notify me"; shot 14-notification-permission
 asked=$(on_screen 'permission_allow_button')
@@ -196,7 +210,9 @@ tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; open_app; shot 8-dark
-fi
+;;
+*) echo "Unknown part: $SUITE" >&2; exit 2 ;;
+esac
 
 echo "$failures failure(s)"
 [ "$failures" -eq 0 ]
