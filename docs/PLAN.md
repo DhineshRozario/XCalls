@@ -13,7 +13,7 @@ changes any of it. The detailed rules for each ID are in
 | **r1.0** (build 3) | Live in Google Play closed testing, India and UK. 7 testers had joined on 28 December 2026 |
 | **r1.1** | Not started |
 | **r2.0** | In progress, Android first |
-| **Backup** | Needs planning, see the open decisions |
+| **Google account backup** | Last, after all other features. See the open decisions |
 
 **Production access:** at least 12 testers must stay joined for 14 days in a row before applying.
 App updates during the test do not restart the 14 days.
@@ -41,14 +41,21 @@ App updates during the test do not restart the 14 days.
 - [x] RULE-02: "starts with" rule
 - [ ] Automated tests pass, pull request merged
 
-### Step 3: always-allow list
+### Step 3: privacy and notifications
+- [x] PRIV-01: saved rules, settings and history encrypted, and readable only on the same phone
+- [x] NOTIFY-01: optional silent notification when a call is blocked or silenced
+- [x] Number test moved from its own tab into Settings
+- [ ] Automated tests pass, pull request merged
+
+### Step 4: always-allow list
 - [ ] ALLOW-01: numbers that always ring, also added from Activity
 
-### Step 4: regions
+### Step 5: regions
 - [ ] REGION-01: choose one or more regions, and a region per rule
 
 ### Before releasing r2.0
 - [ ] Check on real phones: a silenced call, a hidden number, a saved contact, dual SIM
+- [ ] Check on real phones that encrypted data still opens after a restart and an app update
 - [ ] Check that updating from r1.0 keeps rules, history and contact behaviour
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
@@ -58,10 +65,10 @@ App updates during the test do not restart the 14 days.
 
 ## Later
 
-- [ ] BACKUP-01 to 03: encrypted backup tied to a Google account
-- [ ] Encrypt saved data on the phone (PRIV-01)
 - [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
       because iOS wants every blocked number listed in advance
+- [ ] Last of all, BACKUP-01 to 03: encrypted backup tied to a Google account, so the same user can open it
+      on another phone
 
 ## Open decisions
 
@@ -78,3 +85,6 @@ App updates during the test do not restart the 14 days.
 | 28 December 2026 | Unknown callers can be blocked as well as silenced |
 | 28 December 2026 | The update reminder never stops the user from using the app |
 | 28 December 2026 | "Update" opens Solace's Google Play page; Solace does not install updates itself |
+| 28 December 2026 | Without a login, saved data opens only on the same phone. With a login, only for the same user |
+| 28 December 2026 | Google account login and backup come last, after all other features |
+| 28 December 2026 | The number test is a tool in Settings, not a main tab |

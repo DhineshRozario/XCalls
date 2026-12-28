@@ -82,12 +82,20 @@ PY
   open_app
 }
 home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
-logged() { prefs | grep -o "$1" | wc -l | tr -d ' '; } # how many logged calls had this action
+logged() { # how many entries in the Activity tab contain this text; saved data itself is encrypted
+  open_app >&2; tap "Activity" >&2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  adb shell cat /sdcard/ui.xml | grep -o "text=\"[^\"]*$1[^\"]*\"" | wc -l | tr -d ' '
+  tap "Rules" >&2; home >&2
+}
+notices() { adb shell dumpsys notification --noredact | grep -c "android.title=String ($1)"; }
 setting() { echo "<string name=\"$1\">$2</string>"; }
 flag() { echo "<boolean name=\"$1\" value=\"$2\" />"; }
 
 check "no internet permission" 0 "$(adb shell dumpsys package "$PKG" | grep -c 'android.permission.INTERNET')"
 seed
+check "saved numbers are not readable in the app's file" 0 "$(prefs | grep -c 07700900123)"
+check "saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
 shot 3-rules
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
@@ -97,11 +105,11 @@ incoming "pattern (national form)" 08451234567  blocked
 incoming "number with no rule"     07700900999  rings
 
 # Outgoing calls must not be touched or logged.
-before=$(prefs | grep -o '07700900123' | wc -l)
+before=$(logged 07700900123)
 adb shell am start -a android.intent.action.CALL -d tel:07700900123 >/dev/null; sleep 6
 check "outgoing call to a blocked number goes through" 2 "$(call_state)"
-check "outgoing call is not logged" "$before" "$(prefs | grep -o '07700900123' | wc -l)"
 adb emu gsm cancel 07700900123 >/dev/null 2>&1; adb shell input keyevent KEYCODE_ENDCALL; sleep 4
+check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
 # A saved contact: rings without Contacts access, blocked with it.
 adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
@@ -114,11 +122,11 @@ incoming "saved contact without Contacts access" 07700900555 rings
 # Settings. Each block starts from fresh data, with Contacts access still off.
 seed "$(flag protection false)"; shot 9-protection-off; home
 incoming "protection off, number with a rule" 07700900123 rings
-check "protection off, call is not logged" 0 "$(logged 'action')"
+check "protection off, call is not logged" 0 "$(logged ' · ')"
 
 seed "$(setting unknown SILENCE)"; home
 incoming "silenced unknown caller is not rejected" 07700900999 rings
-check "silenced unknown caller is logged as silenced" 1 "$(logged "quot;SILENCE")"
+check "silenced unknown caller is logged as silenced" 1 "$(logged 'Silenced · ')"
 adb shell dumpsys telecom | grep -i 'silen' | tail -5
 incoming "rule still blocks when unknown callers are silenced" 07700900123 blocked
 
@@ -133,21 +141,33 @@ incoming "rule that is off" 07700900777 rings
 
 seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
-check "history off, call is not logged" 0 "$(logged 'action')"
+check "history off, call is not logged" 0 "$(logged ' · ')"
+
+# Notifications: only when turned on and allowed.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
+seed; home
+incoming "blocked, notifications off" 07700900123 blocked
+check "no notification when turned off" 0 "$(notices 'Call blocked')"
+seed "$(flag notifyCalls true)$(setting unknown SILENCE)"; home
+incoming "blocked, notifications on" 07700900123 blocked
+check "notification for a blocked call" 1 "$(notices 'Call blocked')"
+incoming "silenced, notifications on" 07700900999 rings
+check "notification for a silenced call" 1 "$(notices 'Call silenced')"
+adb shell cmd statusbar expand-notifications; shot 13-notification; adb shell cmd statusbar collapse; sleep 1
 
 # With Contacts access, Android sends calls from contacts too.
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 seed "$(flag contactRules false)$(setting unknown BLOCK)"; home
 incoming "saved contact rings although a rule matches and unknown callers are blocked" 07700900555 rings
-check "the contact was recognised by Solace" 1 "$(logged "quot;RING")"
+check "the contact was recognised by Solace" 1 "$(logged 'Allowed · ')"
 seed; home # r1.0 data: rules applied to contacts once access was granted, and must keep doing so
 incoming "upgrade from r1.0 with Contacts access keeps blocking a contact" 07700900555 blocked
 
 open_app; shot 4-protection-on
 tap "Activity"; shot 5-activity
-tap "Test"; shot 6-test
 tap "Settings"; shot 10-settings
 adb shell input swipe 500 1700 500 600; shot 11-settings-end
+tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; open_app; shot 8-dark

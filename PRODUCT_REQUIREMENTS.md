@@ -25,10 +25,9 @@ Planned releases after V1:
 
 - **r1.1:** release-build code optimization and fixes from tester feedback.
 - **r2.0 (next feature release):** settings with protection on/off, silencing or blocking unknown callers,
-  hidden number handling, update reminders, per-rule activation and editing, an always-allow list, region selection, and
+  hidden number handling, update reminders, call notifications, encryption at rest, per-rule activation and editing, an always-allow list, region selection, and
   simple "starts with" rules. Android first.
-- **Later, needs planning:** encrypted backup tied to the user's Google account, backup history, and
-  encryption at rest. Do not start implementation until the open decisions below are resolved.
+- **Last, needs planning:** encrypted backup tied to the user's Google account, and backup history. Do not start implementation until the open decisions below are resolved.
 
 The V1 release still requires accurate privacy/data-flow verification, store disclosures, Android
 signing and Play setup, and completion of the already-implemented range behavior's release-device
@@ -49,7 +48,8 @@ checks.
 | RULE-02 | r2.0 | Simple "starts with" rule | **Built** | Merge, then check on real devices |
 | ALLOW-01 | r2.0 | Always-allow list | **Pending** | Implement on a feature branch and submit a PR |
 | REGION-01 | r2.0 | Select one or more default regions | **Pending** | Scope decided: the user chooses the region per rule |
-| PRIV-01 | V1/Later | Keep app data local; encrypt sensitive data at rest | **In progress** | V1: verify local-data handling and disclosures; later: implement and verify encryption at rest |
+| PRIV-01 | r2.0 | Keep app data local; encrypt it at rest | **Built** | Android: merge, then check on real devices. iOS: later |
+| NOTIFY-01 | r2.0 | Optional notification when a call is blocked or silenced | **Built** | Merge, then check on real devices |
 | PRIV-02 | V1 | Solace does not upload or automatically sync app data | **In progress** | Finish the privacy/data-flow audit before production declarations |
 | BACKUP-01 | Later | Encrypted backup and restore tied to the user's Google account | **Needs planning** | Resolve the account, key, and storage decisions |
 | BACKUP-02 | Later | Preview and safely validate before restoring | **Needs planning** | Depends on BACKUP-01 |
@@ -131,7 +131,7 @@ not migrate automatically to Solace.
 - Provide a settings screen. Every option can be viewed and changed at any time, not only at setup.
 - Options: protection, unknown callers (CALL-01), hidden numbers (CALL-02), apply rules to saved
   contacts, regions (REGION-01), keep call history, update reminders (UPDATE-01), and the privacy
-  policy link. Call history is cleared from the Activity tab.
+  policy link. Call history is cleared from the Activity tab. The number tester opens from settings.
 - "Apply rules to saved contacts" is off by default for new users. When upgrading, keep the behavior
   the user already has: on if Contacts access is granted, otherwise off.
 - Turning off call history stops new entries and offers to delete the existing ones.
@@ -219,12 +219,22 @@ The number tester uses the same order and names the step that decided the result
   and the rule shows it. Existing rules must not be silently reinterpreted when the selected regions
   change.
 
-### PRIV-01 — Local app data and encryption at rest (V1/later)
+### NOTIFY-01 — Call notifications (r2.0)
+
+- The user can turn on a notification for blocked and silenced calls. It is off by default, and
+  turning it on asks for Android's notification permission.
+- Notifications make no sound or vibration. Repeat calls from one number update one notification.
+- If permission is refused or removed, calls are handled as before and nothing is shown.
+
+### PRIV-01 — Local app data and encryption at rest (r2.0)
 
 - **V1:** Keep currently supported app data on-device, require no account, and describe actual
   storage protections accurately. Verify data flow and disclosures before release.
-- **Later:** Encrypt sensitive app data at rest using a device-bound key protected by Android Keystore
-  or an equally strong Android-supported mechanism.
+- **r2.0:** Encrypt all saved app data at rest using a device-bound key held by Android Keystore, so it
+  can only be opened on the same phone. Encrypt data saved by r1.0 on upgrade without losing it.
+- Calls must still be checked while the phone is locked.
+- If the data cannot be opened, let calls ring, say so in the app, and never overwrite it unless the
+  user chooses to start again.
 - Do not put the at-rest encryption key in exported files, app backups, cloud storage, or
   Solace-operated services. Backups use a separate key; see BACKUP-01.
 - Android automatic cloud backup and device-to-device app-data transfer for Solace data are

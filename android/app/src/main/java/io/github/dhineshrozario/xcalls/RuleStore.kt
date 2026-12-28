@@ -7,42 +7,43 @@ import org.json.JSONObject
 /** An incoming call that Android passed to Solace. */
 data class CallEntry(val number: String, val action: CallAction, val time: Long)
 
-class RuleStore(context: Context) {
+/**
+ * Everything the app saves, as one encrypted text. Reading or changing it throws if it cannot be opened;
+ * nothing is overwritten in that case.
+ */
+class RuleStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("rules", Context.MODE_PRIVATE)
 
-    init {
-        // Before r2.0, granting Contacts access was what made rules apply to contacts. Keep that on upgrade.
-        if (!prefs.contains("contactRules")) {
-            prefs.edit().putBoolean("contactRules", Contacts.allowed(context)).apply()
-        }
-    }
-
     var countryCode: String
-        get() = prefs.getString("cc", "44")!!
-        set(v) = prefs.edit().putString("cc", v).apply()
+        get() = read().optString("cc", "44")
+        set(v) = edit { put("cc", v) }
 
     var settings: AppSettings
-        get() = AppSettings(
-            protection = prefs.getBoolean("protection", true),
-            unknownCallers = action(prefs.getString("unknown", null)),
-            hiddenNumbers = action(prefs.getString("hidden", null)),
-            rulesApplyToContacts = prefs.getBoolean("contactRules", false),
-            keepHistory = prefs.getBoolean("history", true),
-            updateReminders = prefs.getBoolean("updateReminders", true),
-        )
-        set(v) = prefs.edit()
-            .putBoolean("protection", v.protection)
-            .putString("unknown", v.unknownCallers.name)
-            .putString("hidden", v.hiddenNumbers.name)
-            .putBoolean("contactRules", v.rulesApplyToContacts)
-            .putBoolean("history", v.keepHistory)
-            .putBoolean("updateReminders", v.updateReminders)
-            .apply()
+        get() = read().run {
+            AppSettings(
+                protection = optBoolean("protection", true),
+                unknownCallers = action(optString("unknown")),
+                hiddenNumbers = action(optString("hidden")),
+                rulesApplyToContacts = optBoolean("contactRules", false),
+                keepHistory = optBoolean("history", true),
+                updateReminders = optBoolean("updateReminders", true),
+                notifyCalls = optBoolean("notifyCalls", false),
+            )
+        }
+        set(v) = edit {
+            put("protection", v.protection)
+            put("unknown", v.unknownCallers.name)
+            put("hidden", v.hiddenNumbers.name)
+            put("contactRules", v.rulesApplyToContacts)
+            put("history", v.keepHistory)
+            put("updateReminders", v.updateReminders)
+            put("notifyCalls", v.notifyCalls)
+        }
 
     /** Do not mention an update before this time. */
     var remindAfter: Long
-        get() = prefs.getLong("remindAfter", 0)
-        set(v) = prefs.edit().putLong("remindAfter", v).apply()
+        get() = read().optLong("remindAfter", 0)
+        set(v) = edit { put("remindAfter", v) }
 
     fun load(): List<Rule> = array("rules").map {
         Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"),
@@ -66,13 +67,47 @@ class RuleStore(context: Context) {
         JSONObject().put("number", it.number).put("action", it.action.name).put("time", it.time)
     })
 
-    private fun action(name: String?) = CallAction.entries.find { it.name == name } ?: CallAction.RING
+    /** Deletes everything, for when the saved data can no longer be opened. */
+    fun reset() {
+        prefs.edit().clear().commit()
+        Vault.forget()
+    }
+
+    private fun read(): JSONObject {
+        val sealed = prefs.getString(SEALED, null) ?: return encryptOldData()
+        return JSONObject(Vault.open(sealed))
+    }
+
+    private fun edit(change: JSONObject.() -> Unit) {
+        val sealed = Vault.seal(read().apply(change).toString())
+        prefs.edit().putString(SEALED, sealed).apply()
+    }
+
+    /** r1.0 saved each value unencrypted under its own name. On a new install there is nothing yet. */
+    private fun encryptOldData(): JSONObject {
+        val data = JSONObject(prefs.all.toMap())
+        // In r1.0, granting Contacts access was what made rules apply to contacts. Keep that on upgrade.
+        if (!data.has("contactRules")) data.put("contactRules", Contacts.allowed(context))
+        // The old values go only once the encrypted copy is known to open. Until then they keep working.
+        runCatching {
+            val text = data.toString()
+            val sealed = Vault.seal(text)
+            check(Vault.decrypt(sealed) == text)
+            prefs.edit().clear().putString(SEALED, sealed).commit()
+        }
+        return data
+    }
+
+    private fun action(name: String) = CallAction.entries.find { it.name == name } ?: CallAction.RING
 
     private fun array(key: String): List<JSONObject> {
-        val a = JSONArray(prefs.getString(key, "[]"))
+        val a = JSONArray(read().optString(key, "[]"))
         return (0 until a.length()).map { a.getJSONObject(it) }
     }
 
-    private fun put(key: String, items: List<JSONObject>) =
-        prefs.edit().putString(key, JSONArray(items).toString()).apply()
+    private fun put(key: String, items: List<JSONObject>) = edit { put(key, JSONArray(items).toString()) }
+
+    private companion object {
+        const val SEALED = "sealed"
+    }
 }

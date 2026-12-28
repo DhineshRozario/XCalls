@@ -61,12 +61,13 @@ What you can do:
 - Turn single rules, or all protection, on and off at any time
 - Test any number before you rely on your rules
 - See which incoming calls were blocked, silenced or allowed
+- Get a silent notification when a call is blocked, if you want one
 
 You decide what gets blocked. Solace does not use a spam database. Every call rings unless your rules or settings say otherwise.
 
 Only incoming calls are checked. Outgoing calls are never affected. Saved contacts always ring unless you choose to apply your rules to them.
 
-Private by design: your rules and call activity stay on your phone. No account, no ads, no tracking.
+Private by design: your rules and call activity stay on your phone, encrypted. No account, no ads, no tracking.
 
 To get started, tap "Turn on protection", choose Solace as your caller ID and spam app, then add a rule.
 
@@ -77,4 +78,6 @@ To get started, tap "Turn on protection", choose Solace as your caller ID and sp
 - Turn single rules on or off, and edit them
 - New "starts with" rules
 - Choose whether rules apply to saved contacts
+- Optional notifications for blocked calls
+- Your saved data is now encrypted
 - Optional daily reminder when an update is available

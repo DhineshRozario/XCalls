@@ -54,13 +54,18 @@ class AppScreenTest {
         screen.onNodeWithContentDescription("Protection").performClick()
         screen.onNodeWithText("Protection is off").assertIsDisplayed()
 
-        screen.onNodeWithText("Test").performClick()
-        screen.onNodeWithText("Phone number").performTextInput("07700900123")
-        screen.onNodeWithText("Rings: protection is off").assertIsDisplayed()
-
-        screen.onNodeWithText("Rules").performClick()
         screen.onNodeWithContentDescription("Protection").performClick()
         screen.onNodeWithText("Protection is on").assertIsDisplayed()
+    }
+
+    @Test fun testerInSettingsSaysThatProtectionIsOff() {
+        state = UiState(roleHeld = true, settings = AppSettings(protection = false),
+            rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Test a number").performScrollTo().performClick()
+        screen.onNodeWithText("Phone number").performTextInput("07700900123")
+        screen.onNodeWithText("Rings: protection is off").assertIsDisplayed()
     }
 
     @Test fun updateDialogOffersUpdateTomorrowAndMute() {

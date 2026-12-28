@@ -5,16 +5,19 @@ package io.github.dhineshrozario.xcalls
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +41,7 @@ internal fun SettingsPanel(
     onClearCalls: () -> Unit,
     onDefaultApps: () -> Unit,
     onCheckForUpdate: () -> Unit,
+    onTestNumber: () -> Unit,
 ) {
     val settings = state.settings
     var code by rememberSaveable { mutableStateOf(state.countryCode) }
@@ -60,11 +64,14 @@ internal fun SettingsPanel(
         Hint("Silenced calls do not ring, but still appear on screen and in your phone's call log.")
         SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring. Needs Contacts access.",
             settings.rulesApplyToContacts) { onSettings(settings.copy(rulesApplyToContacts = it)) }
+        SwitchRow("Notify me", "Show a silent notification when a call is blocked or silenced.",
+            settings.notifyCalls) { onSettings(settings.copy(notifyCalls = it)) }
         NumberField(code, { typed ->
             code = typed.filter(Char::isDigit).take(3)
             if (code.isNotEmpty()) onCountryCode(code)
         }, "Default country code", "44")
         Hint("Used for numbers that start with 0.")
+        TextButton(onClick = onTestNumber) { Text("Test a number") }
 
         HorizontalDivider()
         Heading("Call history")
@@ -163,3 +170,15 @@ internal fun UpdateDialog(onAnswer: (UpdateAnswer) -> Unit) = AlertDialog(
         TextButton(onClick = { onAnswer(UpdateAnswer.TOMORROW) }) { Text("Remind me tomorrow") }
     },
 )
+
+/** Shown instead of the app when the saved data cannot be decrypted. Calls ring until this is solved. */
+@Composable
+internal fun LockedScreen(onRetry: () -> Unit, onReset: () -> Unit) = Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+        Text("Your saved rules can't be opened", style = MaterialTheme.typography.headlineSmall)
+        Text("They are encrypted with a key that only this phone has, and Android could not use that key. " +
+            "Every call rings for now. Try again, or restart your phone first.")
+        Button(onClick = onRetry) { Text("Try again") }
+        TextButton(onClick = onReset) { Text("Delete my rules and history, and start again") }
+    }
+}

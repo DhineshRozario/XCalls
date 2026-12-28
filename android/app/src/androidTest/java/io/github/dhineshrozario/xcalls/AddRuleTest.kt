@@ -48,7 +48,8 @@ class AddRuleTest {
         )
         screen.onNodeWithText("Blocking rules (3)").assertIsDisplayed()
 
-        screen.onNodeWithText("Test").performClick()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Test a number").performScrollTo().performClick()
         screen.onNodeWithText("Phone number").performTextInput("08451234567")
         screen.onNodeWithText("Blocked by pattern 08451.*").assertIsDisplayed()
     }
@@ -56,7 +57,8 @@ class AddRuleTest {
     @Test fun startsWithRuleShowsInTheTester() {
         add("Starts with", listOf("First digits" to "0845"))
         assertEquals(listOf(Rule(RuleType.PREFIX, "0845")), RuleStore(context).load())
-        screen.onNodeWithText("Test").performClick()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Test a number").performScrollTo().performClick()
         screen.onNodeWithText("Phone number").performTextInput("08451234567")
         screen.onNodeWithText("Blocked: starts with 0845").assertIsDisplayed()
     }

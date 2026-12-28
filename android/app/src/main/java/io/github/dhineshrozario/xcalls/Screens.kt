@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
@@ -81,7 +80,6 @@ internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/XCall
 private val Tabs = listOf(
     "Rules" to Icons.AutoMirrored.Filled.List,
     "Activity" to Icons.Filled.Call,
-    "Test" to Icons.Filled.Search,
     "Settings" to Icons.Filled.Settings,
 )
 
@@ -100,6 +98,7 @@ fun XCallsApp(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var testing by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val rules by rememberUpdatedState(state.rules)
@@ -173,14 +172,16 @@ fun XCallsApp(
                         ) { onRules(Matcher.block(state.rules, call.number, state.countryCode)) }
                     }
                 }
-                2 -> item { TestPanel(state, isContact) }
                 else -> item {
-                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onDefaultApps, onCheckForUpdate)
+                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onDefaultApps, onCheckForUpdate,
+                        onTestNumber = { testing = true })
                 }
             }
         }
     }
 
+    if (testing) ModalBottomSheet(onDismissRequest = { testing = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, isContact) }
     if (adding) RuleSheet(null, state.countryCode, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
@@ -294,7 +295,10 @@ internal fun NumberField(value: String, onChange: (String) -> Unit, label: Strin
 @Composable
 private fun TestPanel(state: UiState, isContact: (String) -> Boolean?) {
     var number by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(24.dp, 0.dp, 24.dp, 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Heading("What would happen to this call?")
         NumberField(number, { number = it }, "Phone number", "07700 900123")
         if (number.isNotBlank()) {

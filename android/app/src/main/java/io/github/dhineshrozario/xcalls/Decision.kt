@@ -10,6 +10,7 @@ data class AppSettings(
     val rulesApplyToContacts: Boolean = false,
     val keepHistory: Boolean = true,
     val updateReminders: Boolean = true,
+    val notifyCalls: Boolean = false,
 )
 
 enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED }
