@@ -1,104 +1,8 @@
-# Solace product requirements
+# Solace requirements
 
-**Status:** Current built app is the V1 `r1.0` candidate; release setup is in progress
-**Last updated:** 28 December 2026
-**Scope:** V1 is the existing built app plus release preparation. Unimplemented product features are
-V2 backlog unless explicitly identified as V1 release gates. Branding and app identities apply to
-Android and iOS; functional requirements are Android-first unless separately agreed.
-
-This document tracks accepted product requirements and user acceptance criteria. A requirement
-marked **Pending** is not a claim that the behavior already exists. Keep implementation status,
-verification evidence, and release blockers current here. Do not publish privacy claims for controls
-that have not been implemented and checked.
-
-## V1 r1.0 and V2 scope
-
-V1 `r1.0` contains the currently built product; do not delay its cut for new V2 features. V2
-development happens on a feature branch and is submitted by pull request. Keep repository
-settings as directed by the owner. The branch and tag rulesets are currently disabled; continue to
-use the branch-and-PR process even though GitHub is not enforcing those rules.
-
-Progress and next steps are tracked in [docs/PLAN.md](docs/PLAN.md). The V1 status tables below predate the
-Play closed test; where they differ, the plan is current.
-
-Planned releases after V1:
-
-- **r1.1:** release-build code optimization and fixes from tester feedback.
-- **r2.0 (next feature release):** settings with protection on/off, silencing or blocking unknown callers,
-  hidden number handling, update reminders, call notifications, encryption at rest, per-rule activation and editing, an always-allow list, region selection, and
-  simple "starts with" rules. Android first.
-- **Last, needs planning:** encrypted backup tied to the user's Google account, and backup history. Do not start implementation until the open decisions below are resolved.
-
-The V1 release still requires accurate privacy/data-flow verification, store disclosures, Android
-signing and Play setup, and completion of the already-implemented range behavior's release-device
-checks.
-
-## Requirement status
-
-| ID | Target | Requirement | Status | Remaining action |
-| --- | --- | --- | --- | --- |
-| BRAND-01 | V1 | Solace user-facing branding with stable pre-release app identifiers | **Done** | Android/iOS display names and store copy use Solace; repository and package identifiers remain unchanged |
-| CTRL-01 | r2.0 | Turn protection on or off at any time | **Built** | Merge, then check on real devices |
-| SET-01 | r2.0 | Settings screen where every option can be changed at any time | **Built** | Merge, then check on real devices |
-| CALL-01 | r2.0 | Choose whether unknown callers that no rule blocks ring, are silenced, or are blocked | **Built** | Merge, then check on real devices |
-| CALL-02 | r2.0 | Choose whether hidden numbers ring, are silenced, or are blocked | **Built** | Merge, then check on real devices |
-| UPDATE-01 | r2.0 | Daily update reminder that can be postponed or muted | **Built** | Merge, then check on real devices |
-| CTRL-02 | r2.0 | Activate or deactivate individual rules | **Built** | Merge, then check on real devices |
-| RULE-01 | r2.0 | Edit an existing rule | **Built** | Merge, then check on real devices |
-| RULE-02 | r2.0 | Simple "starts with" rule | **Built** | Merge, then check on real devices |
-| RULE-03 | r2.0 | Silence or block for each rule | **In progress** | Test, then check on real devices |
-| ALLOW-01 | r2.0 | Always-allow list | **Pending** | Implement on a feature branch and submit a PR |
-| REGION-01 | r2.0 | Select one or more default regions | **Pending** | Scope decided: the user chooses the region per rule |
-| PRIV-01 | r2.0 | Keep app data local; encrypt it at rest | **Built** | Android: merge, then check on real devices. iOS: later |
-| NOTIFY-01 | r2.0 | Optional notification when a call is blocked or silenced | **Built** | Merge, then check on real devices |
-| PRIV-02 | V1 | Solace does not upload or automatically sync app data | **In progress** | Finish the privacy/data-flow audit before production declarations |
-| BACKUP-01 | Later | Encrypted backup and restore tied to the user's Google account | **Needs planning** | Resolve the account, key, and storage decisions |
-| BACKUP-02 | Later | Preview and safely validate before restoring | **Needs planning** | Depends on BACKUP-01 |
-| BACKUP-03 | Later | Backup version retention | **Needs planning** | Depends on BACKUP-01 |
-| SCALE-01 | V1 | Efficient handling of very large number ranges | **In progress** | Android tests and iOS CI pass; complete release-device verification |
-| PERF-01 | r1.1 | Optimize the release build | **Pending** | Enable R8 and test the optimized build |
-| RELEASE-01 | V1 | Build a signed V1 AAB from a version tag for manual Play upload | **In progress** | Add signing secrets, then build and upload the AAB to Closed testing |
-| PLAY-01 | V1 | Complete new-personal-account testing and request production access | **In progress** | Verification complete; create the Solace app entry and run the required closed test |
-| STORE-01 | V1 | Store disclosures match verified behavior | **In progress** | Policy is public and linked from the Android app's Settings (Test tab); finish Play Console declarations |
-| BUILD-DL-01 | V1 tooling | Download Android debug APK and signed iOS IPA from GitHub Actions | **In progress** | Downloader and IPA artifact workflow are local; configure Apple secrets, merge, then validate an iOS release run |
-| SUPPORT-01 | V1 | Provide a customer thank-you and feedback email template | **Done** | Reusable template: `store/SUPPORT_EMAIL.md` |
-| REPO-01 | Project process | Preserve owner-directed GitHub settings and use the PR contribution process | **In progress** | Rulesets are currently disabled; continue the PR process and record any owner-directed setting changes |
-
-## Current action order
-
-| Order | Action | Status |
-| --- | --- | --- |
-| 1 | Set Solace as the user-facing brand while retaining the XCalls repository and `xcalls` app identifiers | **Done** |
-| 2 | Verify the implemented one-billion-number `+91 7xxxxxxxxx` range behavior for V1 | **In progress** — automated tests pass; release-device checks remain |
-| 3 | Disable Android app-data cloud backup and device transfer; align privacy wording | **Done** — Android manifest/resources and policy updated |
-| 4 | Complete Google Play developer verification and create the Solace app entry | **In progress** — verification complete; app entry not created |
-| 5 | Publish the privacy policy and configure upload signing secrets in GitHub | **In progress** — public policy URL is available; secrets have not been added |
-| 6 | Build `r1.0` signed AAB and upload it to Closed testing | **Pending** — do not tag until steps 4–5 are complete |
-| 7 | Keep 12 testers opted in for 14 consecutive days, then apply for production access | **Pending** |
-| 8 | Merge the release guide through the repository's PR process | **In progress** — local branch exists; PR is being prepared |
-| 9 | Add and verify the Android/iOS artifact download flow | **In progress** — downloader and iOS IPA artifact upload are local; validate after merge |
-
-## Current Play release state
-
-- Developer account: new personal account; Google verification is complete.
-- Play app entry: not created yet; use the display name Solace and application ID `io.github.dhineshrozario.xcalls`.
-- Signing: the four `ANDROID_*` GitHub Actions secrets are not configured.
-- iOS signing: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_BASE64` are not
-  configured; the signed IPA artifact cannot be produced yet.
-- Privacy policy: public at
-  `https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md`; contact email is
-  `contactdrexpo@gmail.com`.
-- Release tag and artifact: `r1.0` has not been tagged; no signed release AAB has been produced.
-- Track: Closed testing must precede production for this new personal account. Google requires at
-  least 12 testers to remain opted in continuously for 14 days before applying for production access.
-- Validation: local Android unit tests/build passed; GitHub Android run `51497075774` completed
-  successfully and produced `xcalls-debug-apk`. iOS CI passed on the previous release commit. The
-  signed iOS IPA awaits merging the updated Release workflow and configuring Apple secrets.
-
-The GitHub repository is named `DhineshRozario/XCalls`. Local clone directories are user-selected
-and are independent of the app and repository identities.
-The old `io.github.dhineshrozario.noring` installation is a different app identity and its data will
-not migrate automatically to Solace.
+What Solace must do, and how to check it. [PLAN.md](PLAN.md) shows what is done and what comes next, and
+[LOW_LEVEL_DESIGN.md](LOW_LEVEL_DESIGN.md) explains how it works. The IDs are used in all three. V1 means
+release r1.0.
 
 ## Functional requirements
 
@@ -167,7 +71,7 @@ Apply the first step that matches:
 1. Protection is off: ring.
 2. The number is on the always-allow list: ring.
 3. The caller is a saved contact and "apply rules to saved contacts" is off: ring.
-4. An active rule matches: block.
+4. An active rule matches: do what the rule says (RULE-03).
 5. The number is hidden: use the hidden-number setting.
 6. The caller is unknown: use the unknown-caller setting.
 7. Otherwise: ring. If screening fails for any reason, let the call ring.
@@ -333,25 +237,6 @@ The number tester uses the same order and names the step that decided the result
 - Reject malformed tags and labels outside the supported `rX.Y` form, where each numeric component
   is from 0 through 99.
 
-### BUILD-DL-01 — Download Android and iOS build artifacts
-
-- Provide a PowerShell script that downloads the latest unexpired Android debug APK and signed iOS
-  IPA artifacts from `main` into a user-accessible downloads folder.
-- The Android debug APK is for local testing and must not be confused with the signed Play release
-  AAB.
-- The iOS Release workflow must retain the signed IPA as a GitHub Actions artifact and continue its
-  separate TestFlight upload.
-- The repository is public; disclose that the signed IPA artifact is publicly downloadable.
-- Report missing artifacts or authentication failures explicitly. Require GitHub CLI authentication.
-
-### PLAY-01 — New personal account testing and production access
-
-- Create the Play app entry as **Solace** with application ID `io.github.dhineshrozario.xcalls`.
-- For this new personal developer account, publish to Closed testing before applying for production.
-- Keep at least 12 testers opted in continuously for 14 consecutive days, then apply for production
-  access in Play Console and answer its readiness questions.
-- Do not claim production availability until Google grants production access and approves the release.
-
 ### STORE-01 — Accurate store disclosures
 
 - Before release, verify the implementation and make the Play Store privacy policy and Data safety
@@ -362,28 +247,9 @@ The number tester uses the same order and names the step that decided the result
   description, and rating answers. The current "no account" and "data stays on your phone" wording
   will no longer be accurate for users who turn backup on.
 
-### SUPPORT-01 — Customer thank-you and feedback email
-
-- Provide a reusable thank-you email signed by Dhinesh Rozario for Solace.
-- Invite customers to report app issues with reproduction steps and device details, and to share
-  general feedback.
-- Avoid soliciting real phone numbers or other private call data unless essential to investigate an
-  issue.
-
-### REPO-01 — Protected Git contribution process
-
-- Keep repository permissions and rulesets as directed by the owner. The branch and tag rulesets
-  are currently disabled.
-- Do not push directly to `main`, even while rulesets are disabled. New contributors use a feature
-  branch and pull request.
-- Use verified signed commits and linear history; do not include merge commits in contribution
-  branches.
-- Run the required code-scanning and coverage checks before merging through GitHub's approved
-  UI/API flow; do not assume GitHub enforces these checks while rulesets are disabled.
-
 ## User acceptance scenarios
 
-Scenarios 1–7 and 22–27 define r2.0 behavior, and 9–14 define the later backup feature. None of them
+Scenarios 1–7 and 19–24 define r2.0 behavior, and 9–14 define the later backup feature. None of them
 are V1 `r1.0` release gates.
 
 1. **Pause protection:** Given protection is on and an incoming number matches an active rule, when
@@ -433,27 +299,18 @@ are V1 `r1.0` release gates.
 18. **New personal Play account:** Given the account has not yet received production access, when
     Solace is uploaded, it is released to Closed testing first. At least 12 testers stay opted in
     continuously for 14 days before the developer applies for production access.
-19. **Customer feedback:** Given a customer receives the Solace thank-you email, they can report an
-    issue with reproduction details or send general feedback without being asked to include real
-    call numbers.
-20. **Protected contribution:** Given a new contributor proposes a change, it is submitted through
-    the approved PR process with verified signatures, linear history, and required checks; branch
-    protections and permissions remain unchanged.
-21. **Build downloads:** Given unexpired Android and iOS artifacts exist from `main`, running the
-    PowerShell downloader saves the debug APK and signed IPA to separate local folders. If no iOS
-    artifact exists yet, it reports that clearly without discarding the downloaded Android APK.
-22. **Settings can be changed:** Given any setting was chosen earlier, the user can open settings and
+19. **Settings can be changed:** Given any setting was chosen earlier, the user can open settings and
     change it, and the next incoming call follows the new value.
-23. **Silence unknown callers:** Given the option is on, a call from a number that is not in contacts
+20. **Silence unknown callers:** Given the option is on, a call from a number that is not in contacts
     and matches no rule does not ring, stays in the phone's call log, and shows as silenced in
     activity. A saved contact still rings.
-24. **Always allow:** Given a number on the always-allow list that also matches an active rule, the
+21. **Always allow:** Given a number on the always-allow list that also matches an active rule, the
     call rings.
-25. **Hidden number:** Given hidden numbers are set to block, a call with no visible number is
+22. **Hidden number:** Given hidden numbers are set to block, a call with no visible number is
     rejected. Set to ring, it rings.
-26. **Edit a rule:** Given a saved rule, editing and saving it changes which numbers it matches.
+23. **Edit a rule:** Given a saved rule, editing and saving it changes which numbers it matches.
     Canceling leaves it unchanged.
-27. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
+24. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
     `0846 123 4567` is not.
 
 ## Decisions and verification still required

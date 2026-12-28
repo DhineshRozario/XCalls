@@ -1,34 +1,8 @@
 # Publishing Solace on Google Play
 
-This is the release runbook for Android V1 `r1.0`: the currently built app plus release preparation.
-Do not block this release on V2 features; develop those separately on a feature branch and merge
-them by pull request. The GitHub Release workflow builds a signed Android App Bundle (AAB) from a
-version tag. It does not upload or publish to Google Play; upload and rollout are manual Play
-Console actions.
-
-## Current setup status
-
-| Item | Status |
-| --- | --- |
-| Play developer account | New personal account; verification complete |
-| Solace app entry | Not created; create it with the existing Android application ID |
-| Upload signing key and GitHub secrets | Not configured |
-| Apple signing and App Store Connect GitHub secrets | Not configured |
-| Public privacy policy URL | Available: https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md |
-| Signed `r1.0` AAB | Not built; the `r1.0` tag has not been pushed |
-| First Play track | Closed testing; production is not yet available to this new personal account |
-
-## GitHub contribution process
-
-The repository's branch and tag rulesets are currently disabled by the owner. Continue using the
-PR process even while GitHub is not enforcing it: do not push directly to `main`; use a feature
-branch, verified signed commits, linear history, and no merge commits. Run the code-scanning and
-coverage checks before merging. Do not change repository permissions or rules unless the owner
-directs it.
-
-New contributors must use a feature branch and open a pull request to `main`, with verified signed
-commits and no merge commits. Complete the required checks and merge through GitHub's approved
-UI/API flow. Do not push directly to `main` or modify rulesets to bypass this process.
+The release guide for Android and iOS. The GitHub Release workflow builds a signed Android App Bundle (AAB)
+from a version tag. It never publishes anything: uploading and rolling out are done by hand in Play Console.
+[PLAN.md](../docs/PLAN.md) shows the state of each release.
 
 ## Download Android and iOS builds
 
@@ -118,13 +92,13 @@ secret**:
 | `ANDROID_KEY_ALIAS` | `xcalls-upload` |
 | `ANDROID_KEY_PASSWORD` | Key password chosen when generating the key |
 
-Do not send these secret values to the assistant. The GitHub Release workflow checks for the
+Never share these values. The GitHub Release workflow checks for the
 secrets and fails rather than producing a signed bundle if they are absent.
 
 When creating the Play app, opt into Google Play App Signing. Keep the upload key safe: it signs
 future uploads, while Google Play manages the app-signing key used for distribution.
 
-## 3. Build the signed `r1.0` AAB
+## 3. Build the signed AAB
 
 Only create the tag after the source on `main` is the exact release candidate, CI is green, the
 privacy policy is publicly hosted, and all four signing secrets are present. Check that `r1.0` has
@@ -177,18 +151,14 @@ After approval, create a **Production** release, upload the approved AAB, comple
 choose the rollout percentage. A tag or GitHub Actions run never publishes a Play release
 automatically.
 
-## Release checklist
+## Checklist for each release
 
-- [x] Developer account verification complete
-- [ ] Solace app entry created with the correct application ID
-- [ ] Public privacy policy URL hosted and entered in Play Console
-- [ ] Store listing, screenshots, App content, and Data safety completed
-- [ ] Upload key backed up securely; all four GitHub Actions secrets configured
-- [ ] Release commit tested; `r1.0` tag pushed once
-- [ ] Signed AAB downloaded and uploaded to Closed testing
-- [ ] At least 12 testers opted in continuously for 14 days
-- [ ] Production access application submitted and approved
-- [ ] Production release reviewed and rolled out
+- [ ] All checks are green on the commit to release
+- [ ] Updating from the previous release keeps rules, settings and history
+- [ ] Tested on a real phone
+- [ ] Store text, screenshots, privacy policy and Data safety answers match this version
+- [ ] Version tag pushed once, and the signed AAB downloaded
+- [ ] AAB uploaded, release notes added and rollout started
 
 ## App Store (separate release)
 

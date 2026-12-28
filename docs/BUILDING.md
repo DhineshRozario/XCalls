@@ -16,18 +16,12 @@ gh auth login
 ```
 
 ## 2. Get the code
-If `F:\MyExperiments\XCalls` is empty or does not exist:
+Open PowerShell in the folder where you keep your projects:
 ```powershell
-gh repo clone DhineshRozario/XCalls F:\MyExperiments\XCalls
-cd F:\MyExperiments\XCalls
+gh repo clone DhineshRozario/XCalls
+cd XCalls
 ```
-If it already has files:
-```powershell
-cd F:\MyExperiments\XCalls
-git status
-git pull
-```
-If `git status` says it is not a repository, rename that folder and clone as above.
+To update it later, run `git pull` inside the `XCalls` folder.
 
 ## 3. Build the Android app online
 ```powershell
@@ -95,4 +89,4 @@ about 10x faster than Linux minutes.
 ```powershell
 gh run view --log-failed
 ```
-Paste the output into your chat with Claude.
+This shows only the steps that failed.

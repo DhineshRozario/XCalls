@@ -1,21 +1,25 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Supported versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Fixes go into the newest release only. Please update before reporting a problem.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Report a vulnerability
 
-## Reporting a Vulnerability
+Please do not open a public issue. Email **contactdrexpo@gmail.com** with:
 
-Use this section to tell people how to report a vulnerability.
+- what an attacker could do
+- the steps to reproduce it
+- the app version, phone model and Android or iOS version
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Leave out real phone numbers. You will hear back once the report has been looked at, and again when a fix is
+released. You will be credited if you want to be.
+
+## What matters most here
+
+- Reading saved rules, settings or call history from outside the app
+- Making Solace block or silence a call that no rule or setting covers
+- Any way for call data to leave the phone
+
+How data is protected is described in the [design](docs/LOW_LEVEL_DESIGN.md) and the
+[privacy policy](store/PRIVACY.md).

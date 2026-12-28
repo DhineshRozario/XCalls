@@ -4,7 +4,7 @@
 
 What is being built, what is done and what comes next. Update this file in every pull request that
 changes any of it. The detailed rules for each ID are in
-[PRODUCT_REQUIREMENTS.md](../PRODUCT_REQUIREMENTS.md).
+[REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## Now
 

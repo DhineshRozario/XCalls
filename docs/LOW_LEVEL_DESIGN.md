@@ -282,7 +282,7 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 |---|---|---|
 | `android.yml` | Android changes or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
 | `ios.yml` | iOS changes or manual | Simulator build and unit tests |
-| `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload, or TestFlight upload. Needs secrets; not yet run |
+| `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload, or TestFlight upload. Needs signing secrets |
 
 See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declaration to justify
 `READ_CONTACTS`.

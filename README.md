@@ -59,6 +59,7 @@
     <td width="50%" valign="top">
       <h3>🎛️ Control each rule</h3>
       <ul>
+        <li>Choose <b>block</b> or <b>silence</b> for each rule <sub><b>r2.0</b></sub></li>
         <li>Turn a rule off without deleting it <sub><b>r2.0</b></sub></li>
         <li>Tap a rule to edit it <sub><b>r2.0</b></sub></li>
         <li>Delete a rule, and undo if it was a mistake</li>
@@ -151,6 +152,7 @@
 | Block a number, a range or a pattern | ✅ | ✅ |
 | "Starts with" rules | ✅ | Use a range |
 | Turn single rules on or off, edit rules | ✅ | – |
+| Silence instead of block, for each rule | ✅ | Not offered by iOS |
 | Silence or block unknown and hidden callers | ✅ | – |
 | Call history and notifications | ✅ | Not offered by iOS |
 | Encrypted saved data | ✅ | – |
@@ -190,13 +192,13 @@ flowchart LR
   H -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
   C -- Yes --> R
   C -- No --> M{Rule matches?}
-  M -- Yes --> X([Block])
+  M -- Yes --> X([Block or silence,<br/>as the rule says])
   M -- No --> K{Saved contact?}
   K -- Yes --> R
   K -- No --> U([Your unknown-caller choice])
 ```
 
-Outgoing calls are never touched.
+If several rules match, block wins over silence. Outgoing calls are never touched.
 
 ## Privacy
 
@@ -224,10 +226,12 @@ To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
 | Read this | For |
 |---|---|
 | [Plan](docs/PLAN.md) | What is done, what is next and open decisions |
-| [Requirements](PRODUCT_REQUIREMENTS.md) | Exact behaviour and acceptance checks |
+| [Requirements](docs/REQUIREMENTS.md) | Exact behaviour and acceptance checks |
 | [Design](docs/LOW_LEVEL_DESIGN.md) | How the apps work inside |
 | [Build and test](docs/BUILDING.md) | Building online and installing on a phone |
 | [Publishing](store/PUBLISHING.md) | Signing and store releases |
+| [Contributing](CONTRIBUTING.md) | Folder guide and how to propose a change |
+| [Security](SECURITY.md) | Reporting a problem privately |
 
 Android is written in Kotlin with Jetpack Compose, and iOS in Swift with SwiftUI. Released under the
 [MIT license](LICENSE).

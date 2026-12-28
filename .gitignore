@@ -20,5 +20,6 @@ ios/**/*.entitlements
 ios/App/Assets.xcassets/AppIcon.appiconset/*.png
 store/*.png
 
+# Private local notes
 logs/
 lld/
