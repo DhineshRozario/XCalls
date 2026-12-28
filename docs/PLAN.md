@@ -33,7 +33,7 @@ App updates during the test do not restart the 14 days.
 - [x] Apply rules to saved contacts, on or off
 - [x] Keep call history, on or off
 - [x] UPDATE-01: daily update reminder that can be postponed or muted
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 5](https://github.com/DhineshRozario/XCalls/pull/5) merged
 
 ### Step 2: rules
 - [x] CTRL-02: turn single rules on or off
