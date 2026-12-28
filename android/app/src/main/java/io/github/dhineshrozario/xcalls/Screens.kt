@@ -92,9 +92,8 @@ fun XCallsApp(
     onCountryCode: (String) -> Unit,
     onClearCalls: () -> Unit,
     onSettings: (AppSettings) -> Unit,
-    onDefaultApps: () -> Unit,
+    onAccess: (Access) -> Unit,
     onCheckForUpdate: () -> Unit,
-    onAllowContacts: () -> Unit,
     checkContact: (String) -> ContactCheck,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -180,8 +179,8 @@ fun XCallsApp(
                     }
                 }
                 else -> item {
-                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onDefaultApps, onCheckForUpdate,
-                        onAllowContacts, onTestNumber = { testing = true })
+                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onAccess, onCheckForUpdate,
+                        onTestNumber = { testing = true })
                 }
             }
         }

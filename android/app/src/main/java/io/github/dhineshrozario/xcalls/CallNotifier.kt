@@ -13,7 +13,10 @@ object CallNotifier {
     private const val CHANNEL = "calls"
     private const val COUNT = "solace.count"
 
-    fun allowed(context: Context) = manager(context).areNotificationsEnabled()
+    /** The user can turn off all of Solace's notifications in Android, or only this kind. */
+    fun allowed(context: Context) = manager(context).run {
+        areNotificationsEnabled() && getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     fun show(context: Context, number: String, action: CallAction) {
         val manager = manager(context)

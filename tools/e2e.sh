@@ -100,6 +100,7 @@ logged() { # how many entries in the Activity tab contain this text; saved data 
   adb shell cat /sdcard/ui.xml | grep -o "text=\"[^\"]*$1[^\"]*\"" | wc -l | tr -d ' '
   tap "Rules" >&2; home >&2
 }
+on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
 notices() { adb shell dumpsys notification --noredact | grep -c "android.title=String ($1)"; }
 setting() { echo "<string name=\"$1\">$2</string>"; }
 flag() { echo "<boolean name=\"$1\" value=\"$2\" />"; }
@@ -199,19 +200,45 @@ incoming "saved contact is not an unknown caller" 07700900555 rings
 seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
 check "history off, call is not logged" 0 "$(logged ' · ')"
+
+# Access taken away and given back in Android. The app is not opened in between: the next call must follow.
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+if [ "$sdk" -ge 30 ]; then
+  seed "$(flag contactRules true)"; home
+  number=07700900555 # a contact with a rule
+else
+  seed "$(flag contactRules false)$(setting unknown BLOCK)"; home
+  number=07700900999 # an unknown caller
+fi
+incoming "with Contacts access" "$number" blocked
+adb shell pm revoke "$PKG" android.permission.READ_CONTACTS
+incoming "Contacts access removed" "$number" rings
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+incoming "Contacts access given back" "$number" blocked
+adb shell cmd role remove-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG"; sleep 3
+incoming "call screening removed" 07700900123 rings
+open_app; check "the app shows that protection is off" 1 "$(on_screen 'text="Protection is off"')"
 ;;
 alerts)
 save_contact
 [ "$sdk" -ge 30 ] || adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 # Notifications: only when turned on and allowed. Android 13 and newer must ask first; older versions cannot.
-on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
 if [ "$sdk" -ge 33 ]; then
-  # Shows whether the call-screening role already brought the permission. Take it away to see the prompt.
-  adb shell dumpsys package "$PKG" | grep 'POST_NOTIFICATIONS: granted'
-  adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS
-  adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed
+  # Android gives this permission with the call-screening role. Take it away to see the prompt. Android has been
+  # seen giving it back shortly after, so check just before it matters.
+  seed
+  for attempt in 1 2 3 4 5; do
+    adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS
+    adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed
+    open_app; tap "Settings"
+    adb shell dumpsys package "$PKG" | grep 'POST_NOTIFICATIONS: granted' | tee permission.txt
+    grep -q 'granted=false' permission.txt && break
+  done
+  check "the notification permission is gone" 1 "$(grep -c 'granted=false' permission.txt)"
+else
+  seed; tap "Settings"
 fi
-seed; tap "Settings"; tap "Notify me"; shot 14-notification-permission
+tap "Notify me"; shot 14-notification-permission
 asked=$(on_screen 'permission_allow_button')
 if [ "$sdk" -ge 33 ]; then
   check "Android $sdk asks before notifications" 1 "$asked"
@@ -251,8 +278,8 @@ incoming "number with a rule, next to a rule that is off" 07700900123 blocked
 open_app
 tap "Activity"; shot 5-activity
 tap "Settings"; shot 10-settings
-adb shell input swipe 500 1700 500 600; shot 11-settings-end
 tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input swipe 500 1700 500 600; shot 11-settings-end
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark

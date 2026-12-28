@@ -2,6 +2,7 @@
 
 package io.github.dhineshrozario.xcalls
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,9 +40,8 @@ internal fun SettingsPanel(
     onSettings: (AppSettings) -> Unit,
     onCountryCode: (String) -> Unit,
     onClearCalls: () -> Unit,
-    onDefaultApps: () -> Unit,
+    onAccess: (Access) -> Unit,
     onCheckForUpdate: () -> Unit,
-    onAllowContacts: () -> Unit,
     onTestNumber: () -> Unit,
 ) {
     val settings = state.settings
@@ -68,7 +68,7 @@ internal fun SettingsPanel(
         if (state.contactsNeeded) {
             Hint("Android 10 does not tell Solace who your contacts are. Without Contacts access, a rule can also " +
                 "block a saved contact, and unknown callers always ring.")
-            TextButton(onClick = onAllowContacts) { Text("Allow Contacts access") }
+            TextButton(onClick = { onAccess(Access.CONTACTS) }) { Text("Allow Contacts access") }
         }
         SwitchRow("Notify me", "Show a silent notification when a call is blocked or silenced.",
             settings.notifyCalls) { onSettings(settings.copy(notifyCalls = it)) }
@@ -87,12 +87,18 @@ internal fun SettingsPanel(
         }
 
         HorizontalDivider()
+        Heading("Permissions")
+        Hint("Tap one to change it in Android. Settings that need it turn off without it, and come back with it.")
+        AccessRow("Call screening", "Needed to silence or block calls.", state.roleHeld) { onAccess(Access.CALLS) }
+        AccessRow("Contacts", "Only used to recognise saved contacts.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
+        AccessRow("Notifications", "Only used for Notify me.", state.notificationsAllowed) { onAccess(Access.NOTIFICATIONS) }
+
+        HorizontalDivider()
         Heading("App")
         SwitchRow("Update reminders", "Ask once a day when a new version is on Google Play.",
             settings.updateReminders) { onSettings(settings.copy(updateReminders = it)) }
         Column {
             TextButton(onClick = onCheckForUpdate) { Text("Check for updates") }
-            TextButton(onClick = onDefaultApps) { Text("Android default apps") }
             // Opening a link throws if the phone has no browser; that must not crash the app.
             TextButton(onClick = { runCatching { links.openUri(PRIVACY_POLICY_URL) } }) { Text("Privacy policy") }
         }
@@ -142,6 +148,22 @@ private fun SwitchRow(title: String, help: String, checked: Boolean, onChange: (
             Hint(help)
         }
         Switch(checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun AccessRow(title: String, help: String, allowed: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            Hint(help)
+        }
+        Text(if (allowed) "Allowed" else "Not allowed", style = MaterialTheme.typography.labelLarge,
+            color = if (allowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

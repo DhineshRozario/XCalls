@@ -72,4 +72,14 @@ class DecisionTest {
         // The clock was set back by a year: do not stay silent until then.
         assertTrue(UpdateReminder.isDue(AppSettings(), tomorrow, now - 365 * UpdateReminder.DAY_MS))
     }
+
+    @Test fun `choices come back when access is given back`() {
+        val saved = AppSettings(rulesApplyToContacts = true, unknownCallers = CallAction.BLOCK, notifyCalls = true)
+        val shown = saved.limitedTo(contacts = false, contactsNeeded = true, notifications = false)
+        assertEquals(AppSettings(), shown)
+        // Changing something else in the meantime must not lose them.
+        val changed = shown.copy(keepHistory = false).changedFrom(shown, saved)
+        assertEquals(saved.copy(keepHistory = false), changed)
+        assertEquals(changed, changed.limitedTo(contacts = true, contactsNeeded = false, notifications = true))
+    }
 }

@@ -93,6 +93,11 @@ under the app's permissions in Settings; it is under **Default apps > Caller ID 
 If the role prompt returns without the role (Android stops showing it after repeated refusals), the
 app opens the default apps screen. If Contacts is permanently refused, it opens the app's settings.
 
+Access can be removed or given back in Android at any time, so it is read again for every call and each time
+the app comes to the front. Settings lists the current state of all three. A setting that lacks its access is
+shown as off (`AppSettings.limitedTo`), but the saved choice stays (`AppSettings.changedFrom`) and works again
+once access is back.
+
 ### 3.4 Incoming call sequence
 ```mermaid
 sequenceDiagram

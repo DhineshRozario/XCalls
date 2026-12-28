@@ -11,7 +11,24 @@ data class AppSettings(
     val keepHistory: Boolean = true,
     val updateReminders: Boolean = true,
     val notifyCalls: Boolean = false,
-)
+) {
+    /** What can work with the access Android gives right now. Only for showing; the user's choices stay saved. */
+    fun limitedTo(contacts: Boolean, contactsNeeded: Boolean, notifications: Boolean) = copy(
+        rulesApplyToContacts = rulesApplyToContacts && contacts,
+        unknownCallers = if (contactsNeeded) CallAction.RING else unknownCallers,
+        notifyCalls = notifyCalls && notifications,
+    )
+
+    /**
+     * This is [shown] after the user changed something. What they did not touch keeps its [saved] value, so a
+     * choice that only looks off because access was taken away comes back together with the access.
+     */
+    fun changedFrom(shown: AppSettings, saved: AppSettings) = copy(
+        rulesApplyToContacts = if (rulesApplyToContacts == shown.rulesApplyToContacts) saved.rulesApplyToContacts else rulesApplyToContacts,
+        unknownCallers = if (unknownCallers == shown.unknownCallers) saved.unknownCallers else unknownCallers,
+        notifyCalls = if (notifyCalls == shown.notifyCalls) saved.notifyCalls else notifyCalls,
+    )
+}
 
 enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED, NO_CONTACTS_ACCESS }
 

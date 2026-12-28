@@ -231,6 +231,14 @@ The number tester uses the same order and names the step that decided the result
   call.
 - If permission is refused or removed, calls are handled as before and nothing is shown.
 
+### PERM-01 — Follow the permissions Android currently gives (r2.0)
+
+- Settings shows whether call screening, Contacts and Notifications are allowed now, and opens the Android
+  prompt or screen to change each one.
+- A change made in Android's own settings applies to the next call and is shown when Solace is opened.
+- A setting that needs missing access is shown as off. The user's choice is kept and works again when access
+  is given back, even if other settings were changed in between.
+
 ### PRIV-01 — Local app data and encryption at rest (r2.0)
 
 - **V1:** Keep currently supported app data on-device, require no account, and describe actual

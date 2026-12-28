@@ -47,6 +47,8 @@ App updates during the test do not restart the 14 days.
 - [x] Android 10: saved contacts are never treated as unknown callers
 - [x] Repeat callers listed once in Activity and in notifications, with a count and the latest time
 - [x] Number test moved from its own tab into Settings
+- [x] PERM-01: Settings shows the current permissions, and the app follows changes made in Android
+- [ ] Automated test that really updates the r1.0 code to this version
 - [ ] Automated tests pass, pull request merged
 
 ### Step 4: always-allow list
