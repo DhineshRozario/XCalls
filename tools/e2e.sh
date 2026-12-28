@@ -165,6 +165,12 @@ alerts)
 save_contact
 # Notifications: only when turned on and allowed. Android 13 and newer must ask first; older versions cannot.
 on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
+if [ "$sdk" -ge 33 ]; then
+  # Shows whether the call-screening role already brought the permission. Take it away to see the prompt.
+  adb shell dumpsys package "$PKG" | grep 'POST_NOTIFICATIONS: granted'
+  adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS
+  adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed
+fi
 seed; tap "Settings"; tap "Notify me"; shot 14-notification-permission
 asked=$(on_screen 'permission_allow_button')
 if [ "$sdk" -ge 33 ]; then
@@ -209,7 +215,7 @@ adb shell input swipe 500 1700 500 600; shot 11-settings-end
 tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell cmd uimode night yes; open_app; shot 8-dark
+adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
 ;;
 *) echo "Unknown part: $SUITE" >&2; exit 2 ;;
 esac
