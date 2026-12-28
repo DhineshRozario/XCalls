@@ -1,0 +1,72 @@
+package io.github.dhineshrozario.xcalls
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import org.junit.Assert.assertEquals
+import org.junit.Rule as TestRule
+import org.junit.Test
+
+/** Screens shown on their own, for states that need the Android role or Google Play. */
+class AppScreenTest {
+    @get:TestRule
+    val screen = createComposeRule()
+
+    private var state by mutableStateOf(UiState(roleHeld = true))
+    private val opened = mutableListOf<String>()
+
+    private fun show() = screen.setContent {
+        val links = object : UriHandler {
+            override fun openUri(uri: String) { opened += uri }
+        }
+        CompositionLocalProvider(LocalUriHandler provides links) {
+            XCallsApp(
+                state,
+                onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
+                onRules = {}, onCountryCode = {}, onClearCalls = {}, onSettings = {},
+                onDefaultApps = {}, onCheckForUpdate = {}, isContact = { false },
+            )
+        }
+    }
+
+    /** Google Play requires the privacy policy to be reachable from inside the app. */
+    @Test fun settingsOpensThePrivacyPolicy() {
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Privacy policy").performScrollTo().performClick()
+        assertEquals(listOf(PRIVACY_POLICY_URL), opened)
+    }
+
+    @Test fun protectionCanBeTurnedOffAndOnAgain() {
+        state = state.copy(rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        show()
+        screen.onNodeWithText("Protection is on").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Protection").performClick()
+        screen.onNodeWithText("Protection is off").assertIsDisplayed()
+
+        screen.onNodeWithText("Test").performClick()
+        screen.onNodeWithText("Phone number").performTextInput("07700900123")
+        screen.onNodeWithText("Rings: protection is off").assertIsDisplayed()
+
+        screen.onNodeWithText("Rules").performClick()
+        screen.onNodeWithContentDescription("Protection").performClick()
+        screen.onNodeWithText("Protection is on").assertIsDisplayed()
+    }
+
+    @Test fun updateDialogOffersUpdateTomorrowAndMute() {
+        val answers = mutableListOf<UpdateAnswer>()
+        screen.setContent { UpdateDialog { answers += it } }
+        listOf("Update", "Remind me tomorrow", "Don't remind me").forEach { screen.onNodeWithText(it).performClick() }
+        assertEquals(listOf(UpdateAnswer.UPDATE, UpdateAnswer.TOMORROW, UpdateAnswer.MUTE), answers)
+    }
+}

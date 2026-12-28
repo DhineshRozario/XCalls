@@ -1,0 +1,69 @@
+package io.github.dhineshrozario.xcalls
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class DecisionTest {
+    private val blocked = "+447700900123"
+    private val other = "+447700900999"
+    private val rule = Rule(RuleType.EXACT, "07700900123")
+
+    private fun decide(number: String, settings: AppSettings = AppSettings(), contact: Boolean? = false) =
+        Decider.decide(number, listOf(rule), "44", settings) { contact }
+
+    @Test fun defaultsOnlyBlockMatchingRules() {
+        assertEquals(Decision(CallAction.BLOCK, Reason.RULE, rule), decide(blocked))
+        assertEquals(Decision(CallAction.RING, Reason.UNKNOWN_CALLER), decide(other))
+        assertEquals(Decision(CallAction.RING, Reason.HIDDEN_NUMBER), decide(""))
+    }
+
+    @Test fun protectionOffLetsEverythingRingWithoutLookingUpContacts() {
+        val settings = AppSettings(protection = false, unknownCallers = CallAction.BLOCK, hiddenNumbers = CallAction.BLOCK)
+        listOf(blocked, other, "").forEach {
+            val decision = Decider.decide(it, listOf(rule), "44", settings) { fail("looked up a contact"); null }
+            assertEquals(Decision(CallAction.RING, Reason.PROTECTION_OFF), decision)
+        }
+    }
+
+    @Test fun unknownCallersFollowTheirSettingAndRulesStillBlock() {
+        CallAction.entries.forEach {
+            val settings = AppSettings(unknownCallers = it)
+            assertEquals(Decision(it, Reason.UNKNOWN_CALLER), decide(other, settings))
+            assertEquals(CallAction.BLOCK, decide(blocked, settings).action)
+        }
+    }
+
+    @Test fun hiddenNumbersFollowTheirOwnSetting() {
+        CallAction.entries.forEach {
+            assertEquals(it, decide("", AppSettings(hiddenNumbers = it)).action)
+            assertEquals(CallAction.RING, decide("", AppSettings(unknownCallers = it)).action)
+        }
+    }
+
+    @Test fun savedContactsAreNeverUnknownAndRulesReachThemOnlyIfChosen() {
+        val strict = AppSettings(unknownCallers = CallAction.BLOCK)
+        assertEquals(Decision(CallAction.RING, Reason.SAVED_CONTACT), decide(blocked, strict, contact = true))
+        assertEquals(CallAction.RING, decide(other, strict.copy(rulesApplyToContacts = true), contact = true).action)
+        assertEquals(CallAction.BLOCK, decide(blocked, strict.copy(rulesApplyToContacts = true), contact = true).action)
+    }
+
+    @Test fun aFailedContactLookupLetsTheCallRing() {
+        val strict = AppSettings(unknownCallers = CallAction.BLOCK)
+        assertEquals(Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED), decide(blocked, strict, contact = null))
+        assertEquals(CallAction.RING, decide(other, strict.copy(rulesApplyToContacts = true), contact = null).action)
+    }
+
+    @Test fun updateReminderWaitsADayAndCanBeMuted() {
+        val now = 1_800_000_000_000
+        val tomorrow = now + UpdateReminder.DAY_MS
+        assertTrue(UpdateReminder.isDue(AppSettings(), 0, now))
+        assertFalse(UpdateReminder.isDue(AppSettings(), tomorrow, now))
+        assertTrue(UpdateReminder.isDue(AppSettings(), tomorrow, tomorrow))
+        assertFalse(UpdateReminder.isDue(AppSettings(updateReminders = false), 0, now))
+        // The clock was set back by a year: do not stay silent until then.
+        assertTrue(UpdateReminder.isDue(AppSettings(), tomorrow, now - 365 * UpdateReminder.DAY_MS))
+    }
+}

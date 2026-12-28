@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -51,6 +52,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -65,7 +67,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -78,16 +81,20 @@ private val Tabs = listOf(
     "Rules" to Icons.AutoMirrored.Filled.List,
     "Activity" to Icons.Filled.Call,
     "Test" to Icons.Filled.Search,
+    "Settings" to Icons.Filled.Settings,
 )
 
 @Composable
 fun XCallsApp(
     state: UiState,
-    onEnable: () -> Unit,
-    onAllowContacts: () -> Unit,
+    onProtection: (Boolean) -> Unit,
     onRules: (List<Rule>) -> Unit,
     onCountryCode: (String) -> Unit,
     onClearCalls: () -> Unit,
+    onSettings: (AppSettings) -> Unit,
+    onDefaultApps: () -> Unit,
+    onCheckForUpdate: () -> Unit,
+    isContact: (String) -> Boolean?,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -131,8 +138,7 @@ fun XCallsApp(
         ) {
             when (tab) {
                 0 -> {
-                    item { StatusCard(state, onEnable) }
-                    if (!state.contactsAllowed) item { ContactsCard(onAllowContacts) }
+                    item { StatusCard(state, onProtection) }
                     item { Heading("Blocking rules (${state.rules.size})") }
                     if (state.rules.isEmpty()) item {
                         Empty("No rules yet", "Tap Add rule to block a number, a range or a pattern.")
@@ -151,13 +157,16 @@ fun XCallsApp(
                             "If a test call does not appear, check protection is on and whether the caller is a saved contact.")
                     }
                     itemsIndexed(state.calls) { _, call ->
-                        CallCard(call, canBlock = !call.blocked &&
+                        CallCard(call, canBlock = call.action != CallAction.BLOCK &&
                             Numbers.normalise(call.number, state.countryCode) != null &&
                             !Matcher.isBlocked(state.rules, call.number, state.countryCode),
                         ) { onRules(state.rules + Rule(RuleType.EXACT, call.number)) }
                     }
                 }
-                else -> item { TestPanel(state, onCountryCode) }
+                2 -> item { TestPanel(state, isContact) }
+                else -> item {
+                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onDefaultApps, onCheckForUpdate)
+                }
             }
         }
     }
@@ -169,37 +178,34 @@ fun XCallsApp(
 }
 
 @Composable
-private fun StatusCard(state: UiState, onEnable: () -> Unit) {
+private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val on = state.protected
     Card(colors = CardDefaults.cardColors(
-        containerColor = if (state.enabled) colors.tertiaryContainer else colors.errorContainer,
-        contentColor = if (state.enabled) colors.onTertiaryContainer else colors.onErrorContainer,
+        containerColor = if (on) colors.tertiaryContainer else colors.errorContainer,
+        contentColor = if (on) colors.onTertiaryContainer else colors.onErrorContainer,
     )) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (state.enabled) Icons.Filled.CheckCircle else Icons.Filled.Warning, null, Modifier.size(36.dp))
-            Text(if (state.enabled) "Protection is on" else "Protection is off",
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null, Modifier.size(36.dp))
+                Spacer(Modifier.weight(1f))
+                // Without the Android role a switch would suggest that Solace can act on calls.
+                if (state.roleHeld) Switch(on, onProtection, Modifier.semantics { contentDescription = "Protection" })
+            }
+            Text(if (on) "Protection is on" else "Protection is off",
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(if (state.enabled) "Incoming calls that match your rules will be rejected. Outgoing calls are never affected."
-                else "Calls will ring as normal until you make Solace your caller ID and spam app.")
-            if (!state.enabled) Button(onClick = onEnable) { Text("Turn on protection") }
+            Text(when {
+                on -> "Incoming calls are checked against your rules and settings. Outgoing calls are never affected."
+                state.roleHeld -> "Every call rings. Your rules and settings are kept."
+                else -> "Calls will ring as normal until you make Solace your caller ID and spam app."
+            })
+            if (!state.roleHeld) Button(onClick = { onProtection(true) }) { Text("Turn on protection") }
         }
     }
 }
 
 @Composable
-private fun ContactsCard(onAllow: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Saved contacts always ring", fontWeight = FontWeight.SemiBold)
-            Text("Allow Contacts access if your rules should apply to them too. Solace never uploads your contacts.",
-                style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onAllow, modifier = Modifier.align(Alignment.End)) { Text("Allow") }
-        }
-    }
-}
-
-@Composable
-private fun Heading(text: String, modifier: Modifier = Modifier) =
+internal fun Heading(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
 @Composable
@@ -239,11 +245,17 @@ private fun CallCard(call: CallEntry, canBlock: Boolean, onBlock: () -> Unit) {
             headlineContent = { Text(call.number, fontWeight = FontWeight.Medium) },
             supportingContent = {
                 val whenText = DateUtils.getRelativeTimeSpanString(call.time).toString()
-                Text((if (call.blocked) "Blocked · " else "Allowed · ") + whenText)
+                val result = when (call.action) {
+                    CallAction.BLOCK -> "Blocked"
+                    CallAction.SILENCE -> "Silenced"
+                    CallAction.RING -> "Allowed"
+                }
+                Text("$result · $whenText")
             },
             leadingContent = {
-                Icon(if (call.blocked) Icons.Filled.Warning else Icons.Filled.Call, null,
-                    tint = if (call.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                val blocked = call.action == CallAction.BLOCK
+                Icon(if (blocked) Icons.Filled.Warning else Icons.Filled.Call, null,
+                    tint = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             },
             trailingContent = { if (canBlock) TextButton(onClick = onBlock) { Text("Block") } },
         )
@@ -251,42 +263,50 @@ private fun CallCard(call: CallEntry, canBlock: Boolean, onBlock: () -> Unit) {
 }
 
 @Composable
-private fun NumberField(value: String, onChange: (String) -> Unit, label: String, example: String) {
+internal fun NumberField(value: String, onChange: (String) -> Unit, label: String, example: String) {
     OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = true,
         label = { Text(label) }, placeholder = { Text(example) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
 }
 
 @Composable
-private fun TestPanel(state: UiState, onCountryCode: (String) -> Unit) {
+private fun TestPanel(state: UiState, isContact: (String) -> Boolean?) {
     var number by rememberSaveable { mutableStateOf("") }
-    var code by rememberSaveable { mutableStateOf(state.countryCode) }
-    val links = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Heading("Would this number be blocked?")
+        Heading("What would happen to this call?")
         NumberField(number, { number = it }, "Phone number", "07700 900123")
         if (number.isNotBlank()) {
             val valid = Numbers.normalise(number, state.countryCode) != null
-            val match = Matcher.firstMatch(state.rules, number, state.countryCode)
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-                if (match != null) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Text(when {
-                    !valid -> "Not a complete phone number"
-                    match != null -> "Blocked by ${kind(match.type).lowercase()} ${title(match)}"
-                    else -> "Allowed: no rule matches"
-                }, Modifier.padding(16.dp))
+            val decision = remember(number, state) {
+                Decider.decide(number, state.rules, state.countryCode, state.settings) { isContact(number) }
             }
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                if (valid && decision.action == CallAction.BLOCK) MaterialTheme.colorScheme.errorContainer
+                else MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Text(if (valid) describe(decision) else "Not a complete phone number", Modifier.padding(16.dp))
+            }
+            if (!state.roleHeld) Text("Calls ring for now, because protection is not turned on yet.",
+                style = MaterialTheme.typography.bodySmall)
+            else if (!state.contactsAllowed) Text("If this is a saved contact, it will ring.",
+                style = MaterialTheme.typography.bodySmall)
         }
-        Spacer(Modifier.height(12.dp))
-        Heading("Settings")
-        NumberField(code, { typed ->
-            code = typed.filter(Char::isDigit).take(3)
-            if (code.isNotEmpty()) onCountryCode(code)
-        }, "Default country code", "44")
-        Text("Used for numbers that start with 0.", style = MaterialTheme.typography.bodySmall)
-        // Opening a link throws if the phone has no browser; that must not crash the app.
-        TextButton(onClick = { runCatching { links.openUri(PRIVACY_POLICY_URL) } }) { Text("Privacy policy") }
+    }
+}
+
+/** Names the step that decided, so the user knows what to change. */
+internal fun describe(decision: Decision): String {
+    val result = when (decision.action) {
+        CallAction.RING -> "Rings"
+        CallAction.SILENCE -> "Silenced"
+        CallAction.BLOCK -> "Blocked"
+    }
+    return when (decision.reason) {
+        Reason.RULE -> "$result by ${kind(decision.rule!!.type).lowercase()} ${title(decision.rule)}"
+        Reason.PROTECTION_OFF -> "$result: protection is off"
+        Reason.HIDDEN_NUMBER -> "$result: hidden number"
+        Reason.SAVED_CONTACT -> "$result: saved contact"
+        Reason.CONTACT_CHECK_FAILED -> "$result: could not check your contacts"
+        Reason.UNKNOWN_CALLER -> if (decision.action == CallAction.RING) "$result: no rule matches" else "$result: unknown caller"
     }
 }
 

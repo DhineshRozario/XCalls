@@ -11,20 +11,28 @@ class BlockerService : CallScreeningService() {
             respondToCall(details, CallResponse.Builder().build())
             return
         }
-        val store = RuleStore(this)
         val number = details.handle?.schemeSpecificPart.orEmpty()
-        // If anything goes wrong, let the call through.
-        val blocked = runCatching {
-            Matcher.isBlocked(store.load(), number, store.countryCode)
-        }.getOrDefault(false)
+        // If anything goes wrong, let the call ring.
+        val decision = runCatching {
+            val store = RuleStore(this)
+            Decider.decide(number, store.load(), store.countryCode, store.settings) { Contacts.isSaved(this, number) }
+        }.getOrNull()
 
         val response = CallResponse.Builder()
-        if (blocked) response.setDisallowCall(true).setRejectCall(true).setSkipNotification(true)
+        when (decision?.action) {
+            CallAction.BLOCK -> response.setDisallowCall(true).setRejectCall(true).setSkipNotification(true)
+            CallAction.SILENCE -> response.setSilenceCall(true)
+            CallAction.RING, null -> Unit
+        }
         respondToCall(details, response.build())
 
-        Log.i("Solace", "Screened incoming call, blocked=$blocked")
+        Log.i("Solace", "Screened incoming call: ${decision?.action} (${decision?.reason})")
+        // With protection off the call was not checked, so it does not belong in the history.
+        if (decision?.reason == Reason.PROTECTION_OFF) return
         runCatching {
-            store.log(CallEntry(number.ifEmpty { "Hidden number" }, blocked, System.currentTimeMillis()))
+            val store = RuleStore(this)
+            if (store.settings.keepHistory) store.log(CallEntry(number.ifBlank { "Hidden number" },
+                decision?.action ?: CallAction.RING, System.currentTimeMillis()))
         }
     }
 }

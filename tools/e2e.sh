@@ -65,18 +65,29 @@ fi
 echo "PASS  role granted ($PKG)"
 open_app; shot 2-protection-on
 
-# Seed one rule of each type, plus one for a number that will be saved as a contact.
-adb shell am force-stop "$PKG"
-python3 - > rules.xml <<'PY'
-import json, html
+# Replace the app's saved data: one rule of each type, plus one for a number that will be saved as a
+# contact. Extra arguments are settings as raw XML. Without any, it is what r1.0 would have saved.
+seed() {
+  adb shell am force-stop "$PKG"
+  python3 - "$@" > rules.xml <<'PY'
+import json, html, sys
 rules = [("EXACT", "07700900123", ""), ("RANGE", "02079460000", "02079460999"),
          ("REGEX", "08451.*", ""), ("EXACT", "07700900555", "")]
 data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules])
-print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string></map>')
+print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{"".join(sys.argv[1:])}</map>')
 PY
-adb push rules.xml /data/local/tmp/rules.xml >/dev/null
-adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/rules.xml shared_prefs/rules.xml'"
-open_app; shot 3-rules
+  adb push rules.xml /data/local/tmp/rules.xml >/dev/null
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/rules.xml shared_prefs/rules.xml'"
+  open_app
+}
+home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
+logged() { prefs | grep -o "$1" | wc -l | tr -d ' '; } # how many logged calls had this action
+setting() { echo "<string name=\"$1\">$2</string>"; }
+flag() { echo "<boolean name=\"$1\" value=\"$2\" />"; }
+
+check "no internet permission" 0 "$(adb shell dumpsys package "$PKG" | grep -c 'android.permission.INTERNET')"
+seed
+shot 3-rules
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
 incoming "fixed number"            07700900123  blocked
@@ -98,12 +109,39 @@ adb shell content insert --uri content://com.android.contacts/data --bind raw_co
   --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:07700900555
 sleep 5
 incoming "saved contact without Contacts access" 07700900555 rings
+
+# Settings. Each block starts from fresh data, with Contacts access still off.
+seed "$(flag protection false)"; shot 9-protection-off; home
+incoming "protection off, number with a rule" 07700900123 rings
+check "protection off, call is not logged" 0 "$(logged 'action')"
+
+seed "$(setting unknown SILENCE)"; home
+incoming "silenced unknown caller is not rejected" 07700900999 rings
+check "silenced unknown caller is logged as silenced" 1 "$(logged "quot;SILENCE")"
+adb shell dumpsys telecom | grep -i 'silen' | tail -5
+incoming "rule still blocks when unknown callers are silenced" 07700900123 blocked
+
+seed "$(setting unknown BLOCK)"; home
+incoming "unknown caller blocked" 07700900999 blocked
+incoming "saved contact without Contacts access is not an unknown caller" 07700900555 rings
+
+seed "$(flag history false)"; home
+incoming "history off, rule still blocks" 07700900123 blocked
+check "history off, call is not logged" 0 "$(logged 'action')"
+
+# With Contacts access, Android sends calls from contacts too.
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
-incoming "saved contact with Contacts access"    07700900555 blocked
+seed "$(flag contactRules false)$(setting unknown BLOCK)"; home
+incoming "saved contact rings although a rule matches and unknown callers are blocked" 07700900555 rings
+check "the contact was recognised by Solace" 1 "$(logged "quot;RING")"
+seed; home # r1.0 data: rules applied to contacts once access was granted, and must keep doing so
+incoming "upgrade from r1.0 with Contacts access keeps blocking a contact" 07700900555 blocked
 
 open_app; shot 4-protection-on
 tap "Activity"; shot 5-activity
 tap "Test"; shot 6-test
+tap "Settings"; shot 10-settings
+adb shell input swipe 500 1700 500 600; shot 11-settings-end
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; open_app; shot 8-dark
