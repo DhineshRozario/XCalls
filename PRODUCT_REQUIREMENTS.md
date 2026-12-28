@@ -18,11 +18,14 @@ development happens on a feature branch and is submitted by pull request. Keep r
 settings as directed by the owner. The branch and tag rulesets are currently disabled; continue to
 use the branch-and-PR process even though GitHub is not enforcing those rules.
 
+Progress and next steps are tracked in [docs/PLAN.md](docs/PLAN.md). The V1 status tables below predate the
+Play closed test; where they differ, the plan is current.
+
 Planned releases after V1:
 
 - **r1.1:** release-build code optimization and fixes from tester feedback.
-- **r2.0 (next feature release):** settings with protection on/off, silencing unknown callers, hidden
-  number handling, per-rule activation and editing, an always-allow list, region selection, and
+- **r2.0 (next feature release):** settings with protection on/off, silencing or blocking unknown callers,
+  hidden number handling, update reminders, per-rule activation and editing, an always-allow list, region selection, and
   simple "starts with" rules. Android first.
 - **Later, needs planning:** encrypted backup tied to the user's Google account, backup history, and
   encryption at rest. Do not start implementation until the open decisions below are resolved.
@@ -36,10 +39,11 @@ checks.
 | ID | Target | Requirement | Status | Remaining action |
 | --- | --- | --- | --- | --- |
 | BRAND-01 | V1 | Solace user-facing branding with stable pre-release app identifiers | **Done** | Android/iOS display names and store copy use Solace; repository and package identifiers remain unchanged |
-| CTRL-01 | r2.0 | Turn protection on or off at any time | **Pending** | Implement on a feature branch and submit a PR |
-| SET-01 | r2.0 | Settings screen where every option can be changed at any time | **Pending** | Implement with CTRL-01 |
-| CALL-01 | r2.0 | Optionally silence unknown callers that no rule blocks | **Pending** | Implement and check on real devices |
-| CALL-02 | r2.0 | Choose whether hidden numbers ring, are silenced, or are blocked | **Pending** | Implement and check on real devices |
+| CTRL-01 | r2.0 | Turn protection on or off at any time | **Built** | Merge, then check on real devices |
+| SET-01 | r2.0 | Settings screen where every option can be changed at any time | **Built** | Merge, then check on real devices |
+| CALL-01 | r2.0 | Choose whether unknown callers that no rule blocks ring, are silenced, or are blocked | **Built** | Merge, then check on real devices |
+| CALL-02 | r2.0 | Choose whether hidden numbers ring, are silenced, or are blocked | **Built** | Merge, then check on real devices |
+| UPDATE-01 | r2.0 | Daily update reminder that can be postponed or muted | **Built** | Merge, then check on real devices |
 | CTRL-02 | r2.0 | Activate or deactivate individual rules | **Pending** | Implement on a feature branch and submit a PR |
 | RULE-01 | r2.0 | Edit an existing rule | **Pending** | Implement on a feature branch and submit a PR |
 | RULE-02 | r2.0 | Simple "starts with" rule | **Pending** | Implement on a feature branch and submit a PR |
@@ -126,23 +130,24 @@ not migrate automatically to Solace.
 
 - Provide a settings screen. Every option can be viewed and changed at any time, not only at setup.
 - Options: protection, unknown callers (CALL-01), hidden numbers (CALL-02), apply rules to saved
-  contacts, regions (REGION-01), keep call history, clear call history, and the privacy policy link.
+  contacts, regions (REGION-01), keep call history, update reminders (UPDATE-01), and the privacy
+  policy link. Call history is cleared from the Activity tab.
 - "Apply rules to saved contacts" is off by default for new users. When upgrading, keep the behavior
   the user already has: on if Contacts access is granted, otherwise off.
 - Turning off call history stops new entries and offers to delete the existing ones.
 - Changes take effect from the next incoming call and persist across restarts.
 
-### CALL-01 — Silence unknown callers (r2.0)
+### CALL-01 — Unknown callers (r2.0)
 
 - An unknown caller is a visible number that is not in the user's contacts and is not on the
   always-allow list.
-- The user chooses whether unknown callers that no rule blocks ring or are silenced. The default is
-  to ring.
+- The user chooses whether unknown callers that no rule blocks ring, are silenced, or are blocked,
+  and can change this back at any time. The default is to ring.
 - A silenced call does not ring and is not rejected. It remains in the phone's call log, and Solace's
   activity shows it as silenced, distinct from blocked.
-- Before turning this on, explain that it can silence wanted calls such as deliveries, doctors, or
-  banks.
-- Never silence a saved contact as an unknown caller, with or without Contacts access. If a contact
+- Before silencing or blocking, explain that it can affect wanted calls such as deliveries, doctors,
+  or banks, and ask the user to confirm.
+- Never silence or block a saved contact as an unknown caller, with or without Contacts access. If a contact
   lookup fails, let the call ring.
 
 ### CALL-02 — Hidden numbers (r2.0)
@@ -164,6 +169,16 @@ Apply the first step that matches:
 7. Otherwise: ring. If screening fails for any reason, let the call ring.
 
 The number tester uses the same order and names the step that decided the result.
+
+### UPDATE-01 — Update reminder (r2.0)
+
+- When the user opens Solace and a newer version is on Google Play, offer: update, remind me
+  tomorrow, or don't remind me. The app stays usable, whatever the user chooses.
+- "Remind me tomorrow" asks again after a day. "Don't remind me" stops the automatic check until the
+  user turns reminders back on in settings.
+- The user can check for an update from settings at any time.
+- The Google Play Store app does the check. Solace itself still has no internet permission and sends
+  no rules, numbers, contacts, or call history.
 
 ### CTRL-02 — Per-rule activation (r2.0)
 

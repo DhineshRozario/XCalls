@@ -76,7 +76,10 @@ Complete the Play Console setup sections before creating a Closed testing releas
   permission declarations.
 - Data safety: answer based on the shipped build. Solace processes call screening on-device and
   stores up to 100 Android incoming-call history entries locally; the app does not send these to
-  Solace servers. Contacts permission is optional. Android cloud backup and device-to-device
+  Solace servers. Contacts permission is optional. From
+  r2.0 the Google Play in-app update library checks for updates; review
+  [what it collects](https://developer.android.com/guide/playcore/in-app-updates#data-safety)
+  before answering. Android cloud backup and device-to-device
   transfer are disabled.
 - Privacy policy: use the public
   [Solace privacy policy](https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md) in

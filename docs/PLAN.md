@@ -1,0 +1,76 @@
+# Solace plan
+
+**Last updated:** 28 December 2026
+
+What is being built, what is done and what comes next. Update this file in every pull request that
+changes any of it. The detailed rules for each ID are in
+[PRODUCT_REQUIREMENTS.md](../PRODUCT_REQUIREMENTS.md).
+
+## Now
+
+| Release | State |
+|---|---|
+| **r1.0** (build 3) | Live in Google Play closed testing, India and UK. 7 testers had joined on 28 December 2026 |
+| **r1.1** | Not started |
+| **r2.0** | In progress, Android first |
+| **Backup** | Needs planning, see the open decisions |
+
+**Production access:** at least 12 testers must stay joined for 14 days in a row before applying.
+App updates during the test do not restart the 14 days.
+
+## r1.1
+
+- [ ] PERF-01: smaller, optimized release build (R8), tested as a release build
+- [ ] Fixes from tester feedback
+
+## r2.0
+
+### Step 1: settings
+- [x] CTRL-01: turn protection on or off at any time
+- [x] SET-01: Settings tab
+- [x] CALL-01: unknown callers ring, are silenced, or are blocked
+- [x] CALL-02: hidden numbers ring, are silenced, or are blocked
+- [x] Apply rules to saved contacts, on or off
+- [x] Keep call history, on or off
+- [x] UPDATE-01: daily update reminder that can be postponed or muted
+- [ ] Automated tests pass, pull request merged
+
+### Step 2: rules
+- [ ] CTRL-02: turn single rules on or off
+- [ ] RULE-01: edit a rule
+- [ ] RULE-02: "starts with" rule
+
+### Step 3: always-allow list
+- [ ] ALLOW-01: numbers that always ring, also added from Activity
+
+### Step 4: regions
+- [ ] REGION-01: choose one or more regions, and a region per rule
+
+### Before releasing r2.0
+- [ ] Check on real phones: a silenced call, a hidden number, a saved contact, dual SIM
+- [ ] Check that updating from r1.0 keeps rules, history and contact behaviour
+- [ ] Check the update reminder with a build installed from Google Play
+- [ ] Review the Data safety answers in Play Console for the Google Play update check
+- [ ] Update the store description and screenshots
+
+## Later
+
+- [ ] BACKUP-01 to 03: encrypted backup tied to a Google account
+- [ ] Encrypt saved data on the phone (PRIV-01)
+- [ ] Bring the r2.0 features to iOS where iOS allows it
+
+## Open decisions
+
+| Decision | Recommendation | Blocks |
+|---|---|---|
+| Where backups are stored | The user's own Google Drive app folder, so no Solace server is needed | Backup |
+| Extra backup password | Optional. Without it, whoever controls the Google account can open the backup | Backup |
+
+## Decided
+
+| Date | Decision |
+|---|---|
+| 28 December 2026 | r2.0 is Android first |
+| 28 December 2026 | Unknown callers can be blocked as well as silenced |
+| 28 December 2026 | The update reminder never stops the user from using the app |
+| 28 December 2026 | "Update" opens Solace's Google Play page; Solace does not install updates itself |
