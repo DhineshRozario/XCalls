@@ -50,7 +50,7 @@ explorer "apk-$id"
 1. Copy `app-debug.apk` to the phone (USB, or upload it to your own Drive).
 2. Open it and allow installation from that source.
 3. Open Solace, tap **Turn on protection**, choose Solace and confirm.
-4. To block numbers that are in your Contacts too, tap **Allow** on the contacts card.
+4. To block numbers that are in your Contacts too, turn on **Settings > Apply rules to saved contacts**.
 
 Solace uses the app ID `io.github.dhineshrozario.xcalls`; old NoRing test installs are separate
 apps, and their rules are not migrated. Each online debug build is signed with a new key, so
@@ -84,7 +84,11 @@ The build appears in the TestFlight app. This release step has not been run yet.
 | After changing rules | Applies at once | The app reloads the list |
 | Turn it on | Tap **Turn on protection** | Enable Solace under Call Blocking & Identification in Settings |
 
-Android lets saved contacts through unless you allow Contacts access.
+Saved contacts always ring on Android unless you turn on **Apply rules to saved contacts**. In
+**Settings** you can also turn protection off, and choose whether unknown callers and hidden numbers
+ring, are silenced, or are blocked.
+
+See [docs/PLAN.md](docs/PLAN.md) for what is planned next.
 
 ### Rule format
 Write numbers as `+447700900123` or `07700900123`. The default country code is 44.

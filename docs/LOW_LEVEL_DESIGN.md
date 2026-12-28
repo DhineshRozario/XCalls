@@ -1,10 +1,11 @@
 # Solace: Low-Level Design
 
-Version 1.1 (Android), 1.0 (iOS). Covers the code on the `main` branch.
+Version 2.0 in progress (Android), 1.0 (iOS). See [PLAN.md](PLAN.md) for what is still to come.
 
 ## 1. Scope
 Solace rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
-number range, or a regular expression. Outgoing calls are never changed.
+number range, or a regular expression. On Android it can also silence or block unknown callers and
+hidden numbers. Outgoing calls are never changed.
 
 Not in scope: SMS, VoIP calls (WhatsApp, Teams and similar), online spam lists, accounts, sync.
 
@@ -42,24 +43,33 @@ flowchart LR
 | File | Responsibility |
 |---|---|
 | `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
-| `RuleStore.kt` | Persistence of rules, country code and checked calls |
-| `BlockerService.kt` | Decides whether to reject each incoming call |
+| `Decision.kt` | `AppSettings`, `Decider` (ring, silence or block, and why), `UpdateReminder`. Pure Kotlin |
+| `Contacts.kt` | Whether a number is a saved contact |
+| `RuleStore.kt` | Persistence of rules, settings and checked calls |
+| `BlockerService.kt` | Applies the decision to each incoming call |
+| `Updates.kt` | Asks the Play Store app whether an update exists, opens the store page |
 | `MainActivity.kt` | `UiState`, role and permission requests, wiring |
 | `Screens.kt` | Rules, Activity and Test tabs, add-rule sheet |
+| `SettingsScreen.kt` | Settings tab, update dialog |
 | `Theme.kt` | Light and dark colour schemes |
 
 ### 3.2 Classes
 ```mermaid
 classDiagram
   class Rule { RuleType type; String value; String end }
-  class CallEntry { String number; Boolean blocked; Long time }
+  class CallEntry { String number; CallAction action; Long time }
+  class AppSettings { protection; unknownCallers; hiddenNumbers; rulesApplyToContacts; keepHistory; updateReminders }
+  class Decision { CallAction action; Reason reason; Rule? rule }
+  class Decider { decide(number, rules, cc, settings, isContact) Decision }
   class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
   class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; firstMatch(rules, number, cc) Rule? }
-  class RuleStore { countryCode; load(); save(rules); calls(); log(entry); saveCalls(list) }
+  class RuleStore { countryCode; settings; remindAfter; load(); save(rules); calls(); log(entry); saveCalls(list) }
   class BlockerService { onScreenCall(details) }
-  class MainActivity { UiState state; refresh(); requestRole() }
+  class MainActivity { UiState state; refresh(); changeProtection(on); changeSettings(settings) }
   BlockerService --> RuleStore
-  BlockerService --> Matcher
+  BlockerService --> Decider
+  MainActivity --> Decider : number tester
+  Decider --> Matcher
   MainActivity --> RuleStore
   Matcher --> Rule
   Matcher --> Numbers
@@ -70,7 +80,7 @@ classDiagram
 | Item | Why | Required |
 |---|---|---|
 | `ROLE_CALL_SCREENING` (the "caller ID & spam app") | Lets Android send calls to `BlockerService` | Yes |
-| `READ_CONTACTS` | Without it Android does not send calls from saved contacts | No, user opts in |
+| `READ_CONTACTS` | Without it Android does not send calls from saved contacts. With it, Solace looks up whether a number is saved | No, user opts in |
 | `BIND_SCREENING_SERVICE` on the service | Only the system can bind to it | Declared in the manifest |
 
 The app does not request call log, phone state or internet permissions. The role is not listed
@@ -86,21 +96,36 @@ sequenceDiagram
   participant T as Android Telecom
   participant S as BlockerService
   participant R as RuleStore
-  participant M as Matcher
+  participant D as Decider
   C->>T: incoming call
   T->>S: onScreenCall(details)
   alt direction is not incoming
     S->>T: allow
   else incoming
-    S->>R: load() and countryCode
-    S->>M: isBlocked(rules, number)
-    M-->>S: true or false (false on any error)
-    S->>T: respondToCall(reject, no notification) or allow
-    S->>R: log(number, blocked, time)
+    S->>R: load(), countryCode and settings
+    S->>D: decide(number, rules, settings, contact lookup)
+    D-->>S: ring, silence or block (ring on any error)
+    S->>T: respondToCall(allow, silence, or reject)
+    S->>R: log(number, action, time) if history is on
   end
 ```
 The service answers before it writes the log, so storage cannot delay the decision. Android allows
 a few seconds for a response. Any error lets the call through.
+
+The first step that applies decides:
+
+1. Protection off: ring, and do not log.
+2. Hidden number: the hidden-number setting.
+3. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
+4. A rule matches: block.
+5. Not a saved contact: the unknown-caller setting.
+6. Otherwise: ring.
+
+Without Contacts access Android never sends calls from contacts, so every caller Solace sees is
+unknown.
+
+A silenced call uses `setSilenceCall`: Android plays no ringtone, but the call is still shown and
+can be answered.
 
 A blocked call is rejected with `setDisallowCall` and `setRejectCall`. No missed-call notification
 is shown. The call still appears in the phone's call log.
@@ -108,10 +133,11 @@ is shown. The call still appears in the phone's call log.
 ### 3.5 Screens
 | Screen | Content |
 |---|---|
-| Rules | Protection status, contacts opt-in, rule list, delete with Undo, **Add rule** |
+| Rules | Protection status and switch, rule list, delete with Undo, **Add rule** |
 | Add rule (bottom sheet) | Number, Range or Pattern; example chips; validation on save |
 | Activity | Last 100 incoming calls checked, with a **Block** action on allowed ones |
-| Test | Which rule, if any, blocks a typed number; default country code |
+| Test | What would happen to a typed number, and why |
+| Settings | Protection, unknown callers, hidden numbers, contacts, country code, history, updates, links |
 
 State is one immutable `UiState`, re-read from `RuleStore` on start, on resume, on window focus and
 after every change.
@@ -123,12 +149,16 @@ Android, SharedPreferences file `rules`:
 |---|---|---|
 | `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999"}]` |
 | `cc` | String | `44` |
-| `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","blocked":true,"time":1798060000000}]` |
+| `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","action":"BLOCK","time":1798060000000}]`. r1.0 wrote `"blocked":true` instead of `action`; both are read |
+| `protection`, `history`, `updateReminders` | Boolean, default true | `true` |
+| `unknown`, `hidden` | `RING` (default), `SILENCE` or `BLOCK` | `SILENCE` |
+| `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
+| `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 
 iOS, `UserDefaults` in `group.io.github.dhineshrozario.xcalls`: `rules` (JSON-encoded `[Rule]` with
 `id`, `type`, `value`, `start`, `end`) and `cc`.
 
-Both apps allow system backup of this data.
+Android system backup and device transfer of this data are disabled. iOS allows system backup.
 
 ## 5. Matching
 
@@ -203,12 +233,15 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 | Case | Behaviour |
 |---|---|
 | Invalid rule input | Message under the fields; nothing saved |
-| Unreadable rules during a call | Call is allowed |
-| Hidden number | Allowed, listed as "Hidden number" if Android sends it |
+| Unreadable rules during a call | Call rings |
+| Contact lookup fails | Call rings, unless rules apply to contacts and one matches |
+| Hidden number | Follows its setting, listed as "Hidden number" if Android sends it |
+| Google Play cannot answer the update check | Nothing is shown, unless the user asked for the check |
 | iOS extension load failure | Error shown in the app's status section |
 
 ## 8. Privacy and security
-- No network permission on Android and no network code on either platform.
+- No network permission on Android and no network code of our own on either platform. The Play Store
+  app does the update check.
 - Numbers are not written to the system log.
 - The only exported Android components are the launcher activity and the service, which needs a
   system permission to bind.
@@ -216,8 +249,8 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 ## 9. Testing
 | Level | What | Where |
 |---|---|---|
-| Unit | Matching and validation | `MatcherTest.kt`, `BlockListTests.swift` |
-| Screen | Add all three rule types, test a number, delete | `AddRuleTest.kt` |
+| Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt`, `BlockListTests.swift` |
+| Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt` |
 | End to end | Simulated incoming and outgoing calls on an emulator | `tools/e2e.sh` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 
