@@ -79,13 +79,14 @@ open_app; shot 2-protection-on
 
 # Replace the app's saved data: one rule of each type, plus one for a number that will be saved as a
 # contact. Extra arguments are settings as raw XML. Without any, it is what r1.0 would have saved.
-# EXTRA_RULES adds r2.0 rules, as a JSON array.
+# EXTRA_RULES adds r2.0 rules, as a JSON array. With ONLY_EXTRA=1 there are no others.
 seed() {
   adb shell am force-stop "$PKG"
   python3 - "$@" > rules.xml <<'PY'
 import json, html, os, sys
 rules = [("EXACT", "07700900123", ""), ("RANGE", "02079460000", "02079460999"),
          ("REGEX", "08451.*", ""), ("EXACT", "07700900555", "")]
+if os.environ.get("ONLY_EXTRA"): rules = []
 data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules] + json.loads(os.environ.get("EXTRA_RULES", "[]")))
 print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{"".join(sys.argv[1:])}</map>')
 PY
@@ -289,6 +290,31 @@ adb shell input swipe 500 1700 500 600; shot 11-settings-end
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
+adb shell cmd uimode night no
+
+# The images for the README and Google Play: few rules, sample numbers and a clean status bar.
+demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+adb shell settings put global sysui_demo_allowed 1
+demo enter; demo clock -e hhmm 0900; demo notifications -e visible false
+demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4
+EXTRA_RULES='[{"type":"EXACT","value":"07700900123","end":"","active":true,"action":"BLOCK"},
+  {"type":"PREFIX","value":"0845","end":"","active":true,"action":"SILENCE"}]' \
+  ONLY_EXTRA=1 seed "$(setting unknown SILENCE)"; shot show-rules
+home
+incoming "sample: blocked" 07700900123 blocked
+incoming "sample: silenced by a rule" 08451234567 rings
+incoming "sample: blocked again" 07700900123 blocked
+open_app; tap "Activity"; shot show-activity
+tap "Settings"; shot show-settings
+tap "Test a number"; tap "Phone number"; adb shell input text 08451234567; sleep 1
+adb shell input keyevent KEYCODE_BACK; shot show-test # Back only closes the keyboard here
+check "the number test names the rule that silences" 1 "$(on_screen 'Silenced: starts with 0845')"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "Rules"; tap "Unknown callers"; shot show-unknown; adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "Add rule"; tap "Starts with"; tap "Silence"; shot show-add-rule
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot show-dark
+demo exit
 ;;
 *) echo "Unknown part: $SUITE" >&2; exit 2 ;;
 esac

@@ -1,6 +1,7 @@
 package io.github.dhineshrozario.xcalls
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
@@ -34,14 +36,19 @@ class AddRuleTest {
 
     private fun choose(text: String) = screen.onNode(hasText(text) and isSelectable()).performScrollTo().performClick()
 
+    private fun save() {
+        // Not a tap at a position: the keyboard may still be moving the button, and then the tap misses it.
+        screen.onNodeWithText("Save rule").performSemanticsAction(SemanticsActions.OnClick)
+        screen.waitForIdle()
+    }
+
     private fun add(tab: String?, fields: List<Pair<String, String>>) {
         screen.onNodeWithContentDescription("Add rule").performClick()
         // Rules in the list show the same words, but only the form's choices can be selected.
         if (tab != null) choose(tab)
         fields.forEach { (label, text) -> screen.onNodeWithText(label).performTextInput(text) }
-        screen.onNodeWithText("Save rule").performScrollTo().performClick()
-        screen.waitForIdle()
-        // If the form is still open, the tap missed. If it closed, a missing rule means that saving failed.
+        save()
+        // If the form closed, a missing rule means that saving failed.
         screen.onNodeWithText("New rule").assertDoesNotExist()
     }
 
@@ -77,8 +84,7 @@ class AddRuleTest {
 
         screen.onNodeWithText("07700900123").performClick()
         screen.onNodeWithText("Phone number").performTextReplacement("07700900124")
-        screen.onNodeWithText("Save rule").performScrollTo().performClick()
-        screen.waitForIdle()
+        save()
         assertEquals("editing keeps the rule off",
             listOf(Rule(RuleType.EXACT, "07700900124", active = false)), RuleStore(context).load())
 
@@ -91,8 +97,7 @@ class AddRuleTest {
         add(null, listOf("Phone number" to "07700900123"))
         screen.onNodeWithText("Fixed number · Block").performClick()
         choose("Silence")
-        screen.onNodeWithText("Save rule").performScrollTo().performClick()
-        screen.waitForIdle()
+        save()
         assertEquals(listOf(Rule(RuleType.EXACT, "07700900123", action = CallAction.SILENCE)), RuleStore(context).load())
         screen.onNodeWithText("Fixed number · Silence").assertIsDisplayed()
     }
