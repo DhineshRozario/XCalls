@@ -39,3 +39,42 @@ the device (up to 100 incoming calls) and can be cleared in the app.
 **App Privacy (Apple):** verify the final disclosures against the submitted iOS build.
 
 **Screenshots:** take them from a real device once the app is installed.
+
+## Google Play text for r2.0
+
+Enter this only when r2.0 is released. Until then the live listing describes r1.0.
+
+**Name (30 max):** Solace: Call Blocker
+
+**Short description (80 max):** Block unwanted and spam calls by phone number, number range, prefix or pattern.
+
+**Full description (4,000 max):**
+
+Solace is a call blocker for Android that stops unwanted calls using rules you choose. Block one phone number, a whole number range, or every number that starts with the same digits.
+
+What you can do:
+- Block a single phone number
+- Block a range of numbers, useful when telemarketing or spam calls come from similar numbers
+- Block numbers that start with the same digits, such as an area code
+- Block with a pattern (regular expression) if you need more control
+- Silence or block unknown callers and hidden numbers
+- Turn single rules, or all protection, on and off at any time
+- Test any number before you rely on your rules
+- See which incoming calls were blocked, silenced or allowed
+
+You decide what gets blocked. Solace does not use a spam database. Every call rings unless your rules or settings say otherwise.
+
+Only incoming calls are checked. Outgoing calls are never affected. Saved contacts always ring unless you choose to apply your rules to them.
+
+Private by design: your rules and call activity stay on your phone. No account, no ads, no tracking.
+
+To get started, tap "Turn on protection", choose Solace as your caller ID and spam app, then add a rule.
+
+**Release notes (500 max):**
+
+- Turn protection on or off at any time
+- Silence or block unknown callers and hidden numbers
+- Turn single rules on or off, and edit them
+- New "starts with" rules
+- Choose whether rules apply to saved contacts
+- Optional daily reminder when an update is available

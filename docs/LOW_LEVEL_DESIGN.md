@@ -56,7 +56,7 @@ flowchart LR
 ### 3.2 Classes
 ```mermaid
 classDiagram
-  class Rule { RuleType type; String value; String end }
+  class Rule { RuleType type; String value; String end; Boolean active }
   class CallEntry { String number; CallAction action; Long time }
   class AppSettings { protection; unknownCallers; hiddenNumbers; rulesApplyToContacts; keepHistory; updateReminders }
   class Decision { CallAction action; Reason reason; Rule? rule }
@@ -133,8 +133,8 @@ is shown. The call still appears in the phone's call log.
 ### 3.5 Screens
 | Screen | Content |
 |---|---|
-| Rules | Protection status and switch, rule list, delete with Undo, **Add rule** |
-| Add rule (bottom sheet) | Number, Range or Pattern; example chips; validation on save |
+| Rules | Protection status and switch, rule list with a switch per rule, tap to edit, delete with Undo, **Add rule** |
+| Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; example chips; validation on save |
 | Activity | Last 100 incoming calls checked, with a **Block** action on allowed ones |
 | Test | What would happen to a typed number, and why |
 | Settings | Protection, unknown callers, hidden numbers, contacts, country code, history, updates, links |
@@ -147,7 +147,7 @@ Android, SharedPreferences file `rules`:
 
 | Key | Type | Example |
 |---|---|---|
-| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999"}]` |
+| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true}]`. No `active` (r1.0) means on |
 | `cc` | String | `44` |
 | `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","action":"BLOCK","time":1798060000000}]`. r1.0 wrote `"blocked":true` instead of `action`; both are read |
 | `protection`, `history`, `updateReminders` | Boolean, default true | `true` |
@@ -173,9 +173,11 @@ Android system backup and device transfer of this data are disabled. iOS allows 
 |---|---|---|
 | Fixed | Normalised numbers are equal | Valid number |
 | Range | Same length and `first <= n <= last` | Both valid, same length, in order |
+| Starts with (Android) | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
 | Regex | The **whole** number matches | Compiles and is not blank |
 
-Rules are checked in the order they were added and the first match wins. There is no allow list.
+Rules that are off are skipped. The others are checked in the order they were added and the first
+match wins. There is no allow list.
 
 **Platform behavior:** Android and iOS try a pattern against both the international form (for
 example `+447700900123`) and the configured country's national form (for example `07700900123`).
@@ -265,7 +267,7 @@ See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declarati
 `READ_CONTACTS`.
 
 ## 11. Limitations and next steps
-- No allow list, rule editing, or schedules.
+- No allow list or schedules.
 - Patterns are not checked for catastrophic backtracking.
 - Debug APKs from CI are signed with a new key each time, so uninstall before reinstalling.
 - iOS UI has not had the redesign that Android has.

@@ -67,13 +67,14 @@ open_app; shot 2-protection-on
 
 # Replace the app's saved data: one rule of each type, plus one for a number that will be saved as a
 # contact. Extra arguments are settings as raw XML. Without any, it is what r1.0 would have saved.
+# EXTRA_RULES adds r2.0 rules, as a JSON array.
 seed() {
   adb shell am force-stop "$PKG"
   python3 - "$@" > rules.xml <<'PY'
-import json, html, sys
+import json, html, os, sys
 rules = [("EXACT", "07700900123", ""), ("RANGE", "02079460000", "02079460999"),
          ("REGEX", "08451.*", ""), ("EXACT", "07700900555", "")]
-data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules])
+data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules] + json.loads(os.environ.get("EXTRA_RULES", "[]")))
 print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{"".join(sys.argv[1:])}</map>')
 PY
   adb push rules.xml /data/local/tmp/rules.xml >/dev/null
@@ -124,6 +125,11 @@ incoming "rule still blocks when unknown callers are silenced" 07700900123 block
 seed "$(setting unknown BLOCK)"; home
 incoming "unknown caller blocked" 07700900999 blocked
 incoming "saved contact without Contacts access is not an unknown caller" 07700900555 rings
+
+EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
+  {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; shot 12-rule-off; home
+incoming "starts with" 03331234567 blocked
+incoming "rule that is off" 07700900777 rings
 
 seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked

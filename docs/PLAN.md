@@ -33,12 +33,13 @@ App updates during the test do not restart the 14 days.
 - [x] Apply rules to saved contacts, on or off
 - [x] Keep call history, on or off
 - [x] UPDATE-01: daily update reminder that can be postponed or muted
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 5](https://github.com/DhineshRozario/XCalls/pull/5) merged
 
 ### Step 2: rules
-- [ ] CTRL-02: turn single rules on or off
-- [ ] RULE-01: edit a rule
-- [ ] RULE-02: "starts with" rule
+- [x] CTRL-02: turn single rules on or off
+- [x] RULE-01: edit a rule
+- [x] RULE-02: "starts with" rule
+- [ ] Automated tests pass, pull request merged
 
 ### Step 3: always-allow list
 - [ ] ALLOW-01: numbers that always ring, also added from Activity
@@ -51,13 +52,16 @@ App updates during the test do not restart the 14 days.
 - [ ] Check that updating from r1.0 keeps rules, history and contact behaviour
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
-- [ ] Update the store description and screenshots
+- [ ] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and take new screenshots; the current
+      ones show the r1.0 screens
+- [ ] Build the signed bundle with the Release workflow, and check its signature, version and permissions
 
 ## Later
 
 - [ ] BACKUP-01 to 03: encrypted backup tied to a Google account
 - [ ] Encrypt saved data on the phone (PRIV-01)
-- [ ] Bring the r2.0 features to iOS where iOS allows it
+- [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
+      because iOS wants every blocked number listed in advance
 
 ## Open decisions
 
