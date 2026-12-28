@@ -59,7 +59,7 @@
     <td width="50%" valign="top">
       <h3>🎛️ Control each rule</h3>
       <ul>
-        <li>Choose <b>block</b> or <b>silence</b> for each rule <sub><b>r2.0</b></sub></li>
+        <li>Choose <b>block</b>, <b>silence</b> or <b>always ring</b> for each rule <sub><b>r2.0</b></sub></li>
         <li>Turn a rule off without deleting it <sub><b>r2.0</b></sub></li>
         <li>Tap a rule to edit it <sub><b>r2.0</b></sub></li>
         <li>Delete a rule, and undo if it was a mistake</li>
@@ -192,13 +192,13 @@ flowchart LR
   H -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
   C -- Yes --> R
   C -- No --> M{Rule matches?}
-  M -- Yes --> X([Block or silence,<br/>as the rule says])
+  M -- Yes --> X([Block, silence or ring,<br/>as the rule says])
   M -- No --> K{Saved contact?}
   K -- Yes --> R
   K -- No --> U([Your unknown-caller choice])
 ```
 
-If several rules match, block wins over silence. Outgoing calls are never touched.
+If several rules match, ring wins over block, and block over silence. Outgoing calls are never touched.
 
 ## Privacy
 

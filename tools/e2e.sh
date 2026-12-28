@@ -208,11 +208,19 @@ check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":false},
-  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"}]' seed; home
+  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"},
+  {"type":"EXACT","value":"08451234599","end":"","active":true,"action":"RING"}]' seed; home
 incoming "starts with" 03331234567 blocked
 incoming "rule that is off" 07700900777 rings
 incoming "rule that silences does not reject" 07700900888 rings
 check "the silenced call is logged as silenced" 1 "$(logged 'Silenced · ')"
+incoming "always rings although a pattern blocks it" 08451234599 rings
+incoming "its neighbour is still blocked" 08451234598 blocked
+EXTRA_RULES='[{"type":"EXACT","value":"07700900999","end":"","active":true,"action":"RING"}]' \
+  seed "$(flag contactRules false)$(setting unknown BLOCK)"
+[ "$sdk" -ge 30 ] || adb shell pm grant "$PKG" android.permission.READ_CONTACTS; home
+incoming "always rings although unknown callers are blocked" 07700900999 rings
+incoming "another unknown caller is blocked" 07700900998 blocked
 ;;
 settings)
 save_contact

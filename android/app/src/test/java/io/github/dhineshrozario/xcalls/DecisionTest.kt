@@ -47,6 +47,16 @@ class DecisionTest {
         assertEquals(CallAction.SILENCE, decide(blocked, listOf(silence, rule.copy(active = false))).action)
     }
 
+    @Test fun aNumberThatAlwaysRingsBeatsRulesAndUnknownCallers() {
+        val ring = rule.copy(action = CallAction.RING)
+        val strict = AppSettings(unknownCallers = CallAction.BLOCK, rulesApplyToContacts = true)
+        listOf(listOf(ring), listOf(rule.copy(type = RuleType.PREFIX, value = "077"), ring)).forEach { rules ->
+            ContactCheck.entries.forEach { contact ->
+                assertEquals(CallAction.RING, Decider.decide(blocked, rules, "44", strict) { contact }.action)
+            }
+        }
+    }
+
     @Test fun hiddenNumbersFollowTheirOwnSetting() {
         CallAction.entries.forEach {
             assertEquals(it, decide("", AppSettings(hiddenNumbers = it)).action)

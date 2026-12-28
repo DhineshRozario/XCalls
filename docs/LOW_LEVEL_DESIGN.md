@@ -126,7 +126,7 @@ The first step that applies decides:
 1. Protection off: ring, and do not log.
 2. Hidden number: the hidden-number setting.
 3. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
-4. A rule matches: the rule's action. If several match, block wins over silence.
+4. A rule matches: the rule's action. If several match, ring wins over block, and block over silence.
 5. Not a saved contact: the unknown-caller setting.
 6. Otherwise: ring.
 
@@ -194,8 +194,8 @@ Android system backup and device transfer of this data are disabled. iOS allows 
 | Starts with (Android) | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
 | Regex | The **whole** number matches | Compiles and is not blank |
 
-Rules that are off are skipped. The others are checked in the order they were added and the first
-match wins. There is no allow list.
+Rules that are off are skipped. If several others match, ring wins over block and block over silence, so their
+order does not matter.
 
 **Platform behavior:** Android and iOS try a pattern against both the international form (for
 example `+447700900123`) and the configured country's national form (for example `07700900123`).
@@ -291,7 +291,7 @@ See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declarati
 `READ_CONTACTS`.
 
 ## 11. Limitations and next steps
-- No allow list or schedules.
+- No schedules.
 - Patterns are not checked for catastrophic backtracking.
 - Debug APKs from CI are signed with a new key each time, so uninstall before reinstalling.
 - iOS UI has not had the redesign that Android has.

@@ -44,8 +44,8 @@ release r1.0.
 
 ### CALL-01 — Unknown callers (r2.0)
 
-- An unknown caller is a visible number that is not in the user's contacts and is not on the
-  always-allow list.
+- An unknown caller is a visible number that is not in the user's contacts and that no rule
+  matches.
 - The user chooses whether unknown callers that no rule blocks ring, are silenced, or are blocked,
   and can change this back at any time. The default is to ring.
 - A silenced call does not ring and is not rejected. It remains in the phone's call log, and Solace's
@@ -69,7 +69,7 @@ release r1.0.
 Apply the first step that matches:
 
 1. Protection is off: ring.
-2. The number is on the always-allow list: ring.
+2. A rule that always rings matches: ring.
 3. The caller is a saved contact and "apply rules to saved contacts" is off: ring.
 4. An active rule matches: do what the rule says (RULE-03).
 5. The number is hidden: use the hidden-number setting.
@@ -104,10 +104,10 @@ The number tester uses the same order and names the step that decided the result
 
 ### RULE-03 — Silence or block for each rule (r2.0)
 
-- Every rule has its own action, Block or Silence, chosen when adding or editing it. New rules start on
+- Every rule has its own action, Block, Silence or Ring (ALLOW-01), chosen when adding or editing it. New rules start on
   Block, and rules from earlier versions stay on Block.
 - The rule list shows each rule's action.
-- If several rules match a call, Block wins over Silence. A matching rule always wins over the choice for
+- If several rules match a call, Ring wins over Block, and Block over Silence. A matching rule always wins over the choice for
   unknown callers.
 - **Block** in Activity makes the number's rule block, also if that rule silenced it.
 - iOS rules can only block, because iOS does not let apps silence chosen numbers.
@@ -120,9 +120,13 @@ The number tester uses the same order and names the step that decided the result
 
 ### ALLOW-01 — Always-allow list (r2.0)
 
-- The user can add, edit, and remove numbers that always ring, even when a rule matches or unknown
-  callers are silenced.
-- From an activity entry, the user can add the number to the list.
+- "Ring" is the third action of a rule (RULE-03), next to Block and Silence. Any rule type can use it, and it
+  is added, edited, turned off and deleted like every other rule. There is no separate list.
+- A number that such a rule matches always rings, even when another rule matches or unknown callers are
+  silenced or blocked.
+- A blocked or silenced call in Activity offers **Always ring**; a call that rang offers **Block**. The button
+  is shown only if it would change something.
+- iOS has no such rule yet.
 
 ### REGION-01 — Select one or more default regions (r2.0)
 
@@ -178,8 +182,7 @@ The number tester uses the same order and names the step that decided the result
   designed, reviewed, and disclosed, Solace has no sign-in and sends no app data anywhere.
 - **Backup (later):** Never back up without the user's choice, and never require sign-in for call
   blocking.
-- **Backup (later):** A backup contains configuration only: rules, active states, the always-allow
-  list, settings, selected regions, and format metadata. Exclude call activity, contacts, device
+- **Backup (later):** A backup contains configuration only: rules, active states, settings, selected regions, and format metadata. Exclude call activity, contacts, device
   identifiers, and Android permission state.
 
 ### BACKUP-01 — Encrypted backup tied to a Google account (later, needs planning)
@@ -304,7 +307,7 @@ are V1 `r1.0` release gates.
 20. **Silence unknown callers:** Given the option is on, a call from a number that is not in contacts
     and matches no rule does not ring, stays in the phone's call log, and shows as silenced in
     activity. A saved contact still rings.
-21. **Always allow:** Given a number on the always-allow list that also matches an active rule, the
+21. **Always allow:** Given a number with a rule that always rings, and another active rule that blocks it, the
     call rings.
 22. **Hidden number:** Given hidden numbers are set to block, a call with no visible number is
     rejected. Set to ring, it rings.

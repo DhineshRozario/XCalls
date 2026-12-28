@@ -62,7 +62,8 @@ App updates during the test do not restart the 14 days.
 - [ ] Automated tests pass, pull request merged
 
 ### Step 5: always-allow list
-- [ ] ALLOW-01: numbers that always ring, also added from Activity
+- [x] ALLOW-01: a rule can also be set to always ring, and beats all other rules. Also added from Activity
+- [ ] Automated tests pass, pull request merged
 
 ### Step 6: regions
 - [ ] REGION-01: choose one or more regions, and a region per rule
@@ -102,4 +103,5 @@ App updates during the test do not restart the 14 days.
 | 28 December 2026 | Google account login and backup come last, after all other features |
 | 28 December 2026 | The number test is a tool in Settings, not a main tab |
 | 28 December 2026 | Each rule blocks or silences; block wins when several rules match |
+| 28 December 2026 | "Always allow" is a third action of a rule, not a separate list. It wins over block and silence |
 | 28 December 2026 | iOS builds are paused. Turn them on again with `gh workflow enable ios.yml` |

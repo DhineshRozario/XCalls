@@ -151,7 +151,7 @@ fun XCallsApp(
                     item { StatusCard(state, onProtection) }
                     item { Heading("Your rules (${state.rules.size})") }
                     if (state.rules.isEmpty()) item {
-                        Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
+                        Empty("No rules yet", "Tap Add rule to block, silence or always allow a number, a range, or numbers that start the same way.")
                     }
                     else item {
                         Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
@@ -187,10 +187,8 @@ fun XCallsApp(
                         val call = caller.latest
                         CallCard(caller, open = openCaller == caller.key,
                             onOpen = { openCaller = if (openCaller == caller.key) null else caller.key },
-                            canBlock = call.action != CallAction.BLOCK &&
-                            Numbers.normalise(call.number, state.countryCode) != null &&
-                            !Matcher.isBlocked(state.rules, call.number, state.countryCode),
-                        ) { onRules(Matcher.block(state.rules, call.number, state.countryCode)) }
+                            offer = Matcher.opposite(state.rules, call, state.countryCode),
+                        ) { onRules(Matcher.set(state.rules, call.number, it, state.countryCode)) }
                     }
                 }
                 else -> item {
@@ -286,7 +284,7 @@ private fun RuleCard(rule: Rule, onEdit: () -> Unit, onDelete: () -> Unit, onAct
         ListItem(
             modifier = Modifier.clickable(onClickLabel = "Edit rule", onClick = onEdit),
             headlineContent = { Text(title(rule), fontWeight = FontWeight.Medium) },
-            supportingContent = { Text("${kind(rule.type)} · ${name(rule.action)}" + if (rule.active) "" else " · Off") },
+            supportingContent = { Text("${kind(rule.type)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" + if (rule.active) "" else " · Off") },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use rule ${title(rule)}" })
@@ -312,17 +310,17 @@ private fun OtherCallersRow(title: String, help: String, action: CallAction, onC
 
 /** The choice, and one line that says what the chosen action does. */
 @Composable
-private fun ActionChoice(options: List<CallAction>, value: CallAction, onPick: (CallAction) -> Unit) {
+private fun ActionChoice(value: CallAction, ring: String, onPick: (CallAction) -> Unit) {
     Text("When they call", style = MaterialTheme.typography.titleSmall)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, action ->
-            SegmentedButton(value == action, { onPick(action) }, SegmentedButtonDefaults.itemShape(i, options.size)) {
+        CallAction.entries.forEachIndexed { i, action ->
+            SegmentedButton(value == action, { onPick(action) }, SegmentedButtonDefaults.itemShape(i, CallAction.entries.size)) {
                 Text(name(action))
             }
         }
     }
     Hint(when (value) {
-        CallAction.RING -> "Rings as normal."
+        CallAction.RING -> ring
         CallAction.SILENCE -> "Doesn't ring, but still shows on screen and in your phone's call log."
         CallAction.BLOCK -> "Rejected, and the caller can't get through."
     })
@@ -336,7 +334,7 @@ private fun OtherCallersSheet(unknown: Boolean, current: CallAction, asksForCont
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 0.dp, 24.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if (unknown) "Unknown callers" else "Hidden numbers", style = MaterialTheme.typography.titleLarge)
-            ActionChoice(CallAction.entries, action) { action = it }
+            ActionChoice(action, ring = "Rings as normal.") { action = it }
             if (action != CallAction.RING) {
                 Text("You could miss calls you want, such as deliveries, doctors or your bank.")
                 if (asksForContacts) Hint("Android will ask for Contacts access, so that your contacts still ring.")
@@ -347,7 +345,7 @@ private fun OtherCallersSheet(unknown: Boolean, current: CallAction, asksForCont
 }
 
 @Composable
-private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, canBlock: Boolean, onBlock: () -> Unit) {
+private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, offer: CallAction?, onRule: (CallAction) -> Unit) {
     val call = caller.latest
     val repeated = caller.calls.size > 1
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -365,7 +363,11 @@ private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, canBl
                 Icon(if (blocked) Icons.Filled.Warning else Icons.Filled.Call, null,
                     tint = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             },
-            trailingContent = { if (canBlock) TextButton(onClick = onBlock) { Text("Block") } },
+            trailingContent = {
+                if (offer != null) TextButton(onClick = { onRule(offer) }) {
+                    Text(if (offer == CallAction.RING) "Always ring" else "Block")
+                }
+            },
         )
         if (repeated && open) Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -429,7 +431,8 @@ internal fun describe(decision: Decision): String {
     }
     return when (decision.reason) {
         Reason.RULE -> decision.rule!!.let {
-            if (it.type == RuleType.PREFIX) "$result: starts with ${it.value}"
+            if (it.action == CallAction.RING) "Always rings: ${kind(it.type).lowercase()} ${title(it)}"
+            else if (it.type == RuleType.PREFIX) "$result: starts with ${it.value}"
             else "$result by ${kind(it.type).lowercase()} ${title(it)}"
         }
         Reason.PROTECTION_OFF -> "$result: protection is off"
@@ -489,7 +492,7 @@ private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, on
                     Text("Must match the whole number, written as 07… or +44…", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            ActionChoice(listOf(CallAction.BLOCK, CallAction.SILENCE), action) { action = it }
+            ActionChoice(action, ring = "Always rings, even if another rule or setting would stop the call.") { action = it }
             if (tried && error != null) Text(error, color = MaterialTheme.colorScheme.error)
             Button(onClick = { if (error == null) onSave(rule) else tried = true }, Modifier.fillMaxWidth()) {
                 Text("Save rule")

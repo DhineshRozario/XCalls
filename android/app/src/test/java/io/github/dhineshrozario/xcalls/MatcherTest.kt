@@ -59,7 +59,7 @@ class MatcherTest {
         assertNotNull(Matcher.validate(Rule(RuleType.REGEX, "(")))
         assertNotNull(Matcher.validate(Rule(RuleType.RANGE, "+449", "+441")))
         assertNotNull(Matcher.validate(Rule(RuleType.RANGE, "+441234", "+4412345")))
-        assertFalse(Matcher.isBlocked(emptyList(), "+447700900123"))
+        assertFalse(isBlocked(emptyList(), "+447700900123"))
     }
 
     @Test fun startsWithMatchesEitherWayOfWritingTheNumber() {
@@ -82,18 +82,18 @@ class MatcherTest {
 
     @Test fun rulesThatAreOffNeverBlock() {
         val number = "+447700900123"
-        assertFalse(Matcher.isBlocked(listOf(exact.copy(active = false)), number))
+        assertFalse(isBlocked(listOf(exact.copy(active = false)), number))
         // A later rule that is on still applies.
-        assertTrue(Matcher.isBlocked(listOf(exact.copy(active = false), exact), number))
+        assertTrue(isBlocked(listOf(exact.copy(active = false), exact), number))
     }
 
     @Test fun blockingANumberReusesItsExistingRule() {
-        assertEquals(listOf(range, exact), Matcher.block(listOf(range, exact.copy(active = false)), "+447700900123"))
-        assertEquals(listOf(range, Rule(RuleType.EXACT, "+447700900123")), Matcher.block(listOf(range), "+447700900123"))
+        assertEquals(listOf(range, exact), Matcher.set(listOf(range, exact.copy(active = false)), "+447700900123", CallAction.BLOCK))
+        assertEquals(listOf(range, Rule(RuleType.EXACT, "+447700900123")), Matcher.set(listOf(range), "+447700900123", CallAction.BLOCK))
         // A silenced number is not blocked yet, and blocking it changes its rule.
         val silenced = exact.copy(action = CallAction.SILENCE)
-        assertFalse(Matcher.isBlocked(listOf(silenced), "+447700900123"))
-        assertEquals(listOf(exact), Matcher.block(listOf(silenced), "+447700900123"))
+        assertFalse(isBlocked(listOf(silenced), "+447700900123"))
+        assertEquals(listOf(exact), Matcher.set(listOf(silenced), "+447700900123", CallAction.BLOCK))
     }
 
     @Test fun patternMayUseTheNationalForm() {
@@ -101,5 +101,34 @@ class MatcherTest {
         assertTrue(Matcher.matches(national, "+447700900123"))
         assertTrue(Matcher.matches(national, "07700900123"))
         assertFalse(Matcher.matches(national, "+17700900123"))
+    }
+
+    private fun isBlocked(rules: List<Rule>, number: String) = Matcher.match(rules, number)?.action == CallAction.BLOCK
+
+    @Test fun ringWinsOverBlockAndBlockOverSilenceInAnyOrder() {
+        val silence = Rule(RuleType.PREFIX, "0", action = CallAction.SILENCE)
+        val block = Rule(RuleType.PREFIX, "0845")
+        val ring = Rule(RuleType.EXACT, "08451234567", action = CallAction.RING)
+        listOf(listOf(silence, block, ring), listOf(ring, block, silence), listOf(block, ring, silence)).forEach {
+            assertEquals(ring, Matcher.match(it, "08451234567"))
+            assertEquals(block, Matcher.match(it, "08451234568"))
+            assertEquals(silence, Matcher.match(it, "02079460000"))
+        }
+        assertEquals(block, Matcher.match(listOf(block, ring.copy(active = false)), "08451234567"))
+    }
+
+    @Test fun aListedCallOffersTheOppositeOnlyIfThatWouldWork() {
+        val number = "08451234567"
+        val block = Rule(RuleType.PREFIX, "0845")
+        fun offer(action: CallAction, rules: List<Rule>, who: String = number) = Matcher.opposite(rules, CallEntry(who, action, 1))
+        assertEquals(CallAction.BLOCK, offer(CallAction.RING, emptyList()))
+        assertEquals(CallAction.RING, offer(CallAction.BLOCK, listOf(block)))
+        assertEquals(CallAction.RING, offer(CallAction.SILENCE, emptyList()))
+        // Already so.
+        assertEquals(null, offer(CallAction.RING, listOf(block)))
+        assertEquals(null, offer(CallAction.BLOCK, Matcher.set(listOf(block), number, CallAction.RING)))
+        // Blocking one number cannot beat a wider rule that always rings.
+        assertEquals(null, offer(CallAction.RING, listOf(block.copy(action = CallAction.RING))))
+        assertEquals(null, offer(CallAction.BLOCK, emptyList(), "Hidden number"))
     }
 }

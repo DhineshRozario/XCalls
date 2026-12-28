@@ -102,6 +102,14 @@ class AddRuleTest {
         screen.onNodeWithText("Fixed number · Silence").assertIsDisplayed()
     }
 
+    @Test fun ruleCanAlwaysLetANumberRing() {
+        add(null, listOf("Phone number" to "07700900123"))
+        screen.onNodeWithText("Fixed number · Block").performClick()
+        choose("Ring")
+        save()
+        assertEquals(listOf(Rule(RuleType.EXACT, "07700900123", action = CallAction.RING)), RuleStore(context).load())
+    }
+
     @Test fun deletesARule() {
         add(null, listOf("Phone number" to "07700900123"))
         screen.onNodeWithContentDescription("Delete rule 07700900123").performClick()

@@ -1,5 +1,8 @@
 package io.github.dhineshrozario.xcalls
 
+/** An incoming call that Android passed to Solace. */
+data class CallEntry(val number: String, val action: CallAction, val time: Long)
+
 /** All listed calls from one number, newest first. */
 data class CallGroup(val key: String, val calls: List<CallEntry>) {
     val latest get() = calls.first()
