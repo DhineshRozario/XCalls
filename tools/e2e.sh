@@ -9,11 +9,26 @@ R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
 SHOTS=screenshots
 mkdir -p "$SHOTS"
 failures=0
+
+# The emulator can crash or freeze. Then stop at once: waiting is useless, and any result would be wrong.
+# With these limits it never waits 5 minutes for an emulator that hangs.
+adb() { if [ "$1" = install ]; then timeout 120 adb "$@"; else timeout 30 adb "$@"; fi; }
+trap 'exit 3' TERM
+need_android() {
+  adb shell service check telephony.registry 2>/dev/null | grep -q ': found' && return
+  sleep 5 # once more, in case it was only slow
+  adb shell service check telephony.registry 2>/dev/null | grep -q ': found' && return
+  echo "STOPPED  Android in the emulator no longer responds. This says nothing about the app; run the job again." >&2
+  kill -TERM $$ # also ends the script when called inside $(...)
+  exit 3
+}
+
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
 open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
 tap() { # tap the centre of the first element with this text, or else one that starts with it
+  need_android
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
@@ -29,11 +44,12 @@ if found:
 prefs() { adb shell "run-as $PKG cat shared_prefs/rules.xml" 2>/dev/null; }
 call_state() { adb shell dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]' | cut -d= -f2; }
 check() { # name, expected, actual
+  need_android
   if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1)); fi
 }
 incoming() { # name, number, expected: blocked | rings
   adb emu gsm call "$2" >/dev/null; sleep 7
-  if [ "$(call_state)" = "1" ]; then result=rings; else result=blocked; fi
+  case "$(call_state)" in 1) result=rings ;; 0) result=blocked ;; *) result="unknown call state" ;; esac
   check "$1" "$3" "$result"
   adb emu gsm cancel "$2" >/dev/null 2>&1; sleep 4
 }

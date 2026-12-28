@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -36,7 +36,7 @@ jobs:
         api-level: [29, 34]
         suite: [rules, settings, alerts, screens, upgrade] # independent, so they run side by side
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15 # the slowest part takes about 11; e2e.sh itself stops when the emulator hangs
     permissions:
       contents: write # to publish screenshots to the ci-screenshots branch
     steps:
