@@ -77,7 +77,7 @@ The build appears in the TestFlight app. This release step has not been run yet.
 ## 5. Test it
 ### Android
 1. Add a fixed rule for a second phone's number. Check that number is not in your Contacts.
-2. Use **Test** in the app: it should say Blocked.
+2. Use **Settings > Test a number** in the app: it should say Blocked.
 3. Call from the second phone. It should not ring, and the **Activity** tab should list it.
 
 ### iPhone

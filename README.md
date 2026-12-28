@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Block unwanted calls by number, range, first digits or pattern.</b><br>
-  No account. No ads. No tracking. Your rules and call history stay on your phone.
+  No account. No ads. No tracking. Your rules and call history stay on your phone, encrypted.
 </p>
 
 <p align="center">
@@ -96,6 +96,7 @@
     <td valign="top">
       <h3>🔎 Test a number</h3>
       <ul>
+        <li>Open it from Settings <sub><b>r2.0</b></sub></li>
         <li>Type any number to see what would happen to the call</li>
         <li>See the reason, such as the exact rule that blocks it</li>
         <li>It uses the same logic as real calls</li>
@@ -107,6 +108,7 @@
       <h3>📋 Call history</h3>
       <ul>
         <li>The last 100 checked calls: blocked, silenced or allowed</li>
+        <li>A repeat caller is listed once, with a count; tap to see each call <sub><b>r2.0</b></sub></li>
         <li>Stored only on your phone, and cleared whenever you like</li>
         <li>Can be turned off completely <sub><b>r2.0</b></sub></li>
       </ul>
@@ -117,6 +119,24 @@
         <li>See when a new version is on Google Play</li>
         <li>Update, be reminded tomorrow, or turn reminders off</li>
         <li>The app never makes you wait for an update</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🔔 Quiet notifications <sub>r2.0</sub></h3>
+      <ul>
+        <li>Know when a call was blocked or silenced, without a sound</li>
+        <li>One notification per caller, with a count</li>
+        <li>Off until you turn it on</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <h3>🔒 Encrypted on your phone <sub>r2.0</sub></h3>
+      <ul>
+        <li>Rules, settings and history are encrypted</li>
+        <li>They can only be opened on the same phone</li>
+        <li>Uninstalling Solace deletes them</li>
       </ul>
     </td>
   </tr>
@@ -132,7 +152,8 @@
 | "Starts with" rules | ✅ | Use a range |
 | Turn single rules on or off, edit rules | ✅ | – |
 | Silence or block unknown and hidden callers | ✅ | – |
-| Call history | ✅ | Not offered by iOS |
+| Call history and notifications | ✅ | Not offered by iOS |
+| Encrypted saved data | ✅ | – |
 | Very large ranges | ✅ | Up to 2,000,000 numbers |
 | When rules are checked | As each call arrives | From a list loaded earlier |
 
@@ -181,6 +202,7 @@ Outgoing calls are never touched.
 
 - **No internet permission on Android.** Solace cannot go online by itself.
 - **No account, ads, analytics or tracking.**
+- **Encrypted storage on Android** <sub>r2.0</sub>, with a key that cannot leave the phone.
 - **Contacts access is optional**, and contacts are only looked up on the phone.
 - The Google Play Store app does the update check. Your rules, numbers and history are not part of it.
 
@@ -190,7 +212,7 @@ Read the full [privacy policy](store/PRIVACY.md).
 
 1. Open Solace and tap **Turn on protection**.
 2. Choose Solace as your caller ID and spam app.
-3. Tap **Add rule**, then try a number in the **Test** tab.
+3. Tap **Add rule**, then try a number in **Settings > Test a number**.
 
 On iPhone, turn Solace on in **Settings > Apps > Phone > Call Blocking & Identification** (on iOS 16 and
 17: **Settings > Phone**).
