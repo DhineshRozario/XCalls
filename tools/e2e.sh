@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | settings | access | alerts | photos | upgrade. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | settings | access | alerts | photos | store | upgrade. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
-SUITE=${1:?rules, settings, access, alerts, photos or upgrade}
+SUITE=${1:?rules, settings, access, alerts, photos, store or upgrade}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
@@ -345,7 +345,9 @@ tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
 adb shell cmd uimode night no
-
+;;
+store)
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 # The images for the README and Google Play: few rules, sample numbers and a clean status bar.
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 adb shell settings put global sysui_demo_allowed 1
