@@ -277,6 +277,9 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 | Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 
+The parts of `tools/e2e.sh` run side by side. **Each job must finish within 7 minutes**; if one takes longer,
+split it and keep every check.
+
 If the emulator itself crashes or hangs, `tools/e2e.sh` stops within 5 minutes with `STOPPED`. That says nothing
 about the app; run the job again.
 

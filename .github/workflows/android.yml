@@ -36,7 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [29, 34]
-        suite: [rules, settings, alerts, photos, screens, upgrade] # independent, so they run side by side
+        # Independent, so they run side by side. Split a part when its job takes more than 7 minutes.
+        suite: [rules, settings, access, alerts, photos, screens, upgrade]
     runs-on: ubuntu-latest
     timeout-minutes: 12 # e2e.sh itself stops when the emulator hangs
     permissions:

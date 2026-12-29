@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | settings | alerts | photos | upgrade. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | settings | access | alerts | photos | upgrade. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
-SUITE=${1:?rules, settings, alerts, photos or upgrade}
+SUITE=${1:?rules, settings, access, alerts, photos or upgrade}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
@@ -254,6 +254,9 @@ seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
 check "history off, call is not logged" 0 "$(logged ' · ')"
 
+;;
+access)
+save_contact
 # Access taken away and given back in Android. The app is not opened in between: the next call must follow.
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 if [ "$sdk" -ge 30 ]; then
