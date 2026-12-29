@@ -10,7 +10,6 @@
 <p align="center">
   <a href="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml"><img src="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml/badge.svg?branch=main" alt="Android build status"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-1F2A5C" alt="Android 10 or newer">
-  <img src="https://img.shields.io/badge/iOS-16%2B-1F2A5C" alt="iOS 16 or newer">
   <img src="https://img.shields.io/badge/internet%20permission-none-2E7D4F" alt="No internet permission on Android">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FF6B57" alt="MIT license"></a>
 </p>
@@ -20,7 +19,6 @@
   <a href="#how-a-call-is-decided">How it works</a> &nbsp;·&nbsp;
   <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
-  <a href="docs/PLAN.md">Plan</a> &nbsp;·&nbsp;
   <a href="docs/BUILDING.md">Build it</a>
 </p>
 
@@ -40,8 +38,8 @@
 </table>
 
 > [!NOTE]
-> Version r1.0 is in an invitation-only closed test on Google Play. Features marked
-> **r2.0** are built and tested here, and are not in the test version yet. Screenshots show r2.0 on Android.
+> Version r2.0 is in an invitation-only closed test on Google Play. **r2.0** marks what is new since r1.0.
+> Screenshots show r2.0.
 
 ## Features
 
@@ -51,7 +49,7 @@
       <h3>🚫 Block by rule</h3>
       <ul>
         <li><b>One number</b>, such as <code>07700 900123</code></li>
-        <li><b>A range</b>, from a first to a last number, even a billion numbers wide on Android</li>
+        <li><b>A range</b>, from a first to a last number, even a billion numbers wide</li>
         <li><b>Starts with</b>, such as <code>0845</code> or <code>+1</code> <sub><b>r2.0</b></sub></li>
         <li><b>A pattern</b> (regular expression), for full control</li>
       </ul>
@@ -144,45 +142,25 @@
 </table>
 
 <details>
-<summary><b>Android and iPhone compared</b></summary>
-<br>
-
-| | Android | iPhone |
-|---|:---:|:---:|
-| Block a number, a range or a pattern | ✅ | ✅ |
-| "Starts with" rules | ✅ | Use a range |
-| Turn single rules on or off, edit rules | ✅ | – |
-| Silence instead of block, for each rule | ✅ | Not offered by iOS |
-| Silence or block unknown and hidden callers | ✅ | – |
-| Call history and notifications | ✅ | Not offered by iOS |
-| Encrypted saved data | ✅ | – |
-| Very large ranges | ✅ | Up to 2,000,000 numbers |
-| When rules are checked | As each call arrives | From a list loaded earlier |
-
-Apple developer forum reports say iOS 26 may let a blocked number ring if you have called it before.
-
-</details>
-
-<details>
 <summary><b>How to write rules</b></summary>
 <br>
 
-Write numbers with a country code, as `+447700900123`, or the way you dial them at home, as `07700900123`. On
-Android, Solace asks for your region on first start, and you can add more in Settings. With more than one region,
+Write numbers with a country code, as `+447700900123`, or the way you dial them at home, as `07700900123`.
+Solace asks for your region on first start, and you can add more in Settings. With more than one region,
 a rule for a number without a country code says which one it means. In India, `98765 43210` works without the 0.
 
 | Type | Example | Notes |
 |---|---|---|
 | Number | `07700900123` | |
 | Range | `02079460000` to `02079460999` | Both ends included; same number of digits |
-| Starts with | `0845` or `+44845` | Android only; begin with 0 or + |
-| Pattern | `\+44845\d{7}` or `0845\d{7}` | Must match the whole number; iPhone also needs a range |
+| Starts with | `0845` or `+44845` | Begin with 0 or + |
+| Pattern | `\+44845\d{7}` or `0845\d{7}` | Must match the whole number |
 
 </details>
 
 ## How a call is decided
 
-On Android, the first step that applies decides. If anything goes wrong, the call rings.
+The first step that applies decides. If anything goes wrong, the call rings.
 
 ```mermaid
 flowchart LR
@@ -203,9 +181,9 @@ If several rules match, ring wins over block, and block over silence. Outgoing c
 
 ## Privacy
 
-- **No internet permission on Android.** Solace cannot go online by itself.
+- **No internet permission.** Solace cannot go online by itself.
 - **No account, ads, analytics or tracking.**
-- **Encrypted storage on Android** <sub>r2.0</sub>, with a key that cannot leave the phone.
+- **Encrypted storage** <sub>r2.0</sub>, with a key that cannot leave the phone.
 - **Contacts access is optional**, and contacts are only looked up on the phone.
 - The Google Play Store app does the update check. Your rules, numbers and history are not part of it.
 
@@ -217,24 +195,18 @@ Read the full [privacy policy](store/PRIVACY.md).
 2. Choose Solace as your caller ID and spam app.
 3. Tap **Add rule**, then try a number in **Settings > Test a number**.
 
-On iPhone, turn Solace on in **Settings > Apps > Phone > Call Blocking & Identification** (on iOS 16 and
-17: **Settings > Phone**).
-
 To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
 
 ## Project
 
 | Read this | For |
 |---|---|
-| [Plan](docs/PLAN.md) | What is done, what is next and open decisions |
 | [Requirements](docs/REQUIREMENTS.md) | Exact behaviour and acceptance checks |
-| [Design](docs/LOW_LEVEL_DESIGN.md) | How the apps work inside |
+| [Design](docs/LOW_LEVEL_DESIGN.md) | How the app works inside |
 | [Build and test](docs/BUILDING.md) | Building online and installing on a phone |
-| [Publishing](store/PUBLISHING.md) | Signing and store releases |
 | [Contributing](CONTRIBUTING.md) | Folder guide and how to propose a change |
 | [Security](SECURITY.md) | Reporting a problem privately |
-| [Compliance](docs/COMPLIANCE.md) | Privacy, accessibility and legal checklist |
 
-Android is written in Kotlin with Jetpack Compose, and iOS in Swift with SwiftUI. Released under the
+Solace is written in Kotlin with Jetpack Compose. Released under the
 [MIT license](LICENSE). Libraries keep
 their own licences, listed in the [third-party notices](THIRD_PARTY_NOTICES.md).

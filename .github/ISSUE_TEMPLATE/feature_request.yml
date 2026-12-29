@@ -11,4 +11,3 @@ body:
     id: idea
     attributes:
       label: What would you like Solace to do?
-      description: The plan in docs/PLAN.md lists what is already coming.
