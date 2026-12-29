@@ -1,6 +1,6 @@
 # Solace plan
 
-**Last updated:** 28 December 2026
+**Last updated:** 29 December 2026
 
 What is being built, what is done and what comes next. Update this file in every pull request that
 changes any of it. The detailed rules for each ID are in
@@ -49,7 +49,7 @@ App updates during the test do not restart the 14 days.
 - [x] Number test moved from its own tab into Settings
 - [x] PERM-01: Settings shows the current permissions, and the app follows changes made in Android
 - [x] Automated test that really updates the r1.0 code to this version
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 7](https://github.com/DhineshRozario/XCalls/pull/7) merged
 
 ### Step 4: silence or block for each rule
 - [x] RULE-03: each rule has its own action, Block or Silence. Existing rules stay on Block
@@ -59,7 +59,7 @@ App updates during the test do not restart the 14 days.
 - [x] The number test, Activity and notifications show the action of the rule that matched
 - [ ] iOS: rules can only block, because iOS cannot silence single numbers for an app
 - [x] New screenshots for the README and Google Play
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 7](https://github.com/DhineshRozario/XCalls/pull/7) merged
 
 ### Step 5: always-allow list
 - [x] ALLOW-01: a rule can also be set to always ring, and beats all other rules. Also added from Activity
