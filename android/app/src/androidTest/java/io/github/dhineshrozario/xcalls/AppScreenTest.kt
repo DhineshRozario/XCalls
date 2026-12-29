@@ -103,6 +103,17 @@ class AppScreenTest {
         screen.onNodeWithText("Your regions").assertDoesNotExist()
     }
 
+    @Test fun theFirstChoiceSaysWhatItMeansForSavedRules() {
+        state = state.copy(askForRegion = true, suggestedRegion = "91", rules = listOf(
+            Rule(RuleType.EXACT, "9876543210"), Rule(RuleType.PREFIX, "0987"), Rule(RuleType.EXACT, "+447700900123")))
+        show()
+        screen.onNodeWithText("2 saved rules have no country code. From now on, that means ${Regions.label("91")}.").assertExists()
+        press("Save regions")
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Regions").performScrollTo().performClick()
+        screen.onNodeWithText("saved rules", substring = true).assertDoesNotExist()
+    }
+
     @Test fun aWrongSuggestionCanBeReplaced() {
         state = state.copy(askForRegion = true, suggestedRegion = "1")
         show()

@@ -217,11 +217,13 @@ fun XCallsApp(
             choosing = null
         }
     }
-    if (choosingRegions) RegionSheet(state.regions, onDismiss = { choosingRegions = false }) {
+    // Only the first choice changes what saved rules mean. See RuleStore.regions.
+    val rulesThatFollow = if (state.askForRegion) state.rules.count { it.region == null && it.needsRegion } else 0
+    if (choosingRegions) RegionSheet(state.regions, rulesThatFollow, onDismiss = { choosingRegions = false }) {
         onRegions(it)
         choosingRegions = false
     }
-    else if (state.askForRegion && !regionLater) RegionSheet(listOfNotNull(state.suggestedRegion),
+    else if (state.askForRegion && !regionLater) RegionSheet(listOfNotNull(state.suggestedRegion), rulesThatFollow,
         onDismiss = { regionLater = true }) { onRegions(it) }
     if (adding) RuleSheet(null, state.regions, onDismiss = { adding = false }) {
         onRules(state.rules + it)

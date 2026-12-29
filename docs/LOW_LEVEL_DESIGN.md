@@ -190,7 +190,8 @@ Android system backup and device transfer of this data are disabled. iOS allows 
 **Regions (Android).** The country code comes from the rule's own `region`, or else from the main region. A call
 without a country code always belongs to the main region. The main region is saved as `cc`, as in r1.0, and all of
 them as `regions`. When the main region changes, rules without their own region first get the old one, so their
-meaning stays the same.
+meaning stays the same. The first choice is different: r1.0 saved `cc` only if the user changed it, so without it
+the 44 was just a default. Saved rules then follow the chosen region, and the screen says how many.
 
 ### 5.2 Rule types
 | Type | Match condition | Validation |

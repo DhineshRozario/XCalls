@@ -44,6 +44,18 @@ class EncryptionTest {
         assertEquals(setOf("sealed"), prefs.all.keys)
     }
 
+    /** r1.0 saved a country code only if the user changed it. */
+    @Test fun rulesFromTheFirstReleaseFollowTheFirstChosenRegion() {
+        prefs.edit().putString("rules", """[{"type":"EXACT","value":"9876543210","end":""}]""").commit()
+        fun blocks() = RuleStore(context).run { Matcher.match(load(), "+919876543210", countryCode) } != null
+        assertFalse(blocks())
+        RuleStore(context).regions = listOf("91")
+        assertTrue(blocks())
+        // A later change no longer touches it.
+        RuleStore(context).regions = listOf("44")
+        assertTrue(blocks())
+    }
+
     @Test fun changingTheMainRegionKeepsTheMeaningOfOldRules() {
         val store = RuleStore(context)
         assertFalse(store.regionChosen)
