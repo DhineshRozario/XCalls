@@ -86,12 +86,12 @@ App updates during the test do not restart the 14 days.
 - [x] Update one real phone from r1.0 through Google Play first, before all testers get r2.0. On the first try no rules
       were shown, cause not found. The owner checked the update again on 29 December 2026 and found it fine
 - [x] Signed build 5, with the version details, built and checked: same upload key, no new permissions
-- [ ] Release build 5 to the closed testers
+- [ ] Release build 5 to the closed testers. Sent to Google for review on 29 December 2026
 - [ ] Tell them on WhatsApp and with `tools/email_testers.py`, once build 5 is live
 - [ ] Check the update reminder with a build installed from Google Play
-- [ ] Review the Data safety answers in Play Console for the Google Play update check
+- [x] Review the Data safety answers in Play Console for the Google Play update check: no change, no data collected
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard
-- [ ] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and upload the new screenshots
+- [x] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and upload the new screenshots
 - [x] Build the signed bundle with the Release workflow, and check its signature, version and permissions (build 4, 2026-12-29: same upload key as r1.0, no internet permission, 3.0 MB)
 
 ## r2.1
