@@ -176,6 +176,10 @@ fun XCallsApp(
             when (tab) {
                 0 -> {
                     item { StatusCard(state, onProtection) }
+                    if (state.showContactNotice) item {
+                        ContactNotice(ContactNote.of(state.sdk), onAllow = { onAccess(Access.CONTACTS) },
+                            onClose = { onSettings(state.settings.copy(contactNotice = false)) })
+                    }
                     item { Heading("Your rules (${ordinary.size})") }
                     if (ordinary.isEmpty()) item {
                         Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
@@ -205,7 +209,7 @@ fun XCallsApp(
                     item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             Column(Modifier.padding(16.dp, 8.dp)) {
-                                SwitchRow("Favourites always ring", "Contacts with a star on this phone. Needs Contacts access.",
+                                SwitchRow("Favourites always ring", "Contacts with a star on this phone, also those you add later. Needs Contacts access.",
                                     state.settings.favouritesRing) { onSettings(state.settings.copy(favouritesRing = it)) }
                             }
                             ListItem(
@@ -214,7 +218,7 @@ fun XCallsApp(
                                 },
                                 headlineContent = { Text("Contact groups") },
                                 supportingContent = { Text(state.settings.ringingGroups.sorted().joinToString().ifEmpty {
-                                    "Let everyone in a group or label ring, such as Family. Needs Contacts access." }) },
+                                    "Let everyone in a group or label ring, such as Family, also people you add later. Needs Contacts access." }) },
                                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                                 // The card's own colour, like the row above.
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -316,6 +320,19 @@ private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
         }
     }
 }
+
+@Composable
+private fun ContactNotice(note: ContactNote, onAllow: () -> Unit, onClose: () -> Unit) =
+    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(note.title, style = MaterialTheme.typography.titleSmall)
+            Text(note.text, style = MaterialTheme.typography.bodySmall)
+            Row {
+                TextButton(onClick = onAllow) { Text("Allow Contacts access") }
+                TextButton(onClick = onClose) { Text("Not now") }
+            }
+        }
+    }
 
 @Composable
 internal fun Heading(text: String, modifier: Modifier = Modifier) =
@@ -619,6 +636,8 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
                     if (exception && recent.isNotEmpty()) OutlinedButton({ showRecent = !showRecent }, Modifier.fillMaxWidth()) {
                         Text("Choose from recent calls")
                     }
+                    if (showRecent) Hint("These are incoming calls that Solace checked. It can't see your phone's own call log, so calls you " +
+                        "made are not here. For another number, copy it from your phone app and paste it below.")
                     if (showRecent) recent.forEach { call ->
                         ListItem(
                             modifier = Modifier.clickable { value = call.number; contactName = ""; showRecent = false },

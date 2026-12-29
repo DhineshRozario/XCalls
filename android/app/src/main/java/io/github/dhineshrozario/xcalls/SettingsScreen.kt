@@ -93,6 +93,13 @@ internal fun SettingsPanel(
         AccessRow("Call screening", "Needed to silence or block calls.", state.roleHeld) { onAccess(Access.CALLS) }
         AccessRow("Contacts", "Only used to recognise saved contacts and favourites.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
         AccessRow("Notifications", "Only used for Notify me.", state.notificationsAllowed) { onAccess(Access.NOTIFICATIONS) }
+        Text("Without Contacts access", style = MaterialTheme.typography.titleSmall)
+        ContactNote.entries.forEach { note ->
+            Column {
+                Text(note.versions + if (note == ContactNote.of(state.sdk)) " (this phone)" else "")
+                Hint(note.text)
+            }
+        }
 
         HorizontalDivider()
         Heading("App")

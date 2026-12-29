@@ -50,6 +50,7 @@ class RuleStore(private val context: Context) {
                 updateReminders = optBoolean("updateReminders", true),
                 notifyCalls = optBoolean("notifyCalls", false),
                 appearance = Appearance.entries.find { it.name == optString("appearance") } ?: Appearance.PHONE,
+                contactNotice = optBoolean("contactNotice", true),
             )
         }
         set(v) = edit {
@@ -64,6 +65,7 @@ class RuleStore(private val context: Context) {
             put("updateReminders", v.updateReminders)
             put("notifyCalls", v.notifyCalls)
             put("appearance", v.appearance.name)
+            put("contactNotice", v.contactNotice)
         }
 
     /** Do not mention an update before this time. */

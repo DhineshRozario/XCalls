@@ -139,7 +139,8 @@ The number tester uses the same order and names the step that decided the result
 - The same number cannot be added twice, also not when it is written in another way.
 - **Block** in Activity changes the exception if an exception decides about that number; otherwise it adds a rule.
   A button is shown only if it would change something.
-- Recent calls come from Solace's own Activity. Solace does not ask for access to the phone's call log.
+- Recent calls come from Solace's own Activity, and the form says so. Solace does not ask for access to the phone's call
+  log: Google Play allows that only for an app's core function, after a review.
 - Without Contacts access, Android 11 and newer do not ask Solace about saved contacts. With access, rules reach them
   only if the user chose that. The form for a rule or exception says so when a saved contact would still ring.
 
@@ -191,6 +192,15 @@ The number tester uses the same order and names the step that decided the result
 - A change made in Android's own settings applies to the next call and is shown when Solace is opened.
 - A setting that needs missing access is shown as off. The user's choice is kept and works again when access
   is given back, even if other settings were changed in between.
+
+### PERM-02 — Say what missing Contacts access means (r2.1)
+
+- While Solace has no Contacts access and at least one rule or exception exists, the Rules tab says what that means on this
+  Android version and offers **Allow Contacts access**. The user can close the notice; it does not come back.
+- Settings lists this for every Android version and marks the one of this phone:
+  - Android 10: a rule can also block a saved contact, and unknown callers always ring.
+  - Android 11 and newer: saved contacts ring even if a rule matches. To block one, allow Contacts access, then turn on
+    "apply rules to saved contacts" or add the number as an exception set to Block.
 
 ### PRIV-01 — Local app data and encryption at rest (r2.0)
 

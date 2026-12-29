@@ -21,6 +21,8 @@ data class AppSettings(
     val updateReminders: Boolean = true,
     val notifyCalls: Boolean = false,
     val appearance: Appearance = Appearance.PHONE,
+    /** Say on the Rules tab what missing Contacts access means, until the user closes it. */
+    val contactNotice: Boolean = true,
 ) {
     /** What can work with the access Android gives right now. Only for showing; the user's choices stay saved. */
     fun limitedTo(contacts: Boolean, contactsNeeded: Boolean, notifications: Boolean) = copy(
