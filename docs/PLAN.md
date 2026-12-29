@@ -79,7 +79,8 @@ App updates during the test do not restart the 14 days.
       cause is unknown, and it did not happen again in 657 repeated calls
 - [ ] Check on real phones: a silenced call, a hidden number, a saved contact, dual SIM
 - [ ] Check on real phones that encrypted data still opens after a restart and an app update
-- [ ] Check that updating from r1.0 keeps rules, history and contact behaviour
+- [ ] Update one real phone from r1.0 through Google Play first, and check that its rules still block, before all
+      testers get r2.0
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard
