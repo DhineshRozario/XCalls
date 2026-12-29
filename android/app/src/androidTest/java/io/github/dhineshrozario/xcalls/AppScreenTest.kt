@@ -148,7 +148,7 @@ class AppScreenTest {
         screen.onNodeWithText("Your saved contacts still ring").assertIsDisplayed()
         screen.onNodeWithText("Allow Contacts access").performClick()
         assertEquals(listOf(Access.CONTACTS), asked)
-        screen.onNodeWithText("Not now").performClick()
+        screen.onNodeWithContentDescription("Close notice").performClick()
         screen.onNodeWithText("Your saved contacts still ring").assertDoesNotExist()
 
         // Settings keeps the list, and says which entry is about this phone.
@@ -157,11 +157,35 @@ class AppScreenTest {
         screen.onNodeWithText("Android 11 and newer (this phone)").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun sectionsCollapseAndOpenAgain() {
+        state = state.copy(rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        show()
+        screen.onNodeWithText("Your rules (1)").performClick()
+        screen.onNodeWithText("07700900123").assertDoesNotExist()
+        screen.onNodeWithText("Unknown callers").assertIsDisplayed()
+        screen.onNodeWithText("Your rules (1)").performClick()
+        screen.onNodeWithText("07700900123").assertIsDisplayed()
+
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Permissions").performScrollTo().performClick()
+        screen.onNodeWithText("Call screening").assertDoesNotExist()
+        assertEquals(setOf(Section.PERMISSIONS), state.settings.closedSections)
+    }
+
+    @Test fun theProtectionCardOpensWhenTouchedAndExplainsItselfWhenOff() {
+        show()
+        screen.onNodeWithText("Outgoing calls are never affected", substring = true).assertDoesNotExist()
+        screen.onNodeWithText("Protection is on").performClick()
+        screen.onNodeWithText("Outgoing calls are never affected", substring = true).assertIsDisplayed()
+        screen.onNodeWithContentDescription("Protection").performClick()
+        screen.onNodeWithText("Every call rings", substring = true).assertIsDisplayed()
+    }
+
     @Test fun thereIsNoContactNoticeWithAccessOrWithoutRules() {
         show()
-        screen.onNodeWithText("Not now").assertDoesNotExist()
+        screen.onNodeWithContentDescription("Close notice").assertDoesNotExist()
         state = state.copy(contactsAllowed = true, rules = listOf(Rule(RuleType.EXACT, "07700900123")))
-        screen.onNodeWithText("Not now").assertDoesNotExist()
+        screen.onNodeWithContentDescription("Close notice").assertDoesNotExist()
     }
 
     @Test fun choosingGroupsAsksForContactsAccessFirst() {

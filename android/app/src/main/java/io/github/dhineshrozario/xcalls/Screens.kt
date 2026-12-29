@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +29,10 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
@@ -82,6 +84,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -173,6 +176,7 @@ fun XCallsApp(
                     onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
                 })
             }
+            fun isOpen(section: Section) = section !in state.settings.closedSections
             when (tab) {
                 0 -> {
                     item { StatusCard(state, onProtection) }
@@ -180,17 +184,19 @@ fun XCallsApp(
                         ContactNotice(ContactNote.of(state.sdk), onAllow = { onAccess(Access.CONTACTS) },
                             onClose = { onSettings(state.settings.copy(contactNotice = false)) })
                     }
-                    item { Heading("Your rules (${ordinary.size})") }
-                    if (ordinary.isEmpty()) item {
-                        Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
+                    item { SectionHeading("Your rules (${ordinary.size})", Section.RULES, state.settings, onSettings) }
+                    if (isOpen(Section.RULES)) {
+                        if (ordinary.isEmpty()) item {
+                            Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
+                        }
+                        else item {
+                            Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        cards(ordinary)
                     }
-                    else item {
-                        Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    cards(ordinary)
-                    item { Heading("Other callers") }
-                    item {
+                    item { SectionHeading("Other callers", Section.OTHER_CALLERS, state.settings, onSettings) }
+                    if (isOpen(Section.OTHER_CALLERS)) item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             OtherCallersRow("Unknown callers", "Not in your contacts, and no rule matches",
                                 state.settings.unknownCallers) { choosing = Reason.UNKNOWN_CALLER }
@@ -200,7 +206,6 @@ fun XCallsApp(
                     }
                 }
                 1 -> {
-                    item { Heading("Your exceptions (${exceptions.size})") }
                     item {
                         if (state.settings.useExceptions) Hint("These decide first, whatever your rules and settings say.")
                         else Text("Exceptions are off, so this list is ignored. Turn on Use exceptions in Settings.",
@@ -225,11 +230,14 @@ fun XCallsApp(
                             )
                         }
                     }
-                    if (exceptions.isEmpty()) item {
-                        Empty("No exceptions yet", "Tap Add exception to choose a contact or type a number, a range or a pattern. " +
-                            "It rings even if a rule would block it.")
+                    item { SectionHeading("Your exceptions (${exceptions.size})", Section.EXCEPTIONS, state.settings, onSettings) }
+                    if (isOpen(Section.EXCEPTIONS)) {
+                        if (exceptions.isEmpty()) item {
+                            Empty("No exceptions yet", "Tap Add exception to choose a contact or type a number, a range or a pattern. " +
+                                "It rings even if a rule would block it.")
+                        }
+                        cards(exceptions)
                     }
-                    cards(exceptions)
                 }
                 2 -> {
                     item {
@@ -284,6 +292,10 @@ fun XCallsApp(
     if (adding) RuleSheet(null, exception = tab == 1, state, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
+        // Show what was just added.
+        val section = if (it.exception) Section.EXCEPTIONS else Section.RULES
+        val closed = state.settings.closedSections
+        if (section in closed) onSettings(state.settings.copy(closedSections = closed - section))
     }
     editing?.let { i ->
         val old = state.rules.getOrNull(i) ?: return@let
@@ -294,23 +306,29 @@ fun XCallsApp(
     }
 }
 
+/** One line while protection is on. A touch shows the explanation. While it is off, the explanation always shows. */
 @Composable
 private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val on = state.protected
+    var open by rememberSaveable { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(
         containerColor = if (on) colors.tertiaryContainer else colors.errorContainer,
         contentColor = if (on) colors.onTertiaryContainer else colors.onErrorContainer,
     )) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null, Modifier.size(36.dp))
-                Spacer(Modifier.weight(1f))
-                // Without the Android role a switch would suggest that Solace can act on calls.
-                if (state.roleHeld) Switch(on, onProtection, Modifier.semantics { contentDescription = "Protection" })
-            }
-            Text(if (on) "Protection is on" else "Protection is off",
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Row(
+            (if (on) Modifier.clickable(onClickLabel = if (open) "Collapse" else "Expand") { open = !open } else Modifier)
+                .fillMaxWidth().padding(16.dp, 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null)
+            Text(if (on) "Protection is on" else "Protection is off", Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (on) Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+            // Without the Android role a switch would suggest that Solace can act on calls.
+            if (state.roleHeld) Switch(on, onProtection, Modifier.semantics { contentDescription = "Protection" })
+        }
+        if (open || !on) Column(Modifier.padding(16.dp, 0.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(when {
                 on -> "Incoming calls are checked against your rules and settings. Outgoing calls are never affected."
                 state.roleHeld -> "Every call rings. Your rules and settings are kept."
@@ -321,16 +339,32 @@ private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
     }
 }
 
+/** A heading that collapses or opens what is below it. The choice is saved. */
+@Composable
+internal fun SectionHeading(text: String, section: Section, settings: AppSettings, onSettings: (AppSettings) -> Unit) {
+    val closed = settings.closedSections
+    val open = section !in closed
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Collapse" else "Expand") {
+            onSettings(settings.copy(closedSections = if (open) closed + section else closed - section))
+        }.semantics { stateDescription = if (open) "Expanded" else "Collapsed" }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Heading(text, Modifier.weight(1f))
+        Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+    }
+}
+
 @Composable
 private fun ContactNotice(note: ContactNote, onAllow: () -> Unit, onClose: () -> Unit) =
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(note.title, style = MaterialTheme.typography.titleSmall)
-            Text(note.text, style = MaterialTheme.typography.bodySmall)
-            Row {
-                TextButton(onClick = onAllow) { Text("Allow Contacts access") }
-                TextButton(onClick = onClose) { Text("Not now") }
+        Column(Modifier.fillMaxWidth().padding(16.dp, 4.dp, 4.dp, 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(note.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Close notice") }
             }
+            Text(note.text, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAllow) { Text("Allow Contacts access") }
         }
     }
 

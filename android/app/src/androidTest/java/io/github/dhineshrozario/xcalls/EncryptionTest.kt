@@ -91,6 +91,12 @@ class EncryptionTest {
         assertTrue(RuleStore(context).settings.useExceptions)
     }
 
+    @Test fun collapsedSectionsAreRemembered() {
+        val settings = AppSettings(closedSections = setOf(Section.RULES, Section.APP))
+        RuleStore(context).settings = settings
+        assertEquals(settings, RuleStore(context).settings)
+    }
+
     @Test fun theSameDataLooksDifferentEachTime() = assertNotEquals(Vault.seal("same"), Vault.seal("same"))
 
     @Test fun withoutThisPhonesKeyNothingOpensAndNothingIsOverwritten() {

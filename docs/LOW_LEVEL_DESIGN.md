@@ -172,6 +172,7 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 | `favourites` | Favourites always ring. Boolean, default false | `true` |
 | `groups` | JSON array with the titles of contact groups that always ring | `["Family"]` |
 | `appearance` | `PHONE` (default), `LIGHT` or `DARK` | `DARK` |
+| `closed` | Collapsed sections, comma-separated. Default none | `RULES,APP` |
 | `contactNotice` | Show the notice about Contacts access. Boolean, default true | `false` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 

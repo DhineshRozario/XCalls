@@ -43,6 +43,14 @@ release r1.0.
 - Light and Dark win over the phone's setting inside Solace. They do not change the phone or other apps.
 - The choice applies at once to every screen and is kept after a restart.
 
+### THEME-02 — Collapsible sections (r2.1)
+
+- While protection is on, its card is one line with the switch. A touch opens or closes the explanation. While protection
+  is off, the explanation always shows.
+- The rules, other callers, exceptions, and each part of Settings collapse and open with a touch on their heading. The
+  heading keeps the number of rules or exceptions. The choice is remembered.
+- The notice about Contacts access (PERM-02) has a close button.
+
 ### CALL-01 — Unknown callers (r2.0)
 
 - An unknown caller is a visible number that is not in the user's contacts and that no rule

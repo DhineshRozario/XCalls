@@ -53,65 +53,66 @@ internal fun SettingsPanel(
     val links = LocalUriHandler.current
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Heading("Calls")
-        SwitchRow("Protection", "When off, every call rings. Your rules and settings are kept.",
-            state.protected, onProtection)
-        SwitchRow("Use exceptions", "When off, the whole exception list is ignored, favourites included. The list is kept.",
-            settings.useExceptions) { onSettings(settings.copy(useExceptions = it)) }
-        SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring. Needs Contacts access.",
-            settings.rulesApplyToContacts) { onSettings(settings.copy(rulesApplyToContacts = it)) }
-        if (state.contactsNeeded) {
-            Hint("Android 10 does not tell Solace who your contacts are. Without Contacts access, a rule can also " +
-                "block a saved contact, and unknown callers always ring.")
-            TextButton(onClick = { onAccess(Access.CONTACTS) }) { Text("Allow Contacts access") }
-        }
-        SwitchRow("Notify me", "Show a silent notification when a call is blocked or silenced.",
-            settings.notifyCalls) { onSettings(settings.copy(notifyCalls = it)) }
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onChooseRegions).padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Regions")
-                Hint("For numbers without a country code: " + state.regions.joinToString(", ", transform = Regions::label))
+        SettingsSection("Calls", Section.CALLS, settings, onSettings) {
+            SwitchRow("Protection", "When off, every call rings. Your rules and settings are kept.",
+                state.protected, onProtection)
+            SwitchRow("Use exceptions", "When off, the whole exception list is ignored, favourites included. The list is kept.",
+                settings.useExceptions) { onSettings(settings.copy(useExceptions = it)) }
+            SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring. Needs Contacts access.",
+                settings.rulesApplyToContacts) { onSettings(settings.copy(rulesApplyToContacts = it)) }
+            if (state.contactsNeeded) {
+                Hint("Android 10 does not tell Solace who your contacts are. Without Contacts access, a rule can also " +
+                    "block a saved contact, and unknown callers always ring.")
+                TextButton(onClick = { onAccess(Access.CONTACTS) }) { Text("Allow Contacts access") }
             }
-            Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            SwitchRow("Notify me", "Show a silent notification when a call is blocked or silenced.",
+                settings.notifyCalls) { onSettings(settings.copy(notifyCalls = it)) }
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onChooseRegions).padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Regions")
+                    Hint("For numbers without a country code: " + state.regions.joinToString(", ", transform = Regions::label))
+                }
+                Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = onTestNumber) { Text("Test a number") }
         }
-        TextButton(onClick = onTestNumber) { Text("Test a number") }
-
         HorizontalDivider()
-        Heading("Call history")
-        SwitchRow("Keep call history", "The last 100 checked calls, stored only on this phone.", settings.keepHistory) {
-            onSettings(settings.copy(keepHistory = it))
-            offerDelete = !it && state.calls.isNotEmpty()
+        SettingsSection("Call history", Section.HISTORY, settings, onSettings) {
+            SwitchRow("Keep call history", "The last 100 checked calls, stored only on this phone.", settings.keepHistory) {
+                onSettings(settings.copy(keepHistory = it))
+                offerDelete = !it && state.calls.isNotEmpty()
+            }
         }
-
         HorizontalDivider()
-        Heading("Permissions")
-        Hint("Tap one to change it in Android. Settings that need it turn off without it, and come back with it.")
-        AccessRow("Call screening", "Needed to silence or block calls.", state.roleHeld) { onAccess(Access.CALLS) }
-        AccessRow("Contacts", "Only used to recognise saved contacts and favourites.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
-        AccessRow("Notifications", "Only used for Notify me.", state.notificationsAllowed) { onAccess(Access.NOTIFICATIONS) }
-        Text("Without Contacts access", style = MaterialTheme.typography.titleSmall)
-        ContactNote.entries.forEach { note ->
+        SettingsSection("Permissions", Section.PERMISSIONS, settings, onSettings) {
+            Hint("Tap one to change it in Android. Settings that need it turn off without it, and come back with it.")
+            AccessRow("Call screening", "Needed to silence or block calls.", state.roleHeld) { onAccess(Access.CALLS) }
+            AccessRow("Contacts", "Only used to recognise saved contacts and favourites.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
+            AccessRow("Notifications", "Only used for Notify me.", state.notificationsAllowed) { onAccess(Access.NOTIFICATIONS) }
+            Text("Without Contacts access", style = MaterialTheme.typography.titleSmall)
+            ContactNote.entries.forEach { note ->
+                Column {
+                    Text(note.versions + if (note == ContactNote.of(state.sdk)) " (this phone)" else "")
+                    Hint(note.text)
+                }
+            }
+        }
+        HorizontalDivider()
+        SettingsSection("App", Section.APP, settings, onSettings) {
+            VersionDetails()
+            AppearanceChoice(settings.appearance) { onSettings(settings.copy(appearance = it)) }
+            SwitchRow("Update reminders", "Ask once a day when a new version is on Google Play.",
+                settings.updateReminders) { onSettings(settings.copy(updateReminders = it)) }
             Column {
-                Text(note.versions + if (note == ContactNote.of(state.sdk)) " (this phone)" else "")
-                Hint(note.text)
+                TextButton(onClick = onCheckForUpdate) { Text("Check for updates") }
+                // Opening a link throws if the phone has no browser; that must not crash the app.
+                TextButton(onClick = { runCatching { links.openUri(PRIVACY_POLICY_URL) } }) { Text("Privacy policy") }
+                TextButton(onClick = { runCatching { links.openUri(LICENCES_URL) } }) { Text("Open source licences") }
             }
-        }
-
-        HorizontalDivider()
-        Heading("App")
-        VersionDetails()
-        AppearanceChoice(settings.appearance) { onSettings(settings.copy(appearance = it)) }
-        SwitchRow("Update reminders", "Ask once a day when a new version is on Google Play.",
-            settings.updateReminders) { onSettings(settings.copy(updateReminders = it)) }
-        Column {
-            TextButton(onClick = onCheckForUpdate) { Text("Check for updates") }
-            // Opening a link throws if the phone has no browser; that must not crash the app.
-            TextButton(onClick = { runCatching { links.openUri(PRIVACY_POLICY_URL) } }) { Text("Privacy policy") }
-            TextButton(onClick = { runCatching { links.openUri(LICENCES_URL) } }) { Text("Open source licences") }
         }
     }
 
@@ -122,6 +123,13 @@ internal fun SettingsPanel(
         confirmButton = { TextButton(onClick = { onClearCalls(); offerDelete = false }) { Text("Delete") } },
         dismissButton = { TextButton(onClick = { offerDelete = false }) { Text("Keep") } },
     )
+}
+
+@Composable
+private fun SettingsSection(title: String, section: Section, settings: AppSettings, onSettings: (AppSettings) -> Unit,
+                            content: @Composable () -> Unit) {
+    SectionHeading(title, section, settings, onSettings)
+    if (section !in settings.closedSections) content()
 }
 
 /** Android's own record of the installed version, and of when it was installed or last updated on this phone. */
