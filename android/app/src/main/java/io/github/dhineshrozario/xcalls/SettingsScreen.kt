@@ -19,13 +19,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 internal fun SettingsPanel(
@@ -84,6 +88,7 @@ internal fun SettingsPanel(
 
         HorizontalDivider()
         Heading("App")
+        VersionDetails()
         SwitchRow("Update reminders", "Ask once a day when a new version is on Google Play.",
             settings.updateReminders) { onSettings(settings.copy(updateReminders = it)) }
         Column {
@@ -101,6 +106,17 @@ internal fun SettingsPanel(
         confirmButton = { TextButton(onClick = { onClearCalls(); offerDelete = false }) { Text("Delete") } },
         dismissButton = { TextButton(onClick = { offerDelete = false }) { Text("Keep") } },
     )
+}
+
+/** Android's own record of the installed version, and of when it was installed or last updated on this phone. */
+@Composable
+private fun VersionDetails() {
+    val context = LocalContext.current
+    val app = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
+    Column {
+        Text("Version ${app.versionName} (build ${app.longVersionCode})")
+        Hint("Last updated on this phone: " + DateFormat.getDateInstance().format(Date(app.lastUpdateTime)))
+    }
 }
 
 @Composable

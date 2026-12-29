@@ -74,14 +74,18 @@ App updates during the test do not restart the 14 days.
 - [x] Rules from r1.0 follow the first region the user chooses, and the screen says so
 - [x] Automated tests pass, [pull request 10](https://github.com/DhineshRozario/XCalls/pull/10) merged
 
+### Version details
+- [x] ABOUT-01: Settings shows the version, build number and date of the last update on this phone
+- [ ] Automated tests pass, pull request merged
+
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the
       cause is unknown, and it did not happen again in 657 repeated calls
 - [ ] Check on real phones: a silenced call, a hidden number, a saved contact, dual SIM
 - [ ] Check on real phones that encrypted data still opens after a restart and an app update
-- [ ] Update one real phone from r1.0 through Google Play first, and check that its rules still block, before all
-      testers get r2.0. First try, 29 December 2026: the update installed, but no rules were shown. Not yet known
-      whether r1.0 had any. **r2.0 stays in internal testing until this is explained**
+- [x] Update one real phone from r1.0 through Google Play first, before all testers get r2.0. On the first try no rules
+      were shown, cause not found. The owner checked the update again on 29 December 2026 and found it fine
+- [ ] Release the build with the version details to the closed testers, and tell them by email or WhatsApp
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard

@@ -2,6 +2,7 @@ package io.github.dhineshrozario.xcalls
 
 import android.Manifest
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -17,6 +18,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule as TestRule
 import org.junit.Test
 import org.junit.rules.ExternalResource
+import java.text.DateFormat
+import java.util.Date
 
 /** Changes settings on the real screen and checks what was saved. */
 class SettingsTest {
@@ -81,6 +84,14 @@ class SettingsTest {
         screen.onNodeWithText("Delete").performClick()
         screen.waitForIdle()
         assertEquals(0, RuleStore(context).calls().size)
+    }
+
+    @Test fun theInstalledVersionAndItsDateAreShown() {
+        openSettings()
+        val app = context.packageManager.getPackageInfo(context.packageName, 0)
+        val date = DateFormat.getDateInstance().format(Date(app.lastUpdateTime))
+        screen.onNodeWithText("Version ${app.versionName} (build ${app.longVersionCode})").performScrollTo().assertIsDisplayed()
+        screen.onNodeWithText("Last updated on this phone: $date").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun updateRemindersCanBeTurnedOffAndOn() {
