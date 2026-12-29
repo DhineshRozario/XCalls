@@ -47,9 +47,10 @@ release r1.0.
 
 - While protection is on, its card is one line with the switch. A touch opens or closes the explanation. While protection
   is off, the explanation always shows.
-- The rules, other callers, exceptions, and each part of Settings collapse and open with a touch on their heading. The
-  heading keeps the number of rules or exceptions. The choice is remembered.
-- The notice about Contacts access (PERM-02) has a close button.
+- The rules, other callers, exceptions, favourites and groups, and each part of Settings collapse and open with a touch on
+  their heading. The heading keeps the number of rules or exceptions. The choice is remembered.
+- An arrow marks everything that collapses, also a repeated caller in Activity. A cross removes a card for good.
+- The notice about Contacts access (PERM-02) has both.
 
 ### CALL-01 — Unknown callers (r2.0)
 

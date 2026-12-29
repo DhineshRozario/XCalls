@@ -7,7 +7,7 @@ enum class CallAction { RING, SILENCE, BLOCK }
 enum class Appearance { PHONE, LIGHT, DARK }
 
 /** The parts of the screens that can be collapsed. */
-enum class Section { RULES, OTHER_CALLERS, EXCEPTIONS, CALLS, HISTORY, PERMISSIONS, APP }
+enum class Section { CONTACT_NOTICE, FROM_CONTACTS, RULES, OTHER_CALLERS, EXCEPTIONS, CALLS, HISTORY, PERMISSIONS, APP }
 
 data class AppSettings(
     val protection: Boolean = true,

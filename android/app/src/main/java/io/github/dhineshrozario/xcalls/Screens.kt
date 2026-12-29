@@ -181,7 +181,7 @@ fun XCallsApp(
                 0 -> {
                     item { StatusCard(state, onProtection) }
                     if (state.showContactNotice) item {
-                        ContactNotice(ContactNote.of(state.sdk), onAllow = { onAccess(Access.CONTACTS) },
+                        ContactNotice(ContactNote.of(state.sdk), state.settings, onSettings, onAllow = { onAccess(Access.CONTACTS) },
                             onClose = { onSettings(state.settings.copy(contactNotice = false)) })
                     }
                     item { SectionHeading("Your rules (${ordinary.size})", Section.RULES, state.settings, onSettings) }
@@ -211,7 +211,8 @@ fun XCallsApp(
                         else Text("Exceptions are off, so this list is ignored. Turn on Use exceptions in Settings.",
                             color = MaterialTheme.colorScheme.error)
                     }
-                    item {
+                    item { SectionHeading("From your contacts", Section.FROM_CONTACTS, state.settings, onSettings) }
+                    if (isOpen(Section.FROM_CONTACTS)) item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             Column(Modifier.padding(16.dp, 8.dp)) {
                                 SwitchRow("Favourites always ring", "Contacts with a star on this phone, also those you add later. Needs Contacts access.",
@@ -324,7 +325,7 @@ private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
             Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null)
             Text(if (on) "Protection is on" else "Protection is off", Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if (on) Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+            if (on) Arrow(open)
             // Without the Android role a switch would suggest that Solace can act on calls.
             if (state.roleHeld) Switch(on, onProtection, Modifier.semantics { contentDescription = "Protection" })
         }
@@ -342,31 +343,44 @@ private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
 /** A heading that collapses or opens what is below it. The choice is saved. */
 @Composable
 internal fun SectionHeading(text: String, section: Section, settings: AppSettings, onSettings: (AppSettings) -> Unit) {
-    val closed = settings.closedSections
-    val open = section !in closed
-    Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Collapse" else "Expand") {
-            onSettings(settings.copy(closedSections = if (open) closed + section else closed - section))
-        }.semantics { stateDescription = if (open) "Expanded" else "Collapsed" }.padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(Modifier.fillMaxWidth().sectionToggle(section, settings, onSettings).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
         Heading(text, Modifier.weight(1f))
-        Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+        Arrow(section !in settings.closedSections)
     }
 }
 
+private fun Modifier.sectionToggle(section: Section, settings: AppSettings, onSettings: (AppSettings) -> Unit): Modifier {
+    val closed = settings.closedSections
+    val open = section !in closed
+    return clickable(onClickLabel = if (open) "Collapse" else "Expand") {
+        onSettings(settings.copy(closedSections = if (open) closed + section else closed - section))
+    }.semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
+}
+
+/** Points down when there is more to open. The row around it says so to a screen reader. */
 @Composable
-private fun ContactNotice(note: ContactNote, onAllow: () -> Unit, onClose: () -> Unit) =
+private fun Arrow(open: Boolean) =
+    Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+
+@Composable
+private fun ContactNotice(note: ContactNote, settings: AppSettings, onSettings: (AppSettings) -> Unit,
+                          onAllow: () -> Unit, onClose: () -> Unit) {
+    val open = Section.CONTACT_NOTICE !in settings.closedSections
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp, 4.dp, 4.dp, 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.sectionToggle(Section.CONTACT_NOTICE, settings, onSettings), verticalAlignment = Alignment.CenterVertically) {
                 Text(note.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Arrow(open)
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Close notice") }
             }
-            Text(note.text, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onAllow) { Text("Allow Contacts access") }
+            if (open) {
+                Text(note.text, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onAllow) { Text("Allow Contacts access") }
+            }
         }
     }
+}
 
 @Composable
 internal fun Heading(text: String, modifier: Modifier = Modifier) =
@@ -493,12 +507,15 @@ private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, offer
                     tint = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             },
             trailingContent = {
-                if (offer != null) {
-                    val label = if (offer == CallAction.RING) "Always ring" else "Block"
-                    // A screen reader also says which caller the button is for.
-                    TextButton(onClick = { onRule(offer) }, Modifier.semantics { contentDescription = "$label ${call.number}" }) {
-                        Text(label)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (offer != null) {
+                        val label = if (offer == CallAction.RING) "Always ring" else "Block"
+                        // A screen reader also says which caller the button is for.
+                        TextButton(onClick = { onRule(offer) }, Modifier.semantics { contentDescription = "$label ${call.number}" }) {
+                            Text(label)
+                        }
                     }
+                    if (repeated) Arrow(open)
                 }
             },
         )

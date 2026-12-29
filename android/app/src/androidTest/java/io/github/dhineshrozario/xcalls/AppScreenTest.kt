@@ -148,6 +148,11 @@ class AppScreenTest {
         screen.onNodeWithText("Your saved contacts still ring").assertIsDisplayed()
         screen.onNodeWithText("Allow Contacts access").performClick()
         assertEquals(listOf(Access.CONTACTS), asked)
+        // The arrow makes it small; the cross removes it.
+        screen.onNodeWithText("Your saved contacts still ring").performClick()
+        screen.onNodeWithText("Allow Contacts access").assertDoesNotExist()
+        screen.onNodeWithText("Your saved contacts still ring").performClick()
+        screen.onNodeWithText("Allow Contacts access").assertIsDisplayed()
         screen.onNodeWithContentDescription("Close notice").performClick()
         screen.onNodeWithText("Your saved contacts still ring").assertDoesNotExist()
 
