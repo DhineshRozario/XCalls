@@ -20,7 +20,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,7 +75,8 @@ private fun TimeDialog(title: String, minute: Int, onDismiss: () -> Unit, onSave
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { TimeInput(time, Modifier.verticalScroll(rememberScrollState())) },
+        // Not TimeInput: typing another hour there turns PM into AM.
+        text = { TimePicker(time, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton({ onSave(time.hour * 60 + time.minute) }) { Text("OK") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )

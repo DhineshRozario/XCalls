@@ -5,7 +5,6 @@ import android.text.format.DateFormat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -162,11 +161,11 @@ class AddRuleTest {
         // Change the first time, then make it work all day.
         screen.onNodeWithText("Whole country · Block · ", substring = true).performClick()
         screen.onNodeWithText("From ", substring = true).performSemanticsAction(SemanticsActions.OnClick)
-        screen.onNode(hasContentDescription("for hour", substring = true) and hasSetTextAction()).performTextReplacement("11")
+        screen.onNode(hasContentDescription("11 ", substring = true)).performClick() // on the clock face
         screen.onNodeWithText("OK").performSemanticsAction(SemanticsActions.OnClick)
         screen.waitForIdle()
         save()
-        // The field keeps "PM" on a phone with a 12-hour clock.
+        // The evening stays the evening on a phone with a 12-hour clock.
         val eleven = if (DateFormat.is24HourFormat(context)) 11 else 23
         assertEquals(listOf(night.copy(hours = Hours(eleven * 60, 9 * 60))), RuleStore(context).load())
 
