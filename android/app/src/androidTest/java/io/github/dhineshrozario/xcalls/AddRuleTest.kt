@@ -1,12 +1,16 @@
 package io.github.dhineshrozario.xcalls
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
@@ -30,12 +34,22 @@ class AddRuleTest {
     @get:TestRule(order = 1)
     val screen = createAndroidComposeRule<MainActivity>()
 
+    private fun choose(text: String) = screen.onNode(hasText(text) and isSelectable()).performScrollTo().performClick()
+
+    private fun save() {
+        // Not a tap at a position: the keyboard may still be moving the button, and then the tap misses it.
+        screen.onNodeWithText("Save rule").performSemanticsAction(SemanticsActions.OnClick)
+        screen.waitForIdle()
+    }
+
     private fun add(tab: String?, fields: List<Pair<String, String>>) {
         screen.onNodeWithContentDescription("Add rule").performClick()
-        if (tab != null) screen.onNodeWithText(tab).performClick()
+        // Rules in the list show the same words, but only the form's choices can be selected.
+        if (tab != null) choose(tab)
         fields.forEach { (label, text) -> screen.onNodeWithText(label).performTextInput(text) }
-        screen.onNodeWithText("Save rule").performScrollTo().performClick()
-        screen.waitForIdle()
+        save()
+        // If the form closed, a missing rule means that saving failed.
+        screen.onNodeWithText("New rule").assertDoesNotExist()
     }
 
     @Test fun addsAllThreeRuleTypesAndTestsANumber() {
@@ -46,9 +60,10 @@ class AddRuleTest {
             listOf(RuleType.EXACT, RuleType.RANGE, RuleType.REGEX),
             RuleStore(context).load().map { it.type },
         )
-        screen.onNodeWithText("Blocking rules (3)").assertIsDisplayed()
+        screen.onNodeWithText("Your rules (3)").assertIsDisplayed()
 
-        screen.onNodeWithText("Test").performClick()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Test a number").performScrollTo().performClick()
         screen.onNodeWithText("Phone number").performTextInput("08451234567")
         screen.onNodeWithText("Blocked by pattern 08451.*").assertIsDisplayed()
     }
@@ -56,7 +71,8 @@ class AddRuleTest {
     @Test fun startsWithRuleShowsInTheTester() {
         add("Starts with", listOf("First digits" to "0845"))
         assertEquals(listOf(Rule(RuleType.PREFIX, "0845")), RuleStore(context).load())
-        screen.onNodeWithText("Test").performClick()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Test a number").performScrollTo().performClick()
         screen.onNodeWithText("Phone number").performTextInput("08451234567")
         screen.onNodeWithText("Blocked: starts with 0845").assertIsDisplayed()
     }
@@ -64,18 +80,26 @@ class AddRuleTest {
     @Test fun ruleCanBeTurnedOffEditedAndTurnedOn() {
         add(null, listOf("Phone number" to "07700900123"))
         screen.onNodeWithContentDescription("Use rule 07700900123").performClick()
-        screen.onNodeWithText("Fixed number · Off", substring = true).assertExists()
+        screen.onNodeWithText("Fixed number · Block · Off", substring = true).assertExists()
 
         screen.onNodeWithText("07700900123").performClick()
         screen.onNodeWithText("Phone number").performTextReplacement("07700900124")
-        screen.onNodeWithText("Save rule").performScrollTo().performClick()
-        screen.waitForIdle()
+        save()
         assertEquals("editing keeps the rule off",
             listOf(Rule(RuleType.EXACT, "07700900124", active = false)), RuleStore(context).load())
 
         screen.onNodeWithContentDescription("Use rule 07700900124").performClick()
         screen.waitForIdle()
         assertEquals(listOf(Rule(RuleType.EXACT, "07700900124")), RuleStore(context).load())
+    }
+
+    @Test fun ruleCanSilenceInsteadOfBlock() {
+        add(null, listOf("Phone number" to "07700900123"))
+        screen.onNodeWithText("Fixed number · Block").performClick()
+        choose("Silence")
+        save()
+        assertEquals(listOf(Rule(RuleType.EXACT, "07700900123", action = CallAction.SILENCE)), RuleStore(context).load())
+        screen.onNodeWithText("Fixed number · Silence").assertIsDisplayed()
     }
 
     @Test fun deletesARule() {

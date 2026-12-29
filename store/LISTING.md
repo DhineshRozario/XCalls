@@ -38,7 +38,13 @@ Identification, add a rule, then tap "Reload block list".
 the device (up to 100 incoming calls) and can be cleared in the app.
 **App Privacy (Apple):** verify the final disclosures against the submitted iOS build.
 
-**Screenshots:** take them from a real device once the app is installed.
+**Screenshots:** see [Google Play images](#google-play-images).
+
+## Google Play images
+
+[images](images) holds the 512 x 512 icon, the 1024 x 500 feature graphic and five phone screenshots. The
+screenshots show r2.0, so upload them only when r2.0 is released. They come from the emulator tests, which
+publish them to the `ci-screenshots` branch as `show-*.png`.
 
 ## Google Play text for r2.0
 
@@ -57,24 +63,29 @@ What you can do:
 - Block a range of numbers, useful when telemarketing or spam calls come from similar numbers
 - Block numbers that start with the same digits, such as an area code
 - Block with a pattern (regular expression) if you need more control
+- Choose for each rule whether to block the call or just silence it
 - Silence or block unknown callers and hidden numbers
 - Turn single rules, or all protection, on and off at any time
 - Test any number before you rely on your rules
 - See which incoming calls were blocked, silenced or allowed
+- Get a silent notification when a call is blocked, if you want one
 
 You decide what gets blocked. Solace does not use a spam database. Every call rings unless your rules or settings say otherwise.
 
 Only incoming calls are checked. Outgoing calls are never affected. Saved contacts always ring unless you choose to apply your rules to them.
 
-Private by design: your rules and call activity stay on your phone. No account, no ads, no tracking.
+Private by design: your rules and call activity stay on your phone, encrypted. No account, no ads, no tracking.
 
 To get started, tap "Turn on protection", choose Solace as your caller ID and spam app, then add a rule.
 
 **Release notes (500 max):**
 
 - Turn protection on or off at any time
+- Choose block or silence for each rule
 - Silence or block unknown callers and hidden numbers
 - Turn single rules on or off, and edit them
 - New "starts with" rules
 - Choose whether rules apply to saved contacts
+- Optional notifications for blocked calls
+- Your saved data is now encrypted
 - Optional daily reminder when an update is available

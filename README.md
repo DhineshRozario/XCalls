@@ -1,130 +1,237 @@
-# Solace
+<p align="center">
+  <img src="store/images/feature-graphic-1024x500.png" alt="Solace: a calmer way to block calls" width="100%">
+</p>
 
-Solace is a call-blocking app for Android and iOS. It blocks a fixed number, a number range or a
-regular expression.
-Design details: [LOW_LEVEL_DESIGN.md](docs/LOW_LEVEL_DESIGN.md).
-Android product requirements and acceptance scenarios: [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md).
-You can build both apps online with GitHub Actions, so a Windows laptop is enough.
+<p align="center">
+  <b>Block unwanted calls by number, range, first digits or pattern.</b><br>
+  No account. No ads. No tracking. Your rules and call history stay on your phone, encrypted.
+</p>
 
-## 1. Set up your laptop (once)
-In PowerShell:
+<p align="center">
+  <a href="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml"><img src="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml/badge.svg?branch=main" alt="Android build status"></a>
+  <img src="https://img.shields.io/badge/Android-10%2B-1F2A5C" alt="Android 10 or newer">
+  <img src="https://img.shields.io/badge/iOS-16%2B-1F2A5C" alt="iOS 16 or newer">
+  <img src="https://img.shields.io/badge/internet%20permission-none-2E7D4F" alt="No internet permission on Android">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FF6B57" alt="MIT license"></a>
+</p>
 
-```powershell
-winget install --id Git.Git -e
-winget install --id GitHub.cli -e
-```
-Close PowerShell, open it again, then sign in:
-```powershell
-gh auth login
-```
+<p align="center">
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#how-a-call-is-decided">How it works</a> &nbsp;·&nbsp;
+  <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
+  <a href="#get-started">Get started</a> &nbsp;·&nbsp;
+  <a href="docs/PLAN.md">Plan</a> &nbsp;·&nbsp;
+  <a href="docs/BUILDING.md">Build it</a>
+</p>
 
-## 2. Get the code
-If `F:\MyExperiments\XCalls` is empty or does not exist:
-```powershell
-gh repo clone DhineshRozario/XCalls F:\MyExperiments\XCalls
-cd F:\MyExperiments\XCalls
-```
-If it already has files:
-```powershell
-cd F:\MyExperiments\XCalls
-git status
-git pull
-```
-If `git status` says it is not a repository, rename that folder and clone as above.
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/images/rules.png" alt="Rules tab: each rule blocks or silences and has its own switch" width="200"></td>
+    <td align="center"><img src="docs/images/add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
+    <td align="center"><img src="docs/images/settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
+    <td align="center"><img src="docs/images/dark.png" alt="Rules tab in dark mode" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Your rules</b></td>
+    <td align="center"><b>Add a rule</b></td>
+    <td align="center"><b>Settings</b></td>
+    <td align="center"><b>Dark mode</b></td>
+  </tr>
+</table>
 
-## 3. Build the Android app online
-```powershell
-gh workflow run android.yml
-Start-Sleep 10
-gh run list --workflow android.yml --limit 1
-gh run watch
-```
-Pick the running build when asked (about 3 minutes). Then download the APK:
-```powershell
-$id = gh run list --workflow android.yml --status success --limit 1 --json databaseId --jq ".[0].databaseId"
-gh run download $id -n xcalls-debug-apk -D "apk-$id"
-explorer "apk-$id"
-```
+> [!NOTE]
+> Version r1.0 is in an invitation-only closed test on Google Play. Features marked
+> **r2.0** are built and tested here, and are not in the test version yet. Screenshots show r2.0 on Android.
 
-### Install on your phone (Android 10+)
-1. Copy `app-debug.apk` to the phone (USB, or upload it to your own Drive).
-2. Open it and allow installation from that source.
-3. Open Solace, tap **Turn on protection**, choose Solace and confirm.
-4. To block numbers that are in your Contacts too, turn on **Settings > Apply rules to saved contacts**.
+## Features
 
-Solace uses the app ID `io.github.dhineshrozario.xcalls`; old NoRing test installs are separate
-apps, and their rules are not migrated. Each online debug build is signed with a new key, so
-uninstall Solace before installing a later debug build; this deletes Solace's local rules.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🚫 Block by rule</h3>
+      <ul>
+        <li><b>One number</b>, such as <code>07700 900123</code></li>
+        <li><b>A range</b>, from a first to a last number, even a billion numbers wide on Android</li>
+        <li><b>Starts with</b>, such as <code>0845</code> or <code>+1</code> <sub><b>r2.0</b></sub></li>
+        <li><b>A pattern</b> (regular expression), for full control</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🎛️ Control each rule</h3>
+      <ul>
+        <li>Choose <b>block</b> or <b>silence</b> for each rule <sub><b>r2.0</b></sub></li>
+        <li>Turn a rule off without deleting it <sub><b>r2.0</b></sub></li>
+        <li>Tap a rule to edit it <sub><b>r2.0</b></sub></li>
+        <li>Delete a rule, and undo if it was a mistake</li>
+        <li>Block a caller straight from the call history</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🛡️ Protection switch <sub>r2.0</sub></h3>
+      <ul>
+        <li>Turn all protection on or off at any time</li>
+        <li>While it is off, every call rings</li>
+        <li>Your rules and settings are kept for later</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <h3>🔕 Unknown and hidden callers <sub>r2.0</sub></h3>
+      <ul>
+        <li>Choose <b>ring</b>, <b>silence</b> or <b>block</b> for each</li>
+        <li>A silenced call does not ring, but still shows on screen and in the call log</li>
+        <li>Solace warns you first, because you could miss a wanted call</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>👥 Saved contacts</h3>
+      <ul>
+        <li>People in your contacts always ring by default</li>
+        <li>You can choose to apply your rules to them too</li>
+        <li>They are never treated as unknown callers</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <h3>🔎 Test a number</h3>
+      <ul>
+        <li>Open it from Settings <sub><b>r2.0</b></sub></li>
+        <li>Type any number to see what would happen to the call</li>
+        <li>See the reason, such as the exact rule that blocks it</li>
+        <li>It uses the same logic as real calls</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>📋 Call history</h3>
+      <ul>
+        <li>The last 100 checked calls: blocked, silenced or allowed</li>
+        <li>A repeat caller is listed once, with a count; tap to see each call <sub><b>r2.0</b></sub></li>
+        <li>Stored only on your phone, and cleared whenever you like</li>
+        <li>Can be turned off completely <sub><b>r2.0</b></sub></li>
+      </ul>
+    </td>
+    <td valign="top">
+      <h3>⬆️ Update reminders <sub>r2.0</sub></h3>
+      <ul>
+        <li>See when a new version is on Google Play</li>
+        <li>Update, be reminded tomorrow, or turn reminders off</li>
+        <li>The app never makes you wait for an update</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🔔 Quiet notifications <sub>r2.0</sub></h3>
+      <ul>
+        <li>Know when a call was blocked or silenced, without a sound</li>
+        <li>One notification per caller, with a count</li>
+        <li>Off until you turn it on</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <h3>🔒 Encrypted on your phone <sub>r2.0</sub></h3>
+      <ul>
+        <li>Rules, settings and history are encrypted</li>
+        <li>They can only be opened on the same phone</li>
+        <li>Uninstalling Solace deletes them</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-### Prepare a Google Play release
-The Play release flow uses an Android App Bundle (`.aab`), not the debug APK. Follow
-[store/PUBLISHING.md](store/PUBLISHING.md) to configure signing secrets, then push a tested release
-tag such as `r1.0`. The workflow builds a signed AAB artifact; upload it manually to Play Console.
+<details>
+<summary><b>Android and iPhone compared</b></summary>
+<br>
 
-## 4. Build the iOS app online
-```powershell
-gh workflow run ios.yml
-Start-Sleep 10
-gh run watch
-```
-This compiles the app and runs its tests on a simulator. It does **not** give you a file you can
-install on an iPhone.
+| | Android | iPhone |
+|---|:---:|:---:|
+| Block a number, a range or a pattern | ✅ | ✅ |
+| "Starts with" rules | ✅ | Use a range |
+| Turn single rules on or off, edit rules | ✅ | – |
+| Silence instead of block, for each rule | ✅ | Not offered by iOS |
+| Silence or block unknown and hidden callers | ✅ | – |
+| Call history and notifications | ✅ | Not offered by iOS |
+| Encrypted saved data | ✅ | – |
+| Very large ranges | ✅ | Up to 2,000,000 numbers |
+| When rules are checked | As each call arrives | From a list loaded earlier |
 
-To get it on your iPhone you need the Apple Developer Program (US$99 a year). Follow the
-App Store section of [store/PUBLISHING.md](store/PUBLISHING.md), add the four secrets, then:
-```powershell
-gh workflow run release.yml -f platform=ios
-```
-The build appears in the TestFlight app. This release step has not been run yet.
-
-## 5. How blocking works
-| | Android | iOS |
-|---|---|---|
-| When a call arrives | The phone asks Solace, which checks your rules | iOS checks a list Solace loaded earlier |
-| After changing rules | Applies at once | The app reloads the list |
-| Turn it on | Tap **Turn on protection** | Enable Solace under Call Blocking & Identification in Settings |
-
-Saved contacts always ring on Android unless you turn on **Apply rules to saved contacts**. In
-**Settings** you can also turn protection off, and choose whether unknown callers and hidden numbers
-ring, are silenced, or are blocked.
-
-See [docs/PLAN.md](docs/PLAN.md) for what is planned next.
-
-### Rule format
-Write numbers as `+447700900123` or `07700900123`. The default country code is 44.
-
-| Type | Android | iOS |
-|---|---|---|
-| Fixed number | `+447700900123` | `+447700900123` |
-| Range (both ends included, same length) | start `+442079460000`, end `+442079460999` | same |
-| Starts with | `0845` or `+44845` | not available; use a range |
-| Regex (matched against the whole international or national number) | `\+44845\d{7}` or `0845\d{7}` | either form, plus a from/to range |
-
-On iOS, enable Solace in Settings > Phone > Call Blocking & Identification (iOS 16/17), or
-Settings > Apps > Phone > Call Blocking & Identification (iOS 18+). The Solace status must say
-**Active**. Each iOS regex needs a from/to range, and all rules together can cover up to 2,000,000
-numbers.
 Apple developer forum reports say iOS 26 may let a blocked number ring if you have called it before.
 
-## 6. Test it
-### Android
-1. Add a fixed rule for a second phone's number. Check that number is not in your Contacts.
-2. Use **Test** in the app: it should say Blocked.
-3. Call from the second phone. It should not ring, and the **Activity** tab should list it.
+</details>
 
-### iPhone
-1. Add a fixed rule for a second phone's number.
-2. Enable Solace under **Call Blocking & Identification** in Settings and confirm the app says
-   **Active**.
-3. Call from the second phone. It should not ring. iOS does not provide Solace with a blocked-call
-   activity log.
+<details>
+<summary><b>How to write rules</b></summary>
+<br>
 
-## Cost
-GitHub Free gives private repositories 2,000 Actions minutes a month. macOS minutes use them
-about 10x faster than Linux minutes.
+Write numbers as `+447700900123` or `07700900123`. The default country code is 44, and you can change
+it in Settings.
 
-## If a build fails
-```powershell
-gh run view --log-failed
+| Type | Example | Notes |
+|---|---|---|
+| Number | `07700900123` | |
+| Range | `02079460000` to `02079460999` | Both ends included; same number of digits |
+| Starts with | `0845` or `+44845` | Android only; begin with 0 or + |
+| Pattern | `\+44845\d{7}` or `0845\d{7}` | Must match the whole number; iPhone also needs a range |
+
+</details>
+
+## How a call is decided
+
+On Android, the first step that applies decides. If anything goes wrong, the call rings.
+
+```mermaid
+flowchart LR
+  A([Incoming call]) --> B{Protection on?}
+  B -- No --> R([Ring])
+  B -- Yes --> H{Number hidden?}
+  H -- Yes --> HS([Your hidden-number choice])
+  H -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
+  C -- Yes --> R
+  C -- No --> M{Rule matches?}
+  M -- Yes --> X([Block or silence,<br/>as the rule says])
+  M -- No --> K{Saved contact?}
+  K -- Yes --> R
+  K -- No --> U([Your unknown-caller choice])
 ```
-Paste the output into your chat with Claude.
+
+If several rules match, block wins over silence. Outgoing calls are never touched.
+
+## Privacy
+
+- **No internet permission on Android.** Solace cannot go online by itself.
+- **No account, ads, analytics or tracking.**
+- **Encrypted storage on Android** <sub>r2.0</sub>, with a key that cannot leave the phone.
+- **Contacts access is optional**, and contacts are only looked up on the phone.
+- The Google Play Store app does the update check. Your rules, numbers and history are not part of it.
+
+Read the full [privacy policy](store/PRIVACY.md).
+
+## Get started
+
+1. Open Solace and tap **Turn on protection**.
+2. Choose Solace as your caller ID and spam app.
+3. Tap **Add rule**, then try a number in **Settings > Test a number**.
+
+On iPhone, turn Solace on in **Settings > Apps > Phone > Call Blocking & Identification** (on iOS 16 and
+17: **Settings > Phone**).
+
+To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
+
+## Project
+
+| Read this | For |
+|---|---|
+| [Plan](docs/PLAN.md) | What is done, what is next and open decisions |
+| [Requirements](docs/REQUIREMENTS.md) | Exact behaviour and acceptance checks |
+| [Design](docs/LOW_LEVEL_DESIGN.md) | How the apps work inside |
+| [Build and test](docs/BUILDING.md) | Building online and installing on a phone |
+| [Publishing](store/PUBLISHING.md) | Signing and store releases |
+| [Contributing](CONTRIBUTING.md) | Folder guide and how to propose a change |
+| [Security](SECURITY.md) | Reporting a problem privately |
+
+Android is written in Kotlin with Jetpack Compose, and iOS in Swift with SwiftUI. Released under the
+[MIT license](LICENSE).

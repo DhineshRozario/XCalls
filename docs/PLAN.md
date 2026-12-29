@@ -4,7 +4,7 @@
 
 What is being built, what is done and what comes next. Update this file in every pull request that
 changes any of it. The detailed rules for each ID are in
-[PRODUCT_REQUIREMENTS.md](../PRODUCT_REQUIREMENTS.md).
+[REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## Now
 
@@ -13,7 +13,7 @@ changes any of it. The detailed rules for each ID are in
 | **r1.0** (build 3) | Live in Google Play closed testing, India and UK. 7 testers had joined on 28 December 2026 |
 | **r1.1** | Not started |
 | **r2.0** | In progress, Android first |
-| **Backup** | Needs planning, see the open decisions |
+| **Google account backup** | Last, after all other features. See the open decisions |
 
 **Production access:** at least 12 testers must stay joined for 14 days in a row before applying.
 App updates during the test do not restart the 14 days.
@@ -39,29 +39,49 @@ App updates during the test do not restart the 14 days.
 - [x] CTRL-02: turn single rules on or off
 - [x] RULE-01: edit a rule
 - [x] RULE-02: "starts with" rule
+- [x] Automated tests pass, [pull request 6](https://github.com/DhineshRozario/XCalls/pull/6) merged
+
+### Step 3: privacy and notifications
+- [x] PRIV-01: saved rules, settings and history encrypted, and readable only on the same phone
+- [x] NOTIFY-01: optional silent notification when a call is blocked or silenced
+- [x] Android 10: saved contacts are never treated as unknown callers
+- [x] Repeat callers listed once in Activity and in notifications, with a count and the latest time
+- [x] Number test moved from its own tab into Settings
+- [x] PERM-01: Settings shows the current permissions, and the app follows changes made in Android
+- [x] Automated test that really updates the r1.0 code to this version
 - [ ] Automated tests pass, pull request merged
 
-### Step 3: always-allow list
+### Step 4: silence or block for each rule
+- [x] RULE-03: each rule has its own action, Block or Silence. Existing rules stay on Block
+- [x] The add and edit form has a Block / Silence choice; the rule list shows each rule's action
+- [x] Unknown callers and hidden numbers move from Settings to the Rules tab, under "Other callers"
+- [x] If several rules match a call, Block wins over Silence
+- [x] The number test, Activity and notifications show the action of the rule that matched
+- [ ] iOS: rules can only block, because iOS cannot silence single numbers for an app
+- [x] New screenshots for the README and Google Play
+- [ ] Automated tests pass, pull request merged
+
+### Step 5: always-allow list
 - [ ] ALLOW-01: numbers that always ring, also added from Activity
 
-### Step 4: regions
+### Step 6: regions
 - [ ] REGION-01: choose one or more regions, and a region per rule
 
 ### Before releasing r2.0
 - [ ] Check on real phones: a silenced call, a hidden number, a saved contact, dual SIM
+- [ ] Check on real phones that encrypted data still opens after a restart and an app update
 - [ ] Check that updating from r1.0 keeps rules, history and contact behaviour
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
-- [ ] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and take new screenshots; the current
-      ones show the r1.0 screens
+- [ ] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and upload the new screenshots
 - [ ] Build the signed bundle with the Release workflow, and check its signature, version and permissions
 
 ## Later
 
-- [ ] BACKUP-01 to 03: encrypted backup tied to a Google account
-- [ ] Encrypt saved data on the phone (PRIV-01)
 - [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
       because iOS wants every blocked number listed in advance
+- [ ] Last of all, BACKUP-01 to 03: encrypted backup tied to a Google account, so the same user can open it
+      on another phone
 
 ## Open decisions
 
@@ -78,3 +98,8 @@ App updates during the test do not restart the 14 days.
 | 28 December 2026 | Unknown callers can be blocked as well as silenced |
 | 28 December 2026 | The update reminder never stops the user from using the app |
 | 28 December 2026 | "Update" opens Solace's Google Play page; Solace does not install updates itself |
+| 28 December 2026 | Without a login, saved data opens only on the same phone. With a login, only for the same user |
+| 28 December 2026 | Google account login and backup come last, after all other features |
+| 28 December 2026 | The number test is a tool in Settings, not a main tab |
+| 28 December 2026 | Each rule blocks or silences; block wins when several rules match |
+| 28 December 2026 | iOS builds are paused. Turn them on again with `gh workflow enable ios.yml` |

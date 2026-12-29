@@ -24,12 +24,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
@@ -49,12 +49,16 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -81,7 +85,6 @@ internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/XCall
 private val Tabs = listOf(
     "Rules" to Icons.AutoMirrored.Filled.List,
     "Activity" to Icons.Filled.Call,
-    "Test" to Icons.Filled.Search,
     "Settings" to Icons.Filled.Settings,
 )
 
@@ -93,13 +96,18 @@ fun XCallsApp(
     onCountryCode: (String) -> Unit,
     onClearCalls: () -> Unit,
     onSettings: (AppSettings) -> Unit,
-    onDefaultApps: () -> Unit,
+    onAccess: (Access) -> Unit,
     onCheckForUpdate: () -> Unit,
-    isContact: (String) -> Boolean?,
+    checkContact: (String) -> ContactCheck,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    /** Whose action is being chosen: UNKNOWN_CALLER or HIDDEN_NUMBER. */
+    var choosing by rememberSaveable { mutableStateOf<Reason?>(null) }
+    var testing by rememberSaveable { mutableStateOf(false) }
+    var openCaller by rememberSaveable { mutableStateOf<String?>(null) }
+    val callers = remember(state.calls, state.countryCode) { CallHistory.group(state.calls, state.countryCode) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val rules by rememberUpdatedState(state.rules)
@@ -141,9 +149,9 @@ fun XCallsApp(
             when (tab) {
                 0 -> {
                     item { StatusCard(state, onProtection) }
-                    item { Heading("Blocking rules (${state.rules.size})") }
+                    item { Heading("Your rules (${state.rules.size})") }
                     if (state.rules.isEmpty()) item {
-                        Empty("No rules yet", "Tap Add rule to block a number, a range, or numbers that start the same way.")
+                        Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
                     }
                     else item {
                         Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
@@ -153,6 +161,15 @@ fun XCallsApp(
                         RuleCard(rule, onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
                             onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
                         })
+                    }
+                    item { Heading("Other callers") }
+                    item {
+                        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                            OtherCallersRow("Unknown callers", "Not in your contacts, and no rule matches",
+                                state.settings.unknownCallers) { choosing = Reason.UNKNOWN_CALLER }
+                            OtherCallersRow("Hidden numbers", "Callers who withhold their number",
+                                state.settings.hiddenNumbers) { choosing = Reason.HIDDEN_NUMBER }
+                        }
                     }
                 }
                 1 -> {
@@ -166,21 +183,35 @@ fun XCallsApp(
                         Empty("Nothing yet", "Each incoming call Android passes to Solace is listed here. " +
                             "If a test call does not appear, check protection is on and whether the caller is a saved contact.")
                     }
-                    itemsIndexed(state.calls) { _, call ->
-                        CallCard(call, canBlock = call.action != CallAction.BLOCK &&
+                    itemsIndexed(callers) { _, caller ->
+                        val call = caller.latest
+                        CallCard(caller, open = openCaller == caller.key,
+                            onOpen = { openCaller = if (openCaller == caller.key) null else caller.key },
+                            canBlock = call.action != CallAction.BLOCK &&
                             Numbers.normalise(call.number, state.countryCode) != null &&
                             !Matcher.isBlocked(state.rules, call.number, state.countryCode),
                         ) { onRules(Matcher.block(state.rules, call.number, state.countryCode)) }
                     }
                 }
-                2 -> item { TestPanel(state, isContact) }
                 else -> item {
-                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onDefaultApps, onCheckForUpdate)
+                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onAccess, onCheckForUpdate,
+                        onTestNumber = { testing = true })
                 }
             }
         }
     }
 
+    if (testing) ModalBottomSheet(onDismissRequest = { testing = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, checkContact) }
+    choosing?.let { who ->
+        val settings = state.settings
+        val unknown = who == Reason.UNKNOWN_CALLER
+        OtherCallersSheet(unknown, if (unknown) settings.unknownCallers else settings.hiddenNumbers,
+            asksForContacts = unknown && state.contactsNeeded, onDismiss = { choosing = null }) {
+            onSettings(if (unknown) settings.copy(unknownCallers = it) else settings.copy(hiddenNumbers = it))
+            choosing = null
+        }
+    }
     if (adding) RuleSheet(null, state.countryCode, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
@@ -236,6 +267,12 @@ private fun Empty(title: String, body: String) {
 
 private fun title(rule: Rule) = if (rule.type == RuleType.RANGE) "${rule.value} – ${rule.end}" else rule.value
 
+private fun name(action: CallAction) = when (action) {
+    CallAction.RING -> "Ring"
+    CallAction.SILENCE -> "Silence"
+    CallAction.BLOCK -> "Block"
+}
+
 private fun kind(type: RuleType) = when (type) {
     RuleType.EXACT -> "Fixed number"
     RuleType.RANGE -> "Number range"
@@ -249,7 +286,7 @@ private fun RuleCard(rule: Rule, onEdit: () -> Unit, onDelete: () -> Unit, onAct
         ListItem(
             modifier = Modifier.clickable(onClickLabel = "Edit rule", onClick = onEdit),
             headlineContent = { Text(title(rule), fontWeight = FontWeight.Medium) },
-            supportingContent = { Text(if (rule.active) kind(rule.type) else "${kind(rule.type)} · Off") },
+            supportingContent = { Text("${kind(rule.type)} · ${name(rule.action)}" + if (rule.active) "" else " · Off") },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use rule ${title(rule)}" })
@@ -261,18 +298,67 @@ private fun RuleCard(rule: Rule, onEdit: () -> Unit, onDelete: () -> Unit, onAct
 }
 
 @Composable
-private fun CallCard(call: CallEntry, canBlock: Boolean, onBlock: () -> Unit) {
+private fun OtherCallersRow(title: String, help: String, action: CallAction, onClick: () -> Unit) = ListItem(
+    modifier = Modifier.clickable(onClickLabel = "Change", onClick = onClick),
+    headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+    supportingContent = { Text(help) },
+    trailingContent = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(name(action), style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+        }
+    },
+)
+
+/** The choice, and one line that says what the chosen action does. */
+@Composable
+private fun ActionChoice(options: List<CallAction>, value: CallAction, onPick: (CallAction) -> Unit) {
+    Text("When they call", style = MaterialTheme.typography.titleSmall)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, action ->
+            SegmentedButton(value == action, { onPick(action) }, SegmentedButtonDefaults.itemShape(i, options.size)) {
+                Text(name(action))
+            }
+        }
+    }
+    Hint(when (value) {
+        CallAction.RING -> "Rings as normal."
+        CallAction.SILENCE -> "Doesn't ring, but still shows on screen and in your phone's call log."
+        CallAction.BLOCK -> "Rejected, and the caller can't get through."
+    })
+}
+
+@Composable
+private fun OtherCallersSheet(unknown: Boolean, current: CallAction, asksForContacts: Boolean, onDismiss: () -> Unit,
+                              onSave: (CallAction) -> Unit) {
+    var action by rememberSaveable { mutableStateOf(current) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 0.dp, 24.dp, 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(if (unknown) "Unknown callers" else "Hidden numbers", style = MaterialTheme.typography.titleLarge)
+            ActionChoice(CallAction.entries, action) { action = it }
+            if (action != CallAction.RING) {
+                Text("You could miss calls you want, such as deliveries, doctors or your bank.")
+                if (asksForContacts) Hint("Android will ask for Contacts access, so that your contacts still ring.")
+            }
+            Button(onClick = { onSave(action) }, Modifier.fillMaxWidth()) { Text("Save") }
+        }
+    }
+}
+
+@Composable
+private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, canBlock: Boolean, onBlock: () -> Unit) {
+    val call = caller.latest
+    val repeated = caller.calls.size > 1
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
+            modifier = if (repeated) Modifier.clickable(
+                onClickLabel = if (open) "Hide calls" else "Show all calls", onClick = onOpen) else Modifier,
             headlineContent = { Text(call.number, fontWeight = FontWeight.Medium) },
             supportingContent = {
                 val whenText = DateUtils.getRelativeTimeSpanString(call.time).toString()
-                val result = when (call.action) {
-                    CallAction.BLOCK -> "Blocked"
-                    CallAction.SILENCE -> "Silenced"
-                    CallAction.RING -> "Allowed"
-                }
-                Text("$result · $whenText")
+                val count = if (repeated) " · ${CallHistory.count(caller.calls.size)}" else ""
+                Text("${result(call.action)} · $whenText$count")
             },
             leadingContent = {
                 val blocked = call.action == CallAction.BLOCK
@@ -281,7 +367,23 @@ private fun CallCard(call: CallEntry, canBlock: Boolean, onBlock: () -> Unit) {
             },
             trailingContent = { if (canBlock) TextButton(onClick = onBlock) { Text("Block") } },
         )
+        if (repeated && open) Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val context = LocalContext.current
+            caller.calls.forEach {
+                val time = DateUtils.formatDateTime(context, it.time,
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+                Text("$time, ${result(it.action).lowercase()}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
+}
+
+private fun result(action: CallAction) = when (action) {
+    CallAction.BLOCK -> "Blocked"
+    CallAction.SILENCE -> "Silenced"
+    CallAction.RING -> "Allowed"
 }
 
 @Composable
@@ -292,15 +394,18 @@ internal fun NumberField(value: String, onChange: (String) -> Unit, label: Strin
 }
 
 @Composable
-private fun TestPanel(state: UiState, isContact: (String) -> Boolean?) {
+private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
     var number by rememberSaveable { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(24.dp, 0.dp, 24.dp, 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Heading("What would happen to this call?")
         NumberField(number, { number = it }, "Phone number", "07700 900123")
         if (number.isNotBlank()) {
             val valid = Numbers.normalise(number, state.countryCode) != null
             val decision = remember(number, state) {
-                Decider.decide(number, state.rules, state.countryCode, state.settings) { isContact(number) }
+                Decider.decide(number, state.rules, state.countryCode, state.settings) { checkContact(number) }
             }
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 if (valid && decision.action == CallAction.BLOCK) MaterialTheme.colorScheme.errorContainer
@@ -309,7 +414,7 @@ private fun TestPanel(state: UiState, isContact: (String) -> Boolean?) {
             }
             if (!state.roleHeld) Text("Calls ring for now, because protection is not turned on yet.",
                 style = MaterialTheme.typography.bodySmall)
-            else if (!state.contactsAllowed) Text("If this is a saved contact, it will ring.",
+            else if (!state.contactsAllowed && !state.contactsNeeded) Text("If this is a saved contact, it will ring.",
                 style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -331,6 +436,7 @@ internal fun describe(decision: Decision): String {
         Reason.HIDDEN_NUMBER -> "$result: hidden number"
         Reason.SAVED_CONTACT -> "$result: saved contact"
         Reason.CONTACT_CHECK_FAILED -> "$result: could not check your contacts"
+        Reason.NO_CONTACTS_ACCESS -> "$result: no rule matches"
         Reason.UNKNOWN_CALLER -> if (decision.action == CallAction.RING) "$result: no rule matches" else "$result: unknown caller"
     }
 }
@@ -340,8 +446,9 @@ private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, on
     var type by rememberSaveable { mutableStateOf(old?.type ?: RuleType.EXACT) }
     var value by rememberSaveable { mutableStateOf(old?.value.orEmpty()) }
     var end by rememberSaveable { mutableStateOf(old?.end.orEmpty()) }
+    var action by rememberSaveable { mutableStateOf(old?.action ?: CallAction.BLOCK) }
     var tried by rememberSaveable { mutableStateOf(false) }
-    val rule = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "")
+    val rule = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "", action = action)
     val error = Matcher.validate(rule, countryCode)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -349,7 +456,7 @@ private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, on
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(24.dp, 0.dp, 24.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(if (old == null) "New blocking rule" else "Edit rule", style = MaterialTheme.typography.titleLarge)
+            Text(if (old == null) "New rule" else "Edit rule", style = MaterialTheme.typography.titleLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Number", "Range", "Starts with", "Pattern").forEachIndexed { i, label ->
                     val choice = RuleType.entries[i]
@@ -368,7 +475,7 @@ private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, on
                 }
                 RuleType.PREFIX -> {
                     NumberField(value, { value = it }, "First digits", "0845")
-                    Text("Blocks every number that begins this way. Start with 0 or +.",
+                    Text("Matches every number that begins this way. Start with 0 or +.",
                         style = MaterialTheme.typography.bodySmall)
                 }
                 RuleType.REGEX -> {
@@ -382,6 +489,7 @@ private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, on
                     Text("Must match the whole number, written as 07… or +44…", style = MaterialTheme.typography.bodySmall)
                 }
             }
+            ActionChoice(listOf(CallAction.BLOCK, CallAction.SILENCE), action) { action = it }
             if (tried && error != null) Text(error, color = MaterialTheme.colorScheme.error)
             Button(onClick = { if (error == null) onSave(rule) else tried = true }, Modifier.fillMaxWidth()) {
                 Text("Save rule")

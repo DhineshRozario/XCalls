@@ -15,7 +15,7 @@ class BlockerService : CallScreeningService() {
         // If anything goes wrong, let the call ring.
         val decision = runCatching {
             val store = RuleStore(this)
-            Decider.decide(number, store.load(), store.countryCode, store.settings) { Contacts.isSaved(this, number) }
+            Decider.decide(number, store.load(), store.countryCode, store.settings) { Contacts.check(this, number) }
         }.getOrNull()
 
         val response = CallResponse.Builder()
@@ -31,8 +31,13 @@ class BlockerService : CallScreeningService() {
         if (decision?.reason == Reason.PROTECTION_OFF) return
         runCatching {
             val store = RuleStore(this)
-            if (store.settings.keepHistory) store.log(CallEntry(number.ifBlank { "Hidden number" },
-                decision?.action ?: CallAction.RING, System.currentTimeMillis()))
+            val settings = store.settings
+            val caller = number.ifBlank { "Hidden number" }
+            val action = decision?.action ?: CallAction.RING
+            if (settings.notifyCalls && action != CallAction.RING && CallNotifier.allowed(this)) {
+                CallNotifier.show(this, caller, action)
+            }
+            if (settings.keepHistory) store.log(CallEntry(caller, action, System.currentTimeMillis()))
         }
     }
 }

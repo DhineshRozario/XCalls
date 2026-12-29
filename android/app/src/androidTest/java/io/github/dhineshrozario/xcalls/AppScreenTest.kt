@@ -6,8 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +26,7 @@ class AppScreenTest {
 
     private var state by mutableStateOf(UiState(roleHeld = true))
     private val opened = mutableListOf<String>()
+    private val asked = mutableListOf<Access>()
 
     private fun show() = screen.setContent {
         val links = object : UriHandler {
@@ -34,7 +37,8 @@ class AppScreenTest {
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
                 onRules = {}, onCountryCode = {}, onClearCalls = {}, onSettings = {},
-                onDefaultApps = {}, onCheckForUpdate = {}, isContact = { false },
+                onAccess = { asked += it }, onCheckForUpdate = {},
+                checkContact = { ContactCheck.NOT_SAVED },
             )
         }
     }
@@ -54,13 +58,47 @@ class AppScreenTest {
         screen.onNodeWithContentDescription("Protection").performClick()
         screen.onNodeWithText("Protection is off").assertIsDisplayed()
 
-        screen.onNodeWithText("Test").performClick()
-        screen.onNodeWithText("Phone number").performTextInput("07700900123")
-        screen.onNodeWithText("Rings: protection is off").assertIsDisplayed()
-
-        screen.onNodeWithText("Rules").performClick()
         screen.onNodeWithContentDescription("Protection").performClick()
         screen.onNodeWithText("Protection is on").assertIsDisplayed()
+    }
+
+    @Test fun repeatCallerIsListedOnceWithACountAndOpensItsCalls() {
+        state = state.copy(calls = listOf(3L, 2L, 1L).map { CallEntry("07700900123", CallAction.BLOCK, it) })
+        show()
+        screen.onNodeWithText("Activity").performClick()
+        screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(0)
+        screen.onNodeWithText("3 calls", substring = true).assertIsDisplayed()
+        screen.onNodeWithText("07700900123").performClick()
+        screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(3)
+    }
+
+    @Test fun android10IsAskedForContactsAccess() {
+        state = state.copy(contactsNeeded = true)
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Allow Contacts access").performScrollTo().performClick()
+        assertEquals(listOf(Access.CONTACTS), asked)
+    }
+
+    @Test fun permissionsShowWhatAndroidAllowsNow() {
+        state = state.copy(contactsAllowed = true, notificationsAllowed = true)
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onAllNodesWithText("Allowed").assertCountEquals(3)
+        state = state.copy(contactsAllowed = false)
+        screen.onAllNodesWithText("Allowed").assertCountEquals(2)
+        screen.onNodeWithText("Not allowed").performScrollTo().performClick()
+        assertEquals(listOf(Access.CONTACTS), asked)
+    }
+
+    @Test fun testerInSettingsSaysThatProtectionIsOff() {
+        state = UiState(roleHeld = true, settings = AppSettings(protection = false),
+            rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Test a number").performScrollTo().performClick()
+        screen.onNodeWithText("Phone number").performTextInput("07700900123")
+        screen.onNodeWithText("Rings: protection is off").assertIsDisplayed()
     }
 
     @Test fun updateDialogOffersUpdateTomorrowAndMute() {

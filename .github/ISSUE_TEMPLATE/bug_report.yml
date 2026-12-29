@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out real phone numbers. For a security problem, follow the security policy instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add a "Starts with" rule for 0845
+        2. Call from ...
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and system version
+      placeholder: Pixel 8, Android 15
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Solace version
+      placeholder: r1.0
+    validations: { required: true }

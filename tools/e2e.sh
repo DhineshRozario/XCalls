@@ -1,61 +1,102 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
+# Usage: e2e.sh rules | settings | alerts | photos | upgrade. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
+SUITE=${1:?rules, settings, alerts, photos or upgrade}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
+R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
 SHOTS=screenshots
 mkdir -p "$SHOTS"
 failures=0
 
+# The emulator can crash or freeze. Then stop at once: waiting is useless, and any result would be wrong.
+# With these limits it never waits 5 minutes for an emulator that hangs.
+adb() { if [ "$1" = install ]; then timeout 120 adb "$@"; else timeout 30 adb "$@"; fi; }
+trap 'exit 3' TERM
+need_android() {
+  adb shell service check telephony.registry 2>/dev/null | grep -q ': found' && return
+  sleep 5 # once more, in case it was only slow
+  adb shell service check telephony.registry 2>/dev/null | grep -q ': found' && return
+  echo "STOPPED  Android in the emulator no longer responds. This says nothing about the app; run the job again." >&2
+  kill -TERM $$ # also ends the script when called inside $(...)
+  exit 3
+}
+
+sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
-open_app() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
-tap() { # tap the centre of the first element with this text
+screen_on() { # taps do nothing while the screen is off
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+  adb shell dumpsys power | grep -q 'mWakefulness=Awake' || echo "NOTE  the screen is off" >&2
+}
+# Short waits are enough here: "-W" waits for the first screen, and uiautomator waits until the screen is still.
+# Clearing the task closes any Android screen left on top of Solace.
+open_app() { screen_on; adb shell am start -W --activity-clear-task -n "$PKG/.MainActivity" >/dev/null; sleep 1; }
+tap() { # tap the centre of the first element with exactly this text
+  need_android
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
 import re, sys
-for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
-    if f"text=\"{sys.argv[1]}\"" in node or f"content-desc=\"{sys.argv[1]}\"" in node:
-        a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", node).groups())
-        print((a + c) // 2, (b + d) // 2)
-        break
+nodes = re.findall(r"<node [^>]*>", sys.stdin.read())
+name = re.escape(sys.argv[1])
+found = [n for n in nodes if re.search(f" (text|content-desc)=\"{name}\"", n)]
+if found:
+    a, b, c, d = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", found[0]).groups())
+    print((a + c) // 2, (b + d) // 2)
 ' "$1")
-  adb shell input tap "${x:-0}" "${y:-0}"; sleep 2
+  # Never tap something else instead: that can open another screen and spoil the checks after it.
+  if [ -z "${x:-}" ]; then echo "NOTE  nothing to tap with the text: $1" >&2; return; fi
+  adb shell input tap "$x" "$y"; sleep 1
 }
 prefs() { adb shell "run-as $PKG cat shared_prefs/rules.xml" 2>/dev/null; }
 call_state() { adb shell dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]' | cut -d= -f2; }
 check() { # name, expected, actual
-  if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1)); fi
+  need_android
+  if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else
+    echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1))
+    adb exec-out screencap -p > "$SHOTS/failed-$failures.png"
+  fi
 }
 incoming() { # name, number, expected: blocked | rings
+  # Always wait the full time. The phone reports ringing before Solace has decided, so looking earlier could
+  # give a wrong result.
   adb emu gsm call "$2" >/dev/null; sleep 7
-  if [ "$(call_state)" = "1" ]; then result=rings; else result=blocked; fi
+  case "$(call_state)" in 1) result=rings ;; 0) result=blocked ;; *) result="unknown call state" ;; esac
   check "$1" "$3" "$result"
-  adb emu gsm cancel "$2" >/dev/null 2>&1; sleep 4
+  adb emu gsm cancel "$2" >/dev/null 2>&1
+  for _ in 1 2 3 4 5; do sleep 1; [ "$(call_state)" = 0 ] && break; done
+  sleep 1
 }
 
-adb install -r "$APK"
+adb shell svc power stayon true # do not let the screen switch off by itself
+if [ "$SUITE" = upgrade ]; then adb install -r "$R1_APK"; else adb install -r "$APK"; fi
 open_app; shot 1-first-launch
 
-role_granted=false
-holders="<none>"
-for attempt in 1 2; do
-  role_output=$(adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG" 2>&1)
-  role_status=$?
-  if [ "$role_status" -ne 0 ] || [ -n "$role_output" ]; then
-    echo "Role grant attempt $attempt (exit $role_status): $role_output" >&2
-  fi
-  # RoleManager can complete the grant after its shell command times out.
-  for _ in {1..30}; do
-    holders=$(adb shell cmd role get-role-holders --user 0 android.app.role.CALL_SCREENING | tr -d '\r')
-    if printf '%s\n' "$holders" | grep -Fxq "$PKG"; then
-      role_granted=true
-      break
+role_holders() {
+  if [ "$sdk" -ge 31 ]; then
+    adb shell cmd role get-role-holders --user 0 android.app.role.CALL_SCREENING
+  else # older versions have no command for this
+    adb shell dumpsys role | grep -A3 'name=android.app.role.CALL_SCREENING' | sed -n 's/.*holders=//p'
+  fi | tr -d '\r'
+}
+give_role() {
+  for attempt in 1 2; do
+    role_output=$(adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG" 2>&1)
+    role_status=$?
+    if [ "$role_status" -ne 0 ] || [ -n "$role_output" ]; then
+      echo "Role grant attempt $attempt (exit $role_status): $role_output" >&2
     fi
-    sleep 1
+    # RoleManager can complete the grant after its shell command times out.
+    for _ in {1..30}; do
+      holders=$(role_holders)
+      printf '%s\n' "$holders" | grep -Fxq "$PKG" && return
+      sleep 1
+    done
   done
-  [ "$role_granted" = true ] && break
-done
-if [ "$role_granted" != true ]; then
+  return 1
+}
+if ! give_role; then
   check "role granted" "$PKG" "${holders:-<none>}"
   adb shell cmd role help >&2
   adb shell dumpsys package "$PKG" | grep -i -A3 -B3 'CallScreeningService\|BIND_SCREENING_SERVICE' >&2 || true
@@ -67,13 +108,14 @@ open_app; shot 2-protection-on
 
 # Replace the app's saved data: one rule of each type, plus one for a number that will be saved as a
 # contact. Extra arguments are settings as raw XML. Without any, it is what r1.0 would have saved.
-# EXTRA_RULES adds r2.0 rules, as a JSON array.
+# EXTRA_RULES adds r2.0 rules, as a JSON array. With ONLY_EXTRA=1 there are no others.
 seed() {
   adb shell am force-stop "$PKG"
   python3 - "$@" > rules.xml <<'PY'
 import json, html, os, sys
 rules = [("EXACT", "07700900123", ""), ("RANGE", "02079460000", "02079460999"),
          ("REGEX", "08451.*", ""), ("EXACT", "07700900555", "")]
+if os.environ.get("ONLY_EXTRA"): rules = []
 data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules] + json.loads(os.environ.get("EXTRA_RULES", "[]")))
 print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{"".join(sys.argv[1:])}</map>')
 PY
@@ -81,76 +123,244 @@ PY
   adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/rules.xml shared_prefs/rules.xml'"
   open_app
 }
-home() { adb shell input keyevent KEYCODE_HOME; sleep 2; }
-logged() { prefs | grep -o "$1" | wc -l | tr -d ' '; } # how many logged calls had this action
+home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
+logged() { # how many entries in the Activity tab contain this text; saved data itself is encrypted
+  open_app >&2; tap "Activity" >&2
+  # Count only on the right screen: on another one, "0 calls" would look like a correct answer.
+  for _ in 1 2 3 4 5 6; do
+    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+    adb shell cat /sdcard/ui.xml > activity.xml
+    if grep -q 'text="Incoming calls checked"' activity.xml; then
+      grep -o "text=\"[^\"]*$1[^\"]*\"" activity.xml | wc -l | tr -d ' '
+      tap "Rules" >&2; home >&2
+      return
+    fi
+    echo "NOTE  the Activity screen is not open yet" >&2; tap "Activity" >&2
+  done
+  echo "the Activity screen did not open (after $SECONDS s)" # the time makes two of these never equal
+}
+on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
+notices() { adb shell dumpsys notification --noredact | grep -c "android.title=String ($1)"; }
 setting() { echo "<string name=\"$1\">$2</string>"; }
 flag() { echo "<boolean name=\"$1\" value=\"$2\" />"; }
 
+# Install r1.0, let it save its own data, then install this version over it, as Google Play does.
+if [ "$SUITE" = upgrade ]; then
+  # Country code 91 instead of the default, so that losing it would be noticed.
+  seed "$(setting cc 91)"; home
+  incoming "r1.0 blocks a fixed number" 07700900123 blocked
+  incoming "r1.0 lets other callers through" 07700900999 rings
+  check "r1.0 wrote its own history" 1 "$(prefs | grep -c 'blocked&quot;:true')"
+
+  updated() { # a call first, without opening the app: that alone must be enough
+    incoming "$1: fixed number still blocked, app not opened" 07700900123 blocked
+    incoming "$1: range still blocked" 02079460500 blocked
+    incoming "$1: pattern still blocked" 08451234567 blocked
+    incoming "$1: fourth rule still blocked" 07700900555 blocked
+    incoming "$1: country code kept" 917700900123 blocked
+    incoming "$1: other callers still ring" 07700900999 rings
+    check "$1: still the call-screening app" "$PKG" "$(role_holders)"
+    check "$1: saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
+    check "$1: no readable copy is left" 0 "$(prefs | grep -c '07700900')"
+  }
+  check "update from r1.0 installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
+  updated "r1.0 to this version"
+  # One blocked call from r1.0 and two since, under both ways of writing the number.
+  check "history from r1.0 is kept" 1 "$(logged ' · 3 calls')"
+  open_app; shot 15-after-upgrade; home
+  check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
+  updated "next update"
+  echo "$failures failure(s)"
+  [ "$failures" -eq 0 ]; exit
+fi
+
 check "no internet permission" 0 "$(adb shell dumpsys package "$PKG" | grep -c 'android.permission.INTERNET')"
 seed
+check "saved numbers are not readable in the app's file" 0 "$(prefs | grep -c 07700900123)"
+check "saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
 shot 3-rules
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
+save_contact() { # 07700900555, which also has a rule
+  adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+  id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
+  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
+    --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:07700900555
+  sleep 5
+}
+
+case "$SUITE" in
+rules)
 incoming "fixed number"            07700900123  blocked
 incoming "range"                   02079460500  blocked
 incoming "pattern (national form)" 08451234567  blocked
 incoming "number with no rule"     07700900999  rings
 
 # Outgoing calls must not be touched or logged.
-before=$(prefs | grep -o '07700900123' | wc -l)
+before=$(logged 07700900123)
 adb shell am start -a android.intent.action.CALL -d tel:07700900123 >/dev/null; sleep 6
 check "outgoing call to a blocked number goes through" 2 "$(call_state)"
-check "outgoing call is not logged" "$before" "$(prefs | grep -o '07700900123' | wc -l)"
-adb emu gsm cancel 07700900123 >/dev/null 2>&1; adb shell input keyevent KEYCODE_ENDCALL; sleep 4
+adb emu gsm cancel 07700900123 >/dev/null 2>&1; sleep 4
+# Only while the call is still there: without a call, this key turns the screen off.
+[ "$(call_state)" = 0 ] || { adb shell input keyevent KEYCODE_ENDCALL; sleep 4; }
+check "the outgoing call has ended" 0 "$(call_state)"
+check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
-# A saved contact: rings without Contacts access, blocked with it.
-adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
-id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
-adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
-  --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:07700900555
-sleep 5
-incoming "saved contact without Contacts access" 07700900555 rings
+EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
+  {"type":"EXACT","value":"07700900777","end":"","active":false},
+  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"}]' seed; home
+incoming "starts with" 03331234567 blocked
+incoming "rule that is off" 07700900777 rings
+incoming "rule that silences does not reject" 07700900888 rings
+check "the silenced call is logged as silenced" 1 "$(logged 'Silenced · ')"
+;;
+settings)
+save_contact
+# Without Contacts access, Android does not pass calls from a saved contact to Solace.
+if [ "$sdk" -ge 30 ]; then
+  incoming "saved contact without Contacts access" 07700900555 rings
+else
+  # Android 10 passes contacts too. Rules still work, but nobody may be treated as an unknown caller.
+  incoming "Android 10 without Contacts access, a rule still blocks" 07700900123 blocked
+  seed "$(setting unknown BLOCK)"; home
+  incoming "Android 10 without Contacts access, nobody is an unknown caller" 07700900999 rings
+  adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+fi
 
 # Settings. Each block starts from fresh data, with Contacts access still off.
 seed "$(flag protection false)"; shot 9-protection-off; home
 incoming "protection off, number with a rule" 07700900123 rings
-check "protection off, call is not logged" 0 "$(logged 'action')"
+check "protection off, call is not logged" 0 "$(logged ' · ')"
 
-seed "$(setting unknown SILENCE)"; home
+seed "$(flag contactRules false)$(setting unknown SILENCE)"; home
 incoming "silenced unknown caller is not rejected" 07700900999 rings
-check "silenced unknown caller is logged as silenced" 1 "$(logged "quot;SILENCE")"
+check "silenced unknown caller is logged as silenced" 1 "$(logged 'Silenced · ')"
 adb shell dumpsys telecom | grep -i 'silen' | tail -5
 incoming "rule still blocks when unknown callers are silenced" 07700900123 blocked
 
-seed "$(setting unknown BLOCK)"; home
+seed "$(flag contactRules false)$(setting unknown BLOCK)"; home
 incoming "unknown caller blocked" 07700900999 blocked
-incoming "saved contact without Contacts access is not an unknown caller" 07700900555 rings
-
-EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
-  {"type":"EXACT","value":"07700900777","end":"","active":false}]' seed; shot 12-rule-off; home
-incoming "starts with" 03331234567 blocked
-incoming "rule that is off" 07700900777 rings
+incoming "saved contact is not an unknown caller" 07700900555 rings
 
 seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
-check "history off, call is not logged" 0 "$(logged 'action')"
+check "history off, call is not logged" 0 "$(logged ' · ')"
+
+# Access taken away and given back in Android. The app is not opened in between: the next call must follow.
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+if [ "$sdk" -ge 30 ]; then
+  seed "$(flag contactRules true)"; home
+  number=07700900555 # a contact with a rule
+else
+  seed "$(flag contactRules false)$(setting unknown BLOCK)"; home
+  number=07700900999 # an unknown caller
+fi
+incoming "with Contacts access" "$number" blocked
+adb shell pm revoke "$PKG" android.permission.READ_CONTACTS
+incoming "Contacts access removed" "$number" rings
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+incoming "Contacts access given back" "$number" blocked
+adb shell cmd role remove-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG"; sleep 3
+incoming "call screening removed" 07700900123 rings
+open_app; check "the app shows that protection is off" 1 "$(on_screen 'text="Protection is off"')"
+;;
+alerts)
+save_contact
+[ "$sdk" -ge 30 ] || adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+# Notifications: only when turned on and allowed. Android 13 and newer must ask first; older versions cannot.
+if [ "$sdk" -ge 33 ]; then
+  # Android gives this permission with the call-screening role, and gives it back while Solace has the role.
+  # So take the role away until the prompt has been answered.
+  seed
+  adb shell cmd role remove-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG"; sleep 3
+  adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS
+  adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed
+  open_app; tap "Settings"
+  adb shell dumpsys package "$PKG" | grep 'POST_NOTIFICATIONS: granted' | tee permission.txt
+  check "the notification permission is gone" 1 "$(grep -c 'granted=false' permission.txt)"
+else
+  seed; tap "Settings"
+fi
+tap "Notify me"; shot 14-notification-permission
+asked=$(on_screen 'permission_allow_button')
+if [ "$sdk" -ge 33 ]; then
+  check "Android $sdk asks before notifications" 1 "$asked"
+  tap "Allow"
+  give_role; check "call screening is back" "$PKG" "$(role_holders)"
+else
+  check "Android $sdk has no notification prompt" 0 "$asked"
+fi
+home
+incoming "blocked, after turning notifications on in Settings" 07700900123 blocked
+check "notification after turning it on in Settings" 1 "$(notices 'Call blocked')"
+seed; home
+incoming "blocked, notifications off" 07700900123 blocked
+check "no notification when turned off" 0 "$(notices 'Call blocked')"
+seed "$(flag notifyCalls true)$(setting unknown SILENCE)"; home
+incoming "blocked, notifications on" 07700900123 blocked
+check "notification for a blocked call" 1 "$(notices 'Call blocked')"
+incoming "same caller again" 07700900123 blocked
+check "still one notification for the same caller" 1 "$(notices 'Call blocked')"
+check "the notification counts the calls" 1 "$(adb shell dumpsys notification --noredact | grep -c 'android.text=String (07700900123 · 2 calls)')"
+check "the caller is listed once with a count" 1 "$(logged ' · 2 calls')"
+incoming "silenced, notifications on" 07700900999 rings
+check "notification for a silenced call" 1 "$(notices 'Call silenced')"
+adb shell cmd statusbar expand-notifications; shot 13-notification; adb shell cmd statusbar collapse; sleep 1
 
 # With Contacts access, Android sends calls from contacts too.
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 seed "$(flag contactRules false)$(setting unknown BLOCK)"; home
 incoming "saved contact rings although a rule matches and unknown callers are blocked" 07700900555 rings
-check "the contact was recognised by Solace" 1 "$(logged "quot;RING")"
+check "the contact was recognised by Solace" 1 "$(logged 'Allowed · ')"
 seed; home # r1.0 data: rules applied to contacts once access was granted, and must keep doing so
 incoming "upgrade from r1.0 with Contacts access keeps blocking a contact" 07700900555 blocked
 
-open_app; shot 4-protection-on
+;;
+photos)
+# Screens for a person to look at.
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
+EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
+  {"type":"EXACT","value":"07700900777","end":"","active":false},
+  {"type":"PREFIX","value":"0345","end":"","active":true,"action":"SILENCE"}]' seed; shot 4-protection-on
+adb shell input swipe 500 1700 500 600; shot 16-other-callers; tap "Unknown callers"; tap "Silence"; shot 17-unknown-callers
+adb shell input keyevent KEYCODE_BACK; sleep 1; home
+incoming "number with a rule, next to a rule that is off" 07700900123 blocked
+open_app
 tap "Activity"; shot 5-activity
-tap "Test"; shot 6-test
 tap "Settings"; shot 10-settings
+tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input swipe 500 1700 500 600; shot 11-settings-end
 tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell cmd uimode night yes; open_app; shot 8-dark
+adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
+adb shell cmd uimode night no
+
+# The images for the README and Google Play: few rules, sample numbers and a clean status bar.
+demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+adb shell settings put global sysui_demo_allowed 1
+demo enter; demo clock -e hhmm 0900; demo notifications -e visible false
+demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4
+EXTRA_RULES='[{"type":"EXACT","value":"07700900123","end":"","active":true,"action":"BLOCK"},
+  {"type":"PREFIX","value":"0845","end":"","active":true,"action":"SILENCE"}]' \
+  ONLY_EXTRA=1 seed "$(flag contactRules false)$(setting unknown SILENCE)"; shot show-rules
+home
+incoming "sample: blocked" 07700900123 blocked
+incoming "sample: silenced by a rule" 08451234567 rings
+incoming "sample: blocked again" 07700900123 blocked
+open_app; tap "Activity"; shot show-activity
+tap "Settings"; shot show-settings
+tap "Test a number"; tap "Phone number"; sleep 1; adb shell input text 08451234567; sleep 1
+adb shell input keyevent KEYCODE_BACK; shot show-test # Back only closes the keyboard here
+check "the number test names the rule that silences" 1 "$(on_screen 'Silenced: starts with 0845')"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "Rules"; tap "Unknown callers"; shot show-unknown; adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "Add rule"; tap "Starts with"; tap "Silence"; shot show-add-rule
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot show-dark
+demo exit
+;;
+*) echo "Unknown part: $SUITE" >&2; exit 2 ;;
+esac
 
 echo "$failures failure(s)"
 [ "$failures" -eq 0 ]

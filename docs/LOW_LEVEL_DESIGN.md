@@ -45,12 +45,15 @@ flowchart LR
 | `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
 | `Decision.kt` | `AppSettings`, `Decider` (ring, silence or block, and why), `UpdateReminder`. Pure Kotlin |
 | `Contacts.kt` | Whether a number is a saved contact |
-| `RuleStore.kt` | Persistence of rules, settings and checked calls |
+| `RuleStore.kt` | Rules, settings and checked calls, saved as one encrypted text |
+| `Vault.kt` | Encrypts and decrypts with an Android Keystore key |
+| `CallNotifier.kt` | One silent notification per caller, with a count since it was last dismissed |
+| `CallHistory.kt` | Groups checked calls by caller |
 | `BlockerService.kt` | Applies the decision to each incoming call |
 | `Updates.kt` | Asks the Play Store app whether an update exists, opens the store page |
 | `MainActivity.kt` | `UiState`, role and permission requests, wiring |
-| `Screens.kt` | Rules, Activity and Test tabs, add-rule sheet |
-| `SettingsScreen.kt` | Settings tab, update dialog |
+| `Screens.kt` | Rules and Activity tabs, rule sheet, number test |
+| `SettingsScreen.kt` | Settings tab, update dialog, screen for data that cannot be opened |
 | `Theme.kt` | Light and dark colour schemes |
 
 ### 3.2 Classes
@@ -62,7 +65,7 @@ classDiagram
   class Decision { CallAction action; Reason reason; Rule? rule }
   class Decider { decide(number, rules, cc, settings, isContact) Decision }
   class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
-  class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; firstMatch(rules, number, cc) Rule? }
+  class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; match(rules, number, cc) Rule? }
   class RuleStore { countryCode; settings; remindAfter; load(); save(rules); calls(); log(entry); saveCalls(list) }
   class BlockerService { onScreenCall(details) }
   class MainActivity { UiState state; refresh(); changeProtection(on); changeSettings(settings) }
@@ -81,6 +84,7 @@ classDiagram
 |---|---|---|
 | `ROLE_CALL_SCREENING` (the "caller ID & spam app") | Lets Android send calls to `BlockerService` | Yes |
 | `READ_CONTACTS` | Without it Android does not send calls from saved contacts. With it, Solace looks up whether a number is saved | No, user opts in |
+| `POST_NOTIFICATIONS` | To show blocked and silenced calls. Android 13+ grants it with the role; if it was removed, the app asks | No, user opts in |
 | `BIND_SCREENING_SERVICE` on the service | Only the system can bind to it | Declared in the manifest |
 
 The app does not request call log, phone state or internet permissions. The role is not listed
@@ -88,6 +92,11 @@ under the app's permissions in Settings; it is under **Default apps > Caller ID 
 
 If the role prompt returns without the role (Android stops showing it after repeated refusals), the
 app opens the default apps screen. If Contacts is permanently refused, it opens the app's settings.
+
+Access can be removed or given back in Android at any time, so it is read again for every call and each time
+the app comes to the front. Settings lists the current state of all three. A setting that lacks its access is
+shown as off (`AppSettings.limitedTo`), but the saved choice stays (`AppSettings.changedFrom`) and works again
+once access is back.
 
 ### 3.4 Incoming call sequence
 ```mermaid
@@ -117,12 +126,14 @@ The first step that applies decides:
 1. Protection off: ring, and do not log.
 2. Hidden number: the hidden-number setting.
 3. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
-4. A rule matches: block.
+4. A rule matches: the rule's action. If several match, block wins over silence.
 5. Not a saved contact: the unknown-caller setting.
 6. Otherwise: ring.
 
-Without Contacts access Android never sends calls from contacts, so every caller Solace sees is
-unknown.
+Without Contacts access, Android 11 and newer never send calls from contacts, so every caller Solace sees
+is unknown. Android 10 usually sends them (it checks contacts only after a carrier's own screening app).
+There Solace cannot tell, so rules still block but nobody is treated as an unknown caller. Choosing to
+silence or block unknown callers on Android 10 asks for Contacts access first.
 
 A silenced call uses `setSilenceCall`: Android plays no ringtone, but the call is still shown and
 can be answered.
@@ -133,23 +144,30 @@ is shown. The call still appears in the phone's call log.
 ### 3.5 Screens
 | Screen | Content |
 |---|---|
-| Rules | Protection status and switch, rule list with a switch per rule, tap to edit, delete with Undo, **Add rule** |
-| Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; example chips; validation on save |
-| Activity | Last 100 incoming calls checked, with a **Block** action on allowed ones |
-| Test | What would happen to a typed number, and why |
-| Settings | Protection, unknown callers, hidden numbers, contacts, country code, history, updates, links |
+| Rules | Protection status and switch, rule list with a switch and action per rule, tap to edit, delete with Undo, **Add rule**. Below it, "Other callers": unknown callers and hidden numbers |
+| Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; Block or Silence; example chips; validation on save |
+| Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
+| Test a number (from Settings) | What would happen to a typed number, and why |
+| Settings | Protection, contacts, notifications, country code, number test, history, permissions, updates, links |
 
 State is one immutable `UiState`, re-read from `RuleStore` on start, on resume, on window focus and
 after every change.
 
 ## 4. Data model
-Android, SharedPreferences file `rules`:
+Android keeps one entry, `sealed`, in the SharedPreferences file `rules`. It is a JSON object encrypted
+with AES-256-GCM, stored as Base64 of the 12-byte IV followed by the ciphertext. The key (`solace-data`)
+is created in Android Keystore, cannot leave the phone, and is deleted when Solace is uninstalled. It
+does not require the phone to be unlocked, because calls arrive while it is locked.
+
+r1.0 stored the values unencrypted under their own names. On the first read after an upgrade they are
+encrypted, checked by decrypting, and only then removed. The object contains:
 
 | Key | Type | Example |
 |---|---|---|
-| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true}]`. No `active` (r1.0) means on |
+| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block |
 | `cc` | String | `44` |
 | `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","action":"BLOCK","time":1798060000000}]`. r1.0 wrote `"blocked":true` instead of `action`; both are read |
+| `notifyCalls` | Boolean, default false | `true` |
 | `protection`, `history`, `updateReminders` | Boolean, default true | `true` |
 | `unknown`, `hidden` | `RING` (default), `SILENCE` or `BLOCK` | `SILENCE` |
 | `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
@@ -236,6 +254,7 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 |---|---|
 | Invalid rule input | Message under the fields; nothing saved |
 | Unreadable rules during a call | Call rings |
+| Saved data cannot be decrypted | Calls ring. The app says so and offers to try again or start fresh; nothing is overwritten |
 | Contact lookup fails | Call rings, unless rules apply to contacts and one matches |
 | Hidden number | Follows its setting, listed as "Hidden number" if Android sends it |
 | Google Play cannot answer the update check | Nothing is shown, unless the user asked for the check |
@@ -253,15 +272,20 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 |---|---|---|
 | Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt`, `BlockListTests.swift` |
 | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt` |
-| End to end | Simulated incoming and outgoing calls on an emulator | `tools/e2e.sh` |
+| Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
+| End to end | Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
+| Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
+
+If the emulator itself crashes or hangs, `tools/e2e.sh` stops within 5 minutes with `STOPPED`. That says nothing
+about the app; run the job again.
 
 ## 10. Build and release
 | Workflow | Trigger | Output |
 |---|---|---|
-| `android.yml` | Android changes or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
-| `ios.yml` | iOS changes or manual | Simulator build and unit tests |
-| `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload, or TestFlight upload. Needs secrets; not yet run |
+| `android.yml` | Pull requests and `main` with Android changes, or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
+| `ios.yml` | Paused. Pull requests and `main` with iOS changes, or manual | Simulator build and unit tests |
+| `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload, or TestFlight upload. Needs signing secrets |
 
 See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declaration to justify
 `READ_CONTACTS`.

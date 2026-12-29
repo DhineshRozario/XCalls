@@ -3,7 +3,9 @@ package io.github.dhineshrozario.xcalls
 import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -19,6 +21,11 @@ data class UiState(
     /** Android sends calls to Solace. Separate from the user's own protection switch in [settings]. */
     val roleHeld: Boolean = false,
     val contactsAllowed: Boolean = false,
+    /** Android 10 without Contacts access: Solace cannot recognise saved contacts. */
+    val contactsNeeded: Boolean = false,
+    val notificationsAllowed: Boolean = false,
+    /** The saved data cannot be opened, so nothing else here is known. */
+    val locked: Boolean = false,
     val settings: AppSettings = AppSettings(),
     val countryCode: String = "44",
     val rules: List<Rule> = emptyList(),
@@ -26,6 +33,9 @@ data class UiState(
 ) {
     val protected get() = roleHeld && settings.protection
 }
+
+/** The kinds of access listed in Settings. */
+enum class Access { CALLS, CONTACTS, NOTIFICATIONS }
 
 class MainActivity : ComponentActivity() {
     private lateinit var store: RuleStore
@@ -38,12 +48,21 @@ class MainActivity : ComponentActivity() {
         if (!state.roleHeld) openDefaultApps()
     }
 
+    /** Settings that wait for Contacts access. */
+    private var afterContacts: AppSettings? = null
+
     private val contactsRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) store.settings = store.settings.copy(rulesApplyToContacts = true)
-        refresh()
+        val wanted = afterContacts
+        afterContacts = null
+        if (granted && wanted != null) save { settings = wanted } else refresh()
         if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            openAppInfo()
         }
+    }
+
+    private val notificationsRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) save { settings = settings.copy(notifyCalls = true) } else refresh()
+        if (!granted && !shouldShowRequestPermissionRationale(NOTIFICATIONS)) openNotificationSettings()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,16 +72,17 @@ class MainActivity : ComponentActivity() {
         refresh()
         setContent {
             XCallsTheme {
-                XCallsApp(
+                if (state.locked) LockedScreen(onRetry = ::refresh, onReset = { store.reset(); refresh() })
+                else XCallsApp(
                     state = state,
                     onProtection = ::changeProtection,
-                    onRules = { store.save(it); refresh() },
-                    onCountryCode = { store.countryCode = it; refresh() },
-                    onClearCalls = { store.saveCalls(emptyList()); refresh() },
+                    onRules = { save { save(it) } },
+                    onCountryCode = { save { countryCode = it } },
+                    onClearCalls = { save { saveCalls(emptyList()) } },
                     onSettings = ::changeSettings,
-                    onDefaultApps = ::openDefaultApps,
+                    onAccess = ::changeAccess,
                     onCheckForUpdate = ::checkForUpdateNow,
-                    isContact = { Contacts.isSaved(this, it) },
+                    checkContact = { Contacts.check(this, it) },
                 )
                 if (updateAvailable) UpdateDialog(::answerUpdate)
             }
@@ -87,14 +107,28 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) refresh()
     }
 
+    /** Makes a change to the saved data and shows the result. */
+    private fun save(change: RuleStore.() -> Unit) {
+        runCatching { store.change() }
+            .onFailure { Toast.makeText(this, "Could not save the change", Toast.LENGTH_LONG).show() }
+        refresh()
+    }
+
     private fun refresh() {
+        state = runCatching { readState() }.getOrElse { UiState(locked = true) }
+    }
+
+    private fun readState(): UiState {
         val contactsAllowed = Contacts.allowed(this)
-        val settings = store.settings
-        state = UiState(
+        val contactsNeeded = Contacts.needed(this)
+        val notificationsAllowed = CallNotifier.allowed(this)
+        return UiState(
             roleHeld = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_CALL_SCREENING),
             contactsAllowed = contactsAllowed,
-            // Access can be taken away in Android's settings; then rules no longer reach contacts.
-            settings = settings.copy(rulesApplyToContacts = settings.rulesApplyToContacts && contactsAllowed),
+            contactsNeeded = contactsNeeded,
+            notificationsAllowed = notificationsAllowed,
+            // Access can be taken away in Android's settings at any time.
+            settings = store.settings.limitedTo(contactsAllowed, contactsNeeded, notificationsAllowed),
             countryCode = store.countryCode,
             rules = store.load(),
             calls = store.calls(),
@@ -102,27 +136,54 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun changeProtection(on: Boolean) {
-        store.settings = store.settings.copy(protection = on)
-        refresh()
-        if (on && !state.roleHeld) {
-            val roles = getSystemService(RoleManager::class.java)
-            roleRequest.launch(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
-        }
+        save { settings = settings.copy(protection = on) }
+        if (on && !state.roleHeld) askForRole()
     }
 
-    private fun changeSettings(settings: AppSettings) {
-        if (settings.rulesApplyToContacts && !state.contactsAllowed) {
-            contactsRequest.launch(Manifest.permission.READ_CONTACTS)
+    private fun askForRole() = roleRequest.launch(
+        getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
+
+    /** Asks for access that is missing. Only Android can take access away, so otherwise open its screen for that. */
+    private fun changeAccess(access: Access) = when (access) {
+        Access.CALLS -> if (state.roleHeld) openDefaultApps() else askForRole()
+        Access.CONTACTS -> if (state.contactsAllowed) openAppInfo() else askForContacts(null)
+        Access.NOTIFICATIONS -> openNotificationSettings()
+    }
+
+    private fun changeSettings(shown: AppSettings) {
+        val settings = runCatching { shown.changedFrom(state.settings, store.settings) }.getOrElse { return refresh() }
+        if (shown.rulesApplyToContacts && !state.contactsAllowed ||
+            shown.unknownCallers != CallAction.RING && state.contactsNeeded) {
+            askForContacts(settings)
             return
         }
-        store.settings = settings
-        refresh()
+        if (shown.notifyCalls && !state.notificationsAllowed) {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notificationsRequest.launch(NOTIFICATIONS)
+                return
+            }
+            // There is no prompt for this case. The setting shows as on once the user has allowed it there.
+            openNotificationSettings()
+        }
+        save { this.settings = settings }
     }
+
+    private fun askForContacts(then: AppSettings?) {
+        afterContacts = then
+        contactsRequest.launch(Manifest.permission.READ_CONTACTS)
+    }
+
+    private fun openNotificationSettings() = startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+
+    private fun openAppInfo() =
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
 
     private fun openDefaultApps() = startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
 
-    private fun updateReminderDue() =
+    private fun updateReminderDue() = runCatching {
         UpdateReminder.isDue(store.settings, store.remindAfter, System.currentTimeMillis())
+    }.getOrDefault(false)
 
     private fun checkForUpdateNow() = Updates.check(this) { available ->
         when (available) {
@@ -135,11 +196,15 @@ class MainActivity : ComponentActivity() {
     private fun answerUpdate(answer: UpdateAnswer) {
         updateAvailable = false
         // Also after "Update", so coming back from Google Play does not ask again at once.
-        store.remindAfter = System.currentTimeMillis() + UpdateReminder.DAY_MS
+        save { remindAfter = System.currentTimeMillis() + UpdateReminder.DAY_MS }
         when (answer) {
             UpdateAnswer.UPDATE -> Updates.openStorePage(this)
             UpdateAnswer.TOMORROW -> Unit
             UpdateAnswer.MUTE -> changeSettings(state.settings.copy(updateReminders = false))
         }
+    }
+
+    private companion object {
+        const val NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
     }
 }

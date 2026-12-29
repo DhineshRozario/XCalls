@@ -1,6 +1,6 @@
 package io.github.dhineshrozario.xcalls
 
-/** What happens to an incoming call. A silenced call is not rejected, it just does not ring. */
+/** What happens to an incoming call, mildest first. A silenced call is not rejected, it just does not ring. */
 enum class CallAction { RING, SILENCE, BLOCK }
 
 data class AppSettings(
@@ -10,32 +10,58 @@ data class AppSettings(
     val rulesApplyToContacts: Boolean = false,
     val keepHistory: Boolean = true,
     val updateReminders: Boolean = true,
-)
+    val notifyCalls: Boolean = false,
+) {
+    /** What can work with the access Android gives right now. Only for showing; the user's choices stay saved. */
+    fun limitedTo(contacts: Boolean, contactsNeeded: Boolean, notifications: Boolean) = copy(
+        rulesApplyToContacts = rulesApplyToContacts && contacts,
+        unknownCallers = if (contactsNeeded) CallAction.RING else unknownCallers,
+        notifyCalls = notifyCalls && notifications,
+    )
 
-enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED }
+    /**
+     * This is [shown] after the user changed something. What they did not touch keeps its [saved] value, so a
+     * choice that only looks off because access was taken away comes back together with the access.
+     */
+    fun changedFrom(shown: AppSettings, saved: AppSettings) = copy(
+        rulesApplyToContacts = if (rulesApplyToContacts == shown.rulesApplyToContacts) saved.rulesApplyToContacts else rulesApplyToContacts,
+        unknownCallers = if (unknownCallers == shown.unknownCallers) saved.unknownCallers else unknownCallers,
+        notifyCalls = if (notifyCalls == shown.notifyCalls) saved.notifyCalls else notifyCalls,
+    )
+}
+
+enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED, NO_CONTACTS_ACCESS }
+
+/** Whether the caller is a saved contact. NO_ACCESS: it could be one, but Solace may not look. */
+enum class ContactCheck { SAVED, NOT_SAVED, FAILED, NO_ACCESS }
 
 data class Decision(val action: CallAction, val reason: Reason, val rule: Rule? = null)
 
 /** Decides what to do with a call. Used by the call service and the number tester, so they always agree. */
 object Decider {
-    /** [isContact] returns null if it could not find out. The call then rings unless a rule applies to contacts too. */
     fun decide(
         number: String,
         rules: List<Rule>,
         countryCode: String,
         settings: AppSettings,
-        isContact: () -> Boolean?,
+        checkContact: () -> ContactCheck,
     ): Decision {
         if (!settings.protection) return Decision(CallAction.RING, Reason.PROTECTION_OFF)
         // Rules and contacts need a number, so a hidden one can go straight to its own setting.
         if (number.isBlank()) return Decision(settings.hiddenNumbers, Reason.HIDDEN_NUMBER)
 
-        val contact = isContact()
-        val notUnknown = Decision(CallAction.RING,
-            if (contact == null) Reason.CONTACT_CHECK_FAILED else Reason.SAVED_CONTACT)
-        if (contact != false && !settings.rulesApplyToContacts) return notUnknown
-        Matcher.firstMatch(rules, number, countryCode)?.let { return Decision(CallAction.BLOCK, Reason.RULE, it) }
-        return if (contact == false) Decision(settings.unknownCallers, Reason.UNKNOWN_CALLER) else notUnknown
+        val contact = checkContact()
+        val otherwise = when (contact) {
+            ContactCheck.SAVED -> Decision(CallAction.RING, Reason.SAVED_CONTACT)
+            ContactCheck.FAILED -> Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED)
+            // Possibly a contact, so never treat the caller as unknown.
+            ContactCheck.NO_ACCESS -> Decision(CallAction.RING, Reason.NO_CONTACTS_ACCESS)
+            ContactCheck.NOT_SAVED -> Decision(settings.unknownCallers, Reason.UNKNOWN_CALLER)
+        }
+        val mayBeProtected = contact == ContactCheck.SAVED || contact == ContactCheck.FAILED
+        if (mayBeProtected && !settings.rulesApplyToContacts) return otherwise
+        Matcher.match(rules, number, countryCode)?.let { return Decision(it.action, Reason.RULE, it) }
+        return otherwise
     }
 }
 

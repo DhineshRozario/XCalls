@@ -1,12 +1,16 @@
 package io.github.dhineshrozario.xcalls
 
+import android.Manifest
 import android.content.Context
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +26,9 @@ class SettingsTest {
     @get:TestRule(order = 0)
     val oneOldCall = object : ExternalResource() {
         override fun before() {
+            // Android 10 asks for this before unknown callers can be silenced.
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .grantRuntimePermission(context.packageName, Manifest.permission.READ_CONTACTS)
             // Written the way r1.0 did, without an "action".
             context.getSharedPreferences("rules", Context.MODE_PRIVATE).edit().clear()
                 .putString("calls", """[{"number":"07700900123","blocked":true,"time":1798060000000},
@@ -33,8 +40,8 @@ class SettingsTest {
     @get:TestRule(order = 1)
     val screen = createAndroidComposeRule<MainActivity>()
 
-    private fun tap(text: String, index: Int = 0) {
-        screen.onAllNodesWithText(text)[index].performScrollTo().performClick()
+    private fun tap(text: String) {
+        screen.onAllNodesWithText(text)[0].performScrollTo().performClick()
         screen.waitForIdle()
     }
 
@@ -43,26 +50,25 @@ class SettingsTest {
     @Test fun readsCallsSavedByTheFirstRelease() =
         assertEquals(listOf(CallAction.BLOCK, CallAction.RING), RuleStore(context).calls().map { it.action })
 
-    @Test fun unknownCallersCanBeSilencedBlockedAndSetBack() {
-        openSettings()
-        tap("Silence")
-        assertEquals("nothing changes before confirming", CallAction.RING, settings.unknownCallers)
-        screen.onNodeWithText("Cancel").performClick()
-        assertEquals(CallAction.RING, settings.unknownCallers)
+    /** Opens the row on the Rules tab and picks an action, without saving yet. */
+    private fun choose(row: String, action: String) {
+        tap(row)
+        screen.onNode(hasText(action) and isSelectable()).performClick()
+    }
 
-        tap("Silence")
-        screen.onNodeWithText("Silence them").performClick()
-        assertEquals(CallAction.SILENCE, settings.unknownCallers)
-        tap("Block")
-        screen.onNodeWithText("Block them").performClick()
-        assertEquals(CallAction.BLOCK, settings.unknownCallers)
-        tap("Ring")
-        assertEquals(CallAction.RING, settings.unknownCallers)
+    @Test fun unknownCallersCanBeSilencedBlockedAndSetBack() {
+        listOf("Silence" to CallAction.SILENCE, "Block" to CallAction.BLOCK, "Ring" to CallAction.RING).forEach { (name, action) ->
+            val before = settings.unknownCallers
+            choose("Unknown callers", name)
+            assertEquals("nothing changes before saving", before, settings.unknownCallers)
+            tap("Save")
+            assertEquals(action, settings.unknownCallers)
+        }
     }
 
     @Test fun hiddenNumbersHaveTheirOwnChoice() {
-        openSettings()
-        tap("Block", index = 1)
+        choose("Hidden numbers", "Block")
+        tap("Save")
         assertEquals(CallAction.BLOCK, settings.hiddenNumbers)
         assertEquals(CallAction.RING, settings.unknownCallers)
     }
