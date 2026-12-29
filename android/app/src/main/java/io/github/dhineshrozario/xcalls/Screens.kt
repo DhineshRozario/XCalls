@@ -88,6 +88,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -172,7 +173,7 @@ fun XCallsApp(
             // Each with its place in the whole list, which is what changes refer to.
             val (exceptions, ordinary) = state.rules.withIndex().partition { it.value.exception }
             fun cards(list: List<IndexedValue<Rule>>) = itemsIndexed(list) { _, (i, rule) ->
-                RuleCard(rule, state.regions, onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
+                RuleCard(rule, state.regions, works = rule.active && (!rule.exception || state.settings.useExceptions), onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
                     onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
                 })
             }
@@ -418,13 +419,18 @@ private fun kind(type: RuleType) = when (type) {
     RuleType.REGEX -> "Pattern"
 }
 
+/** Crossed out if it has no effect now: it is off, or the whole exception list is. */
 @Composable
-private fun RuleCard(rule: Rule, regions: List<String>, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
+private fun RuleCard(rule: Rule, regions: List<String>, works: Boolean, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
     val word = if (rule.exception) "exception" else "rule"
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
             modifier = Modifier.clickable(onClickLabel = "Edit $word", onClick = onEdit),
-            headlineContent = { Text(nameOrTitle(rule), fontWeight = FontWeight.Medium) },
+            headlineContent = {
+                Text(nameOrTitle(rule), fontWeight = FontWeight.Medium,
+                    color = if (works) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textDecoration = if (works) null else TextDecoration.LineThrough)
+            },
             supportingContent = { Text("${if (rule.name.isEmpty()) kind(rule.type) else title(rule)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
                 (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
             trailingContent = {

@@ -104,7 +104,8 @@ The number tester uses the same order and names the step that decided the result
 
 - Each rule can be activated or deactivated without deleting it.
 - An inactive rule never blocks a call and is excluded from the app's number-test result.
-- A rule's active state is visible in the rules list and persists across app restarts.
+- A rule's active state is visible in the rules list and persists across app restarts. From r2.1, a rule or exception that
+  has no effect because it is off is crossed out. That includes every exception while the whole list is off.
 - Existing rules are active by default when upgrading, so an update does not silently change
   blocking behavior.
 - Blocking by rule requires both protection to be on and at least one active matching rule.

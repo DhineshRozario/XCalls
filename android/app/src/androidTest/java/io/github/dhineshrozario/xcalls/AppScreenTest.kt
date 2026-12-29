@@ -25,6 +25,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.core.app.ActivityOptionsCompat
 import org.junit.Assert.assertEquals
 import org.junit.Rule as TestRule
@@ -160,6 +162,27 @@ class AppScreenTest {
         screen.onNodeWithText("Settings").performClick()
         screen.onNodeWithText("Android 10").performScrollTo().assertIsDisplayed()
         screen.onNodeWithText("Android 11 and newer (this phone)").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun isCrossedOut(text: String): Boolean {
+        val layout = mutableListOf<TextLayoutResult>()
+        screen.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        return layout.first().layoutInput.style.textDecoration == TextDecoration.LineThrough
+    }
+
+    @Test fun aRuleThatIsOffIsCrossedOut() {
+        val exception = Rule(RuleType.EXACT, "07700900555", action = CallAction.RING, exception = true)
+        state = state.copy(rules = listOf(Rule(RuleType.EXACT, "07700900123"), Rule(RuleType.PREFIX, "0845"), exception))
+        show()
+        screen.onNodeWithContentDescription("Use rule 07700900123").performClick()
+        assertEquals(listOf(true, false), listOf("07700900123", "0845").map(::isCrossedOut))
+        screen.onNodeWithContentDescription("Use rule 07700900123").performClick()
+        assertEquals(false, isCrossedOut("07700900123"))
+
+        screen.onNodeWithText("Exceptions").performClick()
+        assertEquals(false, isCrossedOut("07700900555"))
+        state = state.copy(settings = AppSettings(useExceptions = false))
+        assertEquals("the whole list is off", true, isCrossedOut("07700900555"))
     }
 
     @Test fun sectionsCollapseAndOpenAgain() {
