@@ -36,7 +36,7 @@ class AppScreenTest {
             XCallsApp(
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
-                onRules = {}, onCountryCode = {}, onClearCalls = {}, onSettings = {},
+                onRules = { state = state.copy(rules = it) }, onCountryCode = {}, onClearCalls = {}, onSettings = {},
                 onAccess = { asked += it }, onCheckForUpdate = {},
                 checkContact = { ContactCheck.NOT_SAVED },
             )
@@ -72,6 +72,18 @@ class AppScreenTest {
         screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(3)
     }
 
+    @Test fun aBlockedCallerCanBeSetToAlwaysRingFromActivity() {
+        state = state.copy(rules = listOf(Rule(RuleType.PREFIX, "0845")),
+            calls = listOf(CallEntry("08451234567", CallAction.BLOCK, 1)))
+        show()
+        screen.onNodeWithText("Activity").performClick()
+        screen.onNodeWithText("Always ring").performClick()
+        assertEquals(Rule(RuleType.EXACT, "08451234567", action = CallAction.RING), state.rules.last())
+        screen.onAllNodesWithText("Always ring").assertCountEquals(0)
+        screen.onNodeWithText("Rules").performClick()
+        screen.onNodeWithText("Fixed number · Always ring").assertIsDisplayed()
+    }
+
     @Test fun android10IsAskedForContactsAccess() {
         state = state.copy(contactsNeeded = true)
         show()
@@ -99,6 +111,14 @@ class AppScreenTest {
         screen.onNodeWithText("Test a number").performScrollTo().performClick()
         screen.onNodeWithText("Phone number").performTextInput("07700900123")
         screen.onNodeWithText("Rings: protection is off").assertIsDisplayed()
+    }
+
+    @Test fun contactsAccessIsExplainedBeforeAndroidAsks() {
+        val answers = mutableListOf<Boolean>()
+        screen.setContent { ContactsDialog { answers += it } }
+        screen.onNodeWithText("never uploaded", substring = true).assertIsDisplayed()
+        listOf("Not now", "Continue").forEach { screen.onNodeWithText(it).performClick() }
+        assertEquals(listOf(false, true), answers)
     }
 
     @Test fun updateDialogOffersUpdateTomorrowAndMute() {

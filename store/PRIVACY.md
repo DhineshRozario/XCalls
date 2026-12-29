@@ -2,7 +2,8 @@
 
 Last updated: 28 December 2026
 
-Solace blocks incoming calls that match rules you create.
+Solace is a call blocker for Android and iPhone. It blocks or silences incoming calls that match rules you create.
+This policy covers the Solace app. "The developer" is the person named as developer on its store page.
 
 - Your rules and settings are stored only on your device.
 - On Android, the number of an incoming call is compared with your rules on the device.
@@ -26,4 +27,24 @@ Solace blocks incoming calls that match rules you create.
 - Solace has no account, adverts, analytics or tracking, and sends no data to the developer.
 - Deleting the app removes its rules and activity history from the device.
 
-Contact: contactdrexpo@gmail.com
+## How long data is kept, and how to delete it
+
+- Rules and settings stay on your device until you change or delete them.
+- The activity history keeps the latest 100 calls; older ones are removed automatically. You can clear it at
+  any time in the app.
+- Uninstalling Solace, or clearing its data in Android's settings, deletes everything.
+- The developer has no copy, so there is nothing to request or delete elsewhere.
+
+## If you contact the developer
+
+If you send an email or join a test, the developer receives your email address and what you write. They are used
+only to answer you and to run the test, and are deleted when no longer needed or when you ask. Issues on GitHub
+are public, so please leave out real phone numbers.
+
+## Changes
+
+Changes to this policy are published on this page with a new date.
+
+## Contact
+
+Questions about privacy: contactdrexpo@gmail.com

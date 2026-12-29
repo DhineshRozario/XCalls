@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | settings | alerts | photos | upgrade. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | settings | access | alerts | photos | store | upgrade. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
-SUITE=${1:?rules, settings, alerts, photos or upgrade}
+SUITE=${1:?rules, settings, access, alerts, photos, store or upgrade}
 PKG=io.github.dhineshrozario.xcalls
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
@@ -56,6 +56,7 @@ check() { # name, expected, actual
   if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else
     echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1))
     adb exec-out screencap -p > "$SHOTS/failed-$failures.png"
+    adb logcat -d -b all -v time -t 6000 > "$SHOTS/failed-$failures.log" # shows what Android and Solace did
   fi
 }
 incoming() { # name, number, expected: blocked | rings
@@ -208,11 +209,19 @@ check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":false},
-  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"}]' seed; home
+  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"},
+  {"type":"EXACT","value":"08451234599","end":"","active":true,"action":"RING"}]' seed; home
 incoming "starts with" 03331234567 blocked
 incoming "rule that is off" 07700900777 rings
 incoming "rule that silences does not reject" 07700900888 rings
 check "the silenced call is logged as silenced" 1 "$(logged 'Silenced · ')"
+incoming "always rings although a pattern blocks it" 08451234599 rings
+incoming "its neighbour is still blocked" 08451234598 blocked
+EXTRA_RULES='[{"type":"EXACT","value":"07700900999","end":"","active":true,"action":"RING"}]' \
+  seed "$(flag contactRules false)$(setting unknown BLOCK)"
+[ "$sdk" -ge 30 ] || adb shell pm grant "$PKG" android.permission.READ_CONTACTS; home
+incoming "always rings although unknown callers are blocked" 07700900999 rings
+incoming "another unknown caller is blocked" 07700900998 blocked
 ;;
 settings)
 save_contact
@@ -246,6 +255,9 @@ seed "$(flag history false)"; home
 incoming "history off, rule still blocks" 07700900123 blocked
 check "history off, call is not logged" 0 "$(logged ' · ')"
 
+;;
+access)
+save_contact
 # Access taken away and given back in Android. The app is not opened in between: the next call must follow.
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 if [ "$sdk" -ge 30 ]; then
@@ -334,7 +346,9 @@ tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
 adb shell cmd uimode night no
-
+;;
+store)
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 # The images for the README and Google Play: few rules, sample numbers and a clean status bar.
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 adb shell settings put global sysui_demo_allowed 1

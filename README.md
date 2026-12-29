@@ -26,7 +26,7 @@
 
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/images/rules.png" alt="Rules tab: each rule blocks or silences and has its own switch" width="200"></td>
+    <td align="center"><img src="docs/images/rules.png" alt="Rules tab: each rule rings, silences or blocks and has its own switch" width="200"></td>
     <td align="center"><img src="docs/images/add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
     <td align="center"><img src="docs/images/settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
     <td align="center"><img src="docs/images/dark.png" alt="Rules tab in dark mode" width="200"></td>
@@ -59,7 +59,7 @@
     <td width="50%" valign="top">
       <h3>🎛️ Control each rule</h3>
       <ul>
-        <li>Choose <b>block</b> or <b>silence</b> for each rule <sub><b>r2.0</b></sub></li>
+        <li>Choose <b>block</b>, <b>silence</b> or <b>always ring</b> for each rule <sub><b>r2.0</b></sub></li>
         <li>Turn a rule off without deleting it <sub><b>r2.0</b></sub></li>
         <li>Tap a rule to edit it <sub><b>r2.0</b></sub></li>
         <li>Delete a rule, and undo if it was a mistake</li>
@@ -89,7 +89,7 @@
     <td valign="top">
       <h3>👥 Saved contacts</h3>
       <ul>
-        <li>People in your contacts always ring by default</li>
+        <li>People in your contacts always ring by default. Android 10 needs Contacts access for this</li>
         <li>You can choose to apply your rules to them too</li>
         <li>They are never treated as unknown callers</li>
       </ul>
@@ -192,13 +192,13 @@ flowchart LR
   H -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
   C -- Yes --> R
   C -- No --> M{Rule matches?}
-  M -- Yes --> X([Block or silence,<br/>as the rule says])
+  M -- Yes --> X([Block, silence or ring,<br/>as the rule says])
   M -- No --> K{Saved contact?}
   K -- Yes --> R
   K -- No --> U([Your unknown-caller choice])
 ```
 
-If several rules match, block wins over silence. Outgoing calls are never touched.
+If several rules match, ring wins over block, and block over silence. Outgoing calls are never touched.
 
 ## Privacy
 
@@ -232,6 +232,8 @@ To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
 | [Publishing](store/PUBLISHING.md) | Signing and store releases |
 | [Contributing](CONTRIBUTING.md) | Folder guide and how to propose a change |
 | [Security](SECURITY.md) | Reporting a problem privately |
+| [Compliance](docs/COMPLIANCE.md) | Privacy, accessibility and legal checklist |
 
 Android is written in Kotlin with Jetpack Compose, and iOS in Swift with SwiftUI. Released under the
-[MIT license](LICENSE).
+[MIT license](LICENSE). Libraries keep
+their own licences, listed in the [third-party notices](THIRD_PARTY_NOTICES.md).

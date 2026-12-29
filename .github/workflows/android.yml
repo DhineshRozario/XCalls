@@ -36,7 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [29, 34]
-        suite: [rules, settings, alerts, photos, screens, upgrade] # independent, so they run side by side
+        # Independent, so they run side by side. Split a part when its job takes more than 7 minutes.
+        suite: [rules, settings, access, alerts, photos, store, screens, upgrade]
     runs-on: ubuntu-latest
     timeout-minutes: 12 # e2e.sh itself stops when the emulator hangs
     permissions:
@@ -73,16 +74,16 @@ jobs:
           script: |
             cd android && gradle ${{ matrix.suite == 'screens' && 'connectedDebugAndroidTest' || 'assembleDebug' }}
             ${{ matrix.suite == 'screens' && 'true' || format('bash tools/e2e.sh {0}', matrix.suite) }}
-      - name: Keep the screenshots of a failed test
-        if: failure()
+      - name: Keep the screenshots and phone log of a failed test, and the ones to look at
+        if: failure() || matrix.suite == 'photos'
         uses: actions/upload-artifact@v6
         with:
           name: screenshots-${{ matrix.api-level }}-${{ matrix.suite }}
           path: screenshots
           retention-days: 7
           if-no-files-found: ignore
-      - name: Publish screenshots
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && matrix.api-level == 34 && matrix.suite == 'photos'
+      - name: Publish the README and Google Play images
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && matrix.api-level == 34 && matrix.suite == 'store'
         run: |
           [ -d screenshots ] || exit 0
           cd screenshots

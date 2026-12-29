@@ -4,9 +4,6 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** An incoming call that Android passed to Solace. */
-data class CallEntry(val number: String, val action: CallAction, val time: Long)
-
 /**
  * Everything the app saves, as one encrypted text. Reading or changing it throws if it cannot be opened;
  * nothing is overwritten in that case.
@@ -49,7 +46,7 @@ class RuleStore(private val context: Context) {
         Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"),
             // Rules saved before r2.0 have neither of these. They are on, and block.
             active = it.optBoolean("active", true),
-            action = if (it.optString("action") == CallAction.SILENCE.name) CallAction.SILENCE else CallAction.BLOCK)
+            action = CallAction.entries.find { a -> a.name == it.optString("action") } ?: CallAction.BLOCK)
     }
 
     fun save(rules: List<Rule>) = put("rules", rules.map {

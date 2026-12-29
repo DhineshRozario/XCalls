@@ -85,6 +85,7 @@ internal fun SettingsPanel(
             TextButton(onClick = onCheckForUpdate) { Text("Check for updates") }
             // Opening a link throws if the phone has no browser; that must not crash the app.
             TextButton(onClick = { runCatching { links.openUri(PRIVACY_POLICY_URL) } }) { Text("Privacy policy") }
+            TextButton(onClick = { runCatching { links.openUri(LICENCES_URL) } }) { Text("Open source licences") }
         }
     }
 
@@ -145,6 +146,19 @@ internal fun UpdateDialog(onAnswer: (UpdateAnswer) -> Unit) = AlertDialog(
         TextButton(onClick = { onAnswer(UpdateAnswer.MUTE) }) { Text("Don't remind me") }
         TextButton(onClick = { onAnswer(UpdateAnswer.TOMORROW) }) { Text("Remind me tomorrow") }
     },
+)
+
+/** Shown before Android's own prompt, so that the user knows what the access is for. */
+@Composable
+internal fun ContactsDialog(onAnswer: (Boolean) -> Unit) = AlertDialog(
+    onDismissRequest = { onAnswer(false) },
+    title = { Text("Let Solace check your contacts?") },
+    text = {
+        Text("When a call comes in, also while the app is closed, Solace checks whether the number is in your contacts. " +
+            "It does this on your phone only. Your contacts are never uploaded, copied or shared.")
+    },
+    confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("Continue") } },
+    dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("Not now") } },
 )
 
 /** Shown instead of the app when the saved data cannot be decrypted. Calls ring until this is solved. */

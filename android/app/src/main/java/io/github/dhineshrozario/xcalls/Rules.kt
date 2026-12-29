@@ -9,7 +9,7 @@ data class Rule(
     val value: String,
     val end: String = "",
     val active: Boolean = true,
-    /** SILENCE or BLOCK. */
+    /** RING means always: it beats every other rule and setting. */
     val action: CallAction = CallAction.BLOCK,
 )
 
@@ -82,19 +82,29 @@ object Matcher {
     }
 
     /**
-     * The rule that decides about this number. Block wins over silence, so the order of the rules never matters.
-     * Rules that are turned off never match a call.
+     * The rule that decides about this number. Ring wins over block, and block over silence, so the order of the
+     * rules never matters. Rules that are turned off never match a call.
      */
     fun match(rules: List<Rule>, number: String, countryCode: String = "44"): Rule? =
-        rules.filter { it.active && matches(it, number, countryCode) }.maxByOrNull { it.action }
+        rules.filter { it.active && matches(it, number, countryCode) }.minByOrNull { STRONGEST.indexOf(it.action) }
 
-    /** Adds a rule that blocks this number, or makes the existing rule for it do so. */
-    fun block(rules: List<Rule>, number: String, countryCode: String = "44"): List<Rule> {
+    private val STRONGEST = listOf(CallAction.RING, CallAction.BLOCK, CallAction.SILENCE)
+
+    /** Adds a rule with this action for this number, or changes the existing rule for it. */
+    fun set(rules: List<Rule>, number: String, action: CallAction, countryCode: String = "44"): List<Rule> {
         val i = rules.indexOfFirst { it.type == RuleType.EXACT && matches(it, number, countryCode) }
-        return if (i < 0) rules + Rule(RuleType.EXACT, number)
-        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = CallAction.BLOCK) else rule }
+        return if (i < 0) rules + Rule(RuleType.EXACT, number, action = action)
+        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = action) else rule }
     }
 
-    fun isBlocked(rules: List<Rule>, number: String, countryCode: String = "44") =
-        match(rules, number, countryCode)?.action == CallAction.BLOCK
+    /**
+     * What the user can choose with one tap for a listed call: block it if it rang, otherwise always let it ring.
+     * Null if the number is hidden, that is already so, or a wider rule that always rings would win anyway.
+     */
+    fun opposite(rules: List<Rule>, call: CallEntry, countryCode: String = "44"): CallAction? {
+        if (Numbers.normalise(call.number, countryCode) == null) return null
+        val action = if (call.action == CallAction.RING) CallAction.BLOCK else CallAction.RING
+        val works = match(set(rules, call.number, action, countryCode), call.number, countryCode)?.action == action
+        return action.takeIf { works && match(rules, call.number, countryCode)?.action != action }
+    }
 }
