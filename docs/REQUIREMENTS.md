@@ -42,6 +42,11 @@ release r1.0.
 - Turning off call history stops new entries and offers to delete the existing ones.
 - Changes take effect from the next incoming call and persist across restarts.
 
+### ABOUT-01 — Version details (r2.0)
+
+- Settings shows the installed version, its build number, and the date Solace was installed or last updated on this
+  phone. All three come from Android, so they need no internet access and cannot be out of date.
+
 ### THEME-01 — Appearance (r2.1)
 
 - Settings has an Appearance choice: Same as phone, Light or Dark.

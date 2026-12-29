@@ -12,9 +12,8 @@ changes any of it. The detailed rules for each ID are in
 |---|---|
 | **r1.0** (build 3) | Live in Google Play closed testing, India and UK. 7 testers had joined on 28 December 2026 |
 | **r1.1** | Not started |
-| **r2.0** | Built and signed (build 4). The checks before release are left |
-| **r2.1** | Planned: Appearance setting |
-| **Google account backup** | Last, after all other features. See the open decisions |
+| **r2.0** (build 4) | In Google Play internal testing since 29 December 2026, 5 people on the tester list. The checks before release are left |
+| **r2.1** | Planned: Appearance setting, then Google account link and backup |
 
 **Production access:** at least 12 testers must stay joined for 14 days in a row before applying.
 App updates during the test do not restart the 14 days.
@@ -75,13 +74,18 @@ App updates during the test do not restart the 14 days.
 - [x] Rules from r1.0 follow the first region the user chooses, and the screen says so
 - [x] Automated tests pass, [pull request 10](https://github.com/DhineshRozario/XCalls/pull/10) merged
 
+### Version details
+- [x] ABOUT-01: Settings shows the version, build number and date of the last update on this phone
+- [ ] Automated tests pass, pull request merged
+
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the
       cause is unknown, and it did not happen again in 657 repeated calls
 - [ ] Check on real phones: a silenced call, a hidden number, a saved contact, dual SIM
 - [ ] Check on real phones that encrypted data still opens after a restart and an app update
-- [ ] Update one real phone from r1.0 through Google Play first, and check that its rules still block, before all
-      testers get r2.0
+- [x] Update one real phone from r1.0 through Google Play first, before all testers get r2.0. On the first try no rules
+      were shown, cause not found. The owner checked the update again on 29 December 2026 and found it fine
+- [ ] Release the build with the version details to the closed testers, and tell them by email or WhatsApp
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard
@@ -95,19 +99,29 @@ App updates during the test do not restart the 14 days.
 - [ ] Automated tests: each choice wins over the phone's setting, and is kept after a restart and an update from r2.0
 - [ ] Check every screen in dark mode, and the phone changing mode while Solace is open
 
+### Google account link and backup
+Optional and last in r2.1. Without a link, the encrypted copy stays on the phone only, as today. Analysis:
+[GOOGLE_BACKUP.md](GOOGLE_BACKUP.md)
+- [ ] Decide the open decisions below
+- [ ] Trial with a test account: link, upload, read back, unlink
+- [ ] BACKUP-01: link a Google account, back up the configuration encrypted, unlink, delete backups
+- [ ] BACKUP-02: preview and safe restore
+- [ ] BACKUP-03: keep the five newest backups
+- [ ] Failure tests: offline, Drive full, access removed, wrong account, damaged backup
+- [ ] Update the privacy policy, store text, COMPLIANCE.md and Data safety answers before release
+
 ## Later
 
 - [ ] Finish the paused iPhone code, kept on the branch `archive/ios-r2`. It was never compiled
 - [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
       because iOS wants every blocked number listed in advance
-- [ ] Last of all, BACKUP-01 to 03: encrypted backup tied to a Google account, so the same user can open it
-      on another phone
 
 ## Open decisions
 
 | Decision | Recommendation | Blocks |
 |---|---|---|
 | Where backups are stored | The user's own Google Drive app folder, so no Solace server is needed | Backup |
+| Internet permission | Accept it, used only for backup. Otherwise save an encrypted file by hand, without a link | Backup |
 | Extra backup password | Optional. Without it, whoever controls the Google account can open the backup | Backup |
 
 ## Decided
@@ -126,4 +140,5 @@ App updates during the test do not restart the 14 days.
 | 29 December 2026 | One region is the main one. Calls that arrive without a country code belong to it |
 | 29 December 2026 | Changing regions never changes what a saved rule means |
 | 29 December 2026 | The Appearance setting comes in r2.1. r2.0 follows the phone's light or dark mode |
+| 29 December 2026 | Google account link and backup are planned for r2.1, after its other features. No credentials are stored |
 | 28 December 2026 | iOS builds are paused. Turn them on again with `gh workflow enable ios.yml` |
