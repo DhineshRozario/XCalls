@@ -1,0 +1,26 @@
+name: Test pictures
+# After each passed build of main: a public page with the pictures of its newest runs. They go from the runs straight to
+# GitHub Pages; nothing is stored in the repository.
+on:
+  workflow_run:
+    workflows: [Android]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+concurrency: { group: pages, cancel-in-progress: true }
+permissions: {}
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, actions: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tools/test_pages.py site --main 5
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - uses: actions/deploy-pages@v5
+        id: pages
