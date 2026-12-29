@@ -13,8 +13,7 @@ changes any of it. The detailed rules for each ID are in
 | **r1.0** (build 3) | Live in Google Play closed testing, India and UK. 7 testers had joined on 28 December 2026 |
 | **r1.1** | Not started |
 | **r2.0** | Built and signed (build 4). The checks before release are left |
-| **r2.1** | Planned: Appearance setting |
-| **Google account backup** | Last, after all other features. See the open decisions |
+| **r2.1** | Planned: Appearance setting, then Google account link and backup |
 
 **Production access:** at least 12 testers must stay joined for 14 days in a row before applying.
 App updates during the test do not restart the 14 days.
@@ -95,19 +94,29 @@ App updates during the test do not restart the 14 days.
 - [ ] Automated tests: each choice wins over the phone's setting, and is kept after a restart and an update from r2.0
 - [ ] Check every screen in dark mode, and the phone changing mode while Solace is open
 
+### Google account link and backup
+Optional and last in r2.1. Without a link, the encrypted copy stays on the phone only, as today. Analysis:
+[GOOGLE_BACKUP.md](GOOGLE_BACKUP.md)
+- [ ] Decide the open decisions below
+- [ ] Trial with a test account: link, upload, read back, unlink
+- [ ] BACKUP-01: link a Google account, back up the configuration encrypted, unlink, delete backups
+- [ ] BACKUP-02: preview and safe restore
+- [ ] BACKUP-03: keep the five newest backups
+- [ ] Failure tests: offline, Drive full, access removed, wrong account, damaged backup
+- [ ] Update the privacy policy, store text, COMPLIANCE.md and Data safety answers before release
+
 ## Later
 
 - [ ] Finish the paused iPhone code, kept on the branch `archive/ios-r2`. It was never compiled
 - [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
       because iOS wants every blocked number listed in advance
-- [ ] Last of all, BACKUP-01 to 03: encrypted backup tied to a Google account, so the same user can open it
-      on another phone
 
 ## Open decisions
 
 | Decision | Recommendation | Blocks |
 |---|---|---|
 | Where backups are stored | The user's own Google Drive app folder, so no Solace server is needed | Backup |
+| Internet permission | Accept it, used only for backup. Otherwise save an encrypted file by hand, without a link | Backup |
 | Extra backup password | Optional. Without it, whoever controls the Google account can open the backup | Backup |
 
 ## Decided
@@ -126,4 +135,5 @@ App updates during the test do not restart the 14 days.
 | 29 December 2026 | One region is the main one. Calls that arrive without a country code belong to it |
 | 29 December 2026 | Changing regions never changes what a saved rule means |
 | 29 December 2026 | The Appearance setting comes in r2.1. r2.0 follows the phone's light or dark mode |
+| 29 December 2026 | Google account link and backup are planned for r2.1, after its other features. No credentials are stored |
 | 28 December 2026 | iOS builds are paused. Turn them on again with `gh workflow enable ios.yml` |
