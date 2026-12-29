@@ -42,8 +42,12 @@ data class UiState(
     val calls: List<CallEntry> = emptyList(),
     val sdk: Int = Build.VERSION.SDK_INT,
 ) {
-    /** Only once there is a rule: before that, nothing is blocked anyway. */
-    val showContactNotice get() = settings.contactNotice && !contactsAllowed && rules.isNotEmpty()
+    /** Only once something should be silenced or blocked. Before that, it makes no difference. */
+    val showContactNotice get() = settings.contactNotice && !contactsAllowed &&
+        rules.any { it.active && it.action != CallAction.RING }
+
+    /** The end of a help text, only while the access is missing. */
+    val needsContacts get() = if (contactsAllowed) "" else " Needs Contacts access."
     val protected get() = roleHeld && settings.protection
     val countryCode get() = regions.first()
 }

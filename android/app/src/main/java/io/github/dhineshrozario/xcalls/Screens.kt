@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +29,10 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
@@ -82,9 +84,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -169,28 +173,31 @@ fun XCallsApp(
             // Each with its place in the whole list, which is what changes refer to.
             val (exceptions, ordinary) = state.rules.withIndex().partition { it.value.exception }
             fun cards(list: List<IndexedValue<Rule>>) = itemsIndexed(list) { _, (i, rule) ->
-                RuleCard(rule, state.regions, onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
-                    onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
-                })
+                RuleCard(rule, state.regions, works = rule.active && (!rule.exception || state.settings.useExceptions),
+                    onEdit = { editing = i }, onDelete = { delete(i) },
+                    onActive = { on -> onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r }) })
             }
+            fun isOpen(section: Section) = section !in state.settings.closedSections
             when (tab) {
                 0 -> {
                     item { StatusCard(state, onProtection) }
                     if (state.showContactNotice) item {
-                        ContactNotice(ContactNote.of(state.sdk), onAllow = { onAccess(Access.CONTACTS) },
+                        ContactNotice(ContactNote.of(state.sdk), state.settings, onSettings, onAllow = { onAccess(Access.CONTACTS) },
                             onClose = { onSettings(state.settings.copy(contactNotice = false)) })
                     }
-                    item { Heading("Your rules (${ordinary.size})") }
-                    if (ordinary.isEmpty()) item {
-                        Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
+                    item { SectionHeading("Your rules (${ordinary.size})", Section.RULES, state.settings, onSettings) }
+                    if (isOpen(Section.RULES)) {
+                        if (ordinary.isEmpty()) item {
+                            Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
+                        }
+                        else item {
+                            Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        cards(ordinary)
                     }
-                    else item {
-                        Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    cards(ordinary)
-                    item { Heading("Other callers") }
-                    item {
+                    item { SectionHeading("Other callers", Section.OTHER_CALLERS, state.settings, onSettings) }
+                    if (isOpen(Section.OTHER_CALLERS)) item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             OtherCallersRow("Unknown callers", "Not in your contacts, and no rule matches",
                                 state.settings.unknownCallers) { choosing = Reason.UNKNOWN_CALLER }
@@ -200,16 +207,16 @@ fun XCallsApp(
                     }
                 }
                 1 -> {
-                    item { Heading("Your exceptions (${exceptions.size})") }
                     item {
                         if (state.settings.useExceptions) Hint("These decide first, whatever your rules and settings say.")
                         else Text("Exceptions are off, so this list is ignored. Turn on Use exceptions in Settings.",
                             color = MaterialTheme.colorScheme.error)
                     }
-                    item {
+                    item { SectionHeading("From your contacts", Section.FROM_CONTACTS, state.settings, onSettings) }
+                    if (isOpen(Section.FROM_CONTACTS)) item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             Column(Modifier.padding(16.dp, 8.dp)) {
-                                SwitchRow("Favourites always ring", "Contacts with a star on this phone, also those you add later. Needs Contacts access.",
+                                SwitchRow("Favourites always ring", "Contacts with a star on this phone, also those you add later." + state.needsContacts,
                                     state.settings.favouritesRing) { onSettings(state.settings.copy(favouritesRing = it)) }
                             }
                             ListItem(
@@ -218,18 +225,21 @@ fun XCallsApp(
                                 },
                                 headlineContent = { Text("Contact groups") },
                                 supportingContent = { Text(state.settings.ringingGroups.sorted().joinToString().ifEmpty {
-                                    "Let everyone in a group or label ring, such as Family, also people you add later. Needs Contacts access." }) },
+                                    "Let everyone in a group or label ring, such as Family, also people you add later." + state.needsContacts }) },
                                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                                 // The card's own colour, like the row above.
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
                         }
                     }
-                    if (exceptions.isEmpty()) item {
-                        Empty("No exceptions yet", "Tap Add exception to choose a contact or type a number, a range or a pattern. " +
-                            "It rings even if a rule would block it.")
+                    item { SectionHeading("Your exceptions (${exceptions.size})", Section.EXCEPTIONS, state.settings, onSettings) }
+                    if (isOpen(Section.EXCEPTIONS)) {
+                        if (exceptions.isEmpty()) item {
+                            Empty("No exceptions yet", "Tap Add exception to choose a contact or type a number, a range or a pattern. " +
+                                "It rings even if a rule would block it.")
+                        }
+                        cards(exceptions)
                     }
-                    cards(exceptions)
                 }
                 2 -> {
                     item {
@@ -284,6 +294,10 @@ fun XCallsApp(
     if (adding) RuleSheet(null, exception = tab == 1, state, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
+        // Show what was just added.
+        val section = if (it.exception) Section.EXCEPTIONS else Section.RULES
+        val closed = state.settings.closedSections
+        if (section in closed) onSettings(state.settings.copy(closedSections = closed - section))
     }
     editing?.let { i ->
         val old = state.rules.getOrNull(i) ?: return@let
@@ -294,23 +308,29 @@ fun XCallsApp(
     }
 }
 
+/** One line while protection is on. A touch shows the explanation. While it is off, the explanation always shows. */
 @Composable
 private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val on = state.protected
+    var open by rememberSaveable { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(
         containerColor = if (on) colors.tertiaryContainer else colors.errorContainer,
         contentColor = if (on) colors.onTertiaryContainer else colors.onErrorContainer,
     )) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null, Modifier.size(36.dp))
-                Spacer(Modifier.weight(1f))
-                // Without the Android role a switch would suggest that Solace can act on calls.
-                if (state.roleHeld) Switch(on, onProtection, Modifier.semantics { contentDescription = "Protection" })
-            }
-            Text(if (on) "Protection is on" else "Protection is off",
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Row(
+            (if (on) Modifier.clickable(onClickLabel = if (open) "Collapse" else "Expand") { open = !open } else Modifier)
+                .fillMaxWidth().padding(16.dp, 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null)
+            Text(if (on) "Protection is on" else "Protection is off", Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (on) Arrow(open)
+            // Without the Android role a switch would suggest that Solace can act on calls.
+            if (state.roleHeld) Switch(on, onProtection, Modifier.semantics { contentDescription = "Protection" })
+        }
+        if (open || !on) Column(Modifier.padding(16.dp, 0.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(when {
                 on -> "Incoming calls are checked against your rules and settings. Outgoing calls are never affected."
                 state.roleHeld -> "Every call rings. Your rules and settings are kept."
@@ -321,18 +341,47 @@ private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
     }
 }
 
+/** A heading that collapses or opens what is below it. The choice is saved. */
 @Composable
-private fun ContactNotice(note: ContactNote, onAllow: () -> Unit, onClose: () -> Unit) =
+internal fun SectionHeading(text: String, section: Section, settings: AppSettings, onSettings: (AppSettings) -> Unit) {
+    Row(Modifier.fillMaxWidth().sectionToggle(section, settings, onSettings).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Heading(text, Modifier.weight(1f))
+        Arrow(section !in settings.closedSections)
+    }
+}
+
+private fun Modifier.sectionToggle(section: Section, settings: AppSettings, onSettings: (AppSettings) -> Unit): Modifier {
+    val closed = settings.closedSections
+    val open = section !in closed
+    return clickable(onClickLabel = if (open) "Collapse" else "Expand") {
+        onSettings(settings.copy(closedSections = if (open) closed + section else closed - section))
+    }.semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
+}
+
+/** Points down when there is more to open. The row around it says so to a screen reader. */
+@Composable
+private fun Arrow(open: Boolean) =
+    Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
+
+@Composable
+private fun ContactNotice(note: ContactNote, settings: AppSettings, onSettings: (AppSettings) -> Unit,
+                          onAllow: () -> Unit, onClose: () -> Unit) {
+    val open = Section.CONTACT_NOTICE !in settings.closedSections
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.secondaryContainer)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(note.title, style = MaterialTheme.typography.titleSmall)
-            Text(note.text, style = MaterialTheme.typography.bodySmall)
-            Row {
+        Column(Modifier.fillMaxWidth().padding(16.dp, 4.dp, 4.dp, 4.dp)) {
+            Row(Modifier.sectionToggle(Section.CONTACT_NOTICE, settings, onSettings), verticalAlignment = Alignment.CenterVertically) {
+                Text(note.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Arrow(open)
+                IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Close notice") }
+            }
+            if (open) {
+                Text(note.text, style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onAllow) { Text("Allow Contacts access") }
-                TextButton(onClick = onClose) { Text("Not now") }
             }
         }
     }
+}
 
 @Composable
 internal fun Heading(text: String, modifier: Modifier = Modifier) =
@@ -370,13 +419,18 @@ private fun kind(type: RuleType) = when (type) {
     RuleType.REGEX -> "Pattern"
 }
 
+/** Crossed out if it has no effect now: it is off, or the whole exception list is. */
 @Composable
-private fun RuleCard(rule: Rule, regions: List<String>, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
+private fun RuleCard(rule: Rule, regions: List<String>, works: Boolean, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
     val word = if (rule.exception) "exception" else "rule"
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
             modifier = Modifier.clickable(onClickLabel = "Edit $word", onClick = onEdit),
-            headlineContent = { Text(nameOrTitle(rule), fontWeight = FontWeight.Medium) },
+            headlineContent = {
+                Text(nameOrTitle(rule), fontWeight = FontWeight.Medium,
+                    color = if (works) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textDecoration = if (works) null else TextDecoration.LineThrough)
+            },
             supportingContent = { Text("${if (rule.name.isEmpty()) kind(rule.type) else title(rule)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
                 (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
             trailingContent = {
@@ -459,12 +513,15 @@ private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, offer
                     tint = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             },
             trailingContent = {
-                if (offer != null) {
-                    val label = if (offer == CallAction.RING) "Always ring" else "Block"
-                    // A screen reader also says which caller the button is for.
-                    TextButton(onClick = { onRule(offer) }, Modifier.semantics { contentDescription = "$label ${call.number}" }) {
-                        Text(label)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (offer != null) {
+                        val label = if (offer == CallAction.RING) "Always ring" else "Block"
+                        // A screen reader also says which caller the button is for.
+                        TextButton(onClick = { onRule(offer) }, Modifier.semantics { contentDescription = "$label ${call.number}" }) {
+                            Text(label)
+                        }
                     }
+                    if (repeated) Arrow(open)
                 }
             },
         )

@@ -43,6 +43,15 @@ release r1.0.
 - Light and Dark win over the phone's setting inside Solace. They do not change the phone or other apps.
 - The choice applies at once to every screen and is kept after a restart.
 
+### THEME-02 — Collapsible sections (r2.1)
+
+- While protection is on, its card is one line with the switch. A touch opens or closes the explanation. While protection
+  is off, the explanation always shows.
+- The rules, other callers, exceptions, favourites and groups, and each part of Settings collapse and open with a touch on
+  their heading. The heading keeps the number of rules or exceptions. The choice is remembered.
+- An arrow marks everything that collapses, also a repeated caller in Activity. A cross removes a card for good.
+- The notice about Contacts access (PERM-02) has both.
+
 ### CALL-01 — Unknown callers (r2.0)
 
 - An unknown caller is a visible number that is not in the user's contacts and that no rule
@@ -95,7 +104,8 @@ The number tester uses the same order and names the step that decided the result
 
 - Each rule can be activated or deactivated without deleting it.
 - An inactive rule never blocks a call and is excluded from the app's number-test result.
-- A rule's active state is visible in the rules list and persists across app restarts.
+- A rule's active state is visible in the rules list and persists across app restarts. From r2.1, a rule or exception that
+  has no effect because it is off is crossed out. That includes every exception while the whole list is off.
 - Existing rules are active by default when upgrading, so an update does not silently change
   blocking behavior.
 - Blocking by rule requires both protection to be on and at least one active matching rule.
@@ -195,12 +205,14 @@ The number tester uses the same order and names the step that decided the result
 
 ### PERM-02 — Say what missing Contacts access means (r2.1)
 
-- While Solace has no Contacts access and at least one rule or exception exists, the Rules tab says what that means on this
-  Android version and offers **Allow Contacts access**. The user can close the notice; it does not come back.
-- Settings lists this for every Android version and marks the one of this phone:
+- While Solace has no Contacts access and an active rule or exception silences or blocks, the Rules tab says what that means
+  and offers **Allow Contacts access**. The user can close the notice; it does not come back.
+- While access is missing, Settings gives the same explanation next to "apply rules to saved contacts".
+- Only the text for this phone's Android version is shown, never the others:
   - Android 10: a rule can also block a saved contact, and unknown callers always ring.
   - Android 11 and newer: saved contacts ring even if a rule matches. To block one, allow Contacts access, then turn on
     "apply rules to saved contacts" or add the number as an exception set to Block.
+- "Needs Contacts access" is shown next to a setting only while the access is missing.
 
 ### PRIV-01 — Local app data and encryption at rest (r2.0)
 

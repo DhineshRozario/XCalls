@@ -6,6 +6,9 @@ enum class CallAction { RING, SILENCE, BLOCK }
 /** Light or dark screens. PHONE follows the phone's own setting. */
 enum class Appearance { PHONE, LIGHT, DARK }
 
+/** The parts of the screens that can be collapsed. */
+enum class Section { CONTACT_NOTICE, FROM_CONTACTS, RULES, OTHER_CALLERS, EXCEPTIONS, CALLS, HISTORY, PERMISSIONS, APP }
+
 data class AppSettings(
     val protection: Boolean = true,
     val unknownCallers: CallAction = CallAction.RING,
@@ -23,6 +26,8 @@ data class AppSettings(
     val appearance: Appearance = Appearance.PHONE,
     /** Say on the Rules tab what missing Contacts access means, until the user closes it. */
     val contactNotice: Boolean = true,
+    /** Parts of the screens that the user collapsed. */
+    val closedSections: Set<Section> = emptySet(),
 ) {
     /** What can work with the access Android gives right now. Only for showing; the user's choices stay saved. */
     fun limitedTo(contacts: Boolean, contactsNeeded: Boolean, notifications: Boolean) = copy(

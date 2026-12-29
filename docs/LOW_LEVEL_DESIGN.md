@@ -172,6 +172,7 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 | `favourites` | Favourites always ring. Boolean, default false | `true` |
 | `groups` | JSON array with the titles of contact groups that always ring | `["Family"]` |
 | `appearance` | `PHONE` (default), `LIGHT` or `DARK` | `DARK` |
+| `closed` | Collapsed sections, comma-separated. Default none | `RULES,APP` |
 | `contactNotice` | Show the notice about Contacts access. Boolean, default true | `false` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 
@@ -253,6 +254,9 @@ rule for this use case.
 They install the release build, optimized by R8 as on Google Play but signed with a throwaway key. The screen tests
 use the debug build. The parts of `tools/e2e.sh` run side by side. **Each job must finish within 7 minutes**; if one takes longer,
 split it and keep every check.
+
+A damaged emulator download is tried again up to three times. After the tests, `tools/ci_tests.sh` ends an emulator that
+does not stop by itself.
 
 If the emulator itself crashes or hangs, `tools/e2e.sh` stops within 5 minutes with `STOPPED`. That says nothing
 about the app; run the job again.
