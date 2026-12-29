@@ -49,7 +49,10 @@ prefs() { adb shell "run-as $PKG cat shared_prefs/rules.xml" 2>/dev/null; }
 call_state() { adb shell dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]' | cut -d= -f2; }
 check() { # name, expected, actual
   need_android
-  if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1)); fi
+  if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else
+    echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1))
+    adb exec-out screencap -p > "$SHOTS/failed-$failures.png"
+  fi
 }
 incoming() { # name, number, expected: blocked | rings
   # Always wait the full time. The phone reports ringing before Solace has decided, so looking earlier could
@@ -72,26 +75,23 @@ role_holders() {
     adb shell dumpsys role | grep -A3 'name=android.app.role.CALL_SCREENING' | sed -n 's/.*holders=//p'
   fi | tr -d '\r'
 }
-role_granted=false
-holders="<none>"
-for attempt in 1 2; do
-  role_output=$(adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG" 2>&1)
-  role_status=$?
-  if [ "$role_status" -ne 0 ] || [ -n "$role_output" ]; then
-    echo "Role grant attempt $attempt (exit $role_status): $role_output" >&2
-  fi
-  # RoleManager can complete the grant after its shell command times out.
-  for _ in {1..30}; do
-    holders=$(role_holders)
-    if printf '%s\n' "$holders" | grep -Fxq "$PKG"; then
-      role_granted=true
-      break
+give_role() {
+  for attempt in 1 2; do
+    role_output=$(adb shell cmd role add-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG" 2>&1)
+    role_status=$?
+    if [ "$role_status" -ne 0 ] || [ -n "$role_output" ]; then
+      echo "Role grant attempt $attempt (exit $role_status): $role_output" >&2
     fi
-    sleep 1
+    # RoleManager can complete the grant after its shell command times out.
+    for _ in {1..30}; do
+      holders=$(role_holders)
+      printf '%s\n' "$holders" | grep -Fxq "$PKG" && return
+      sleep 1
+    done
   done
-  [ "$role_granted" = true ] && break
-done
-if [ "$role_granted" != true ]; then
+  return 1
+}
+if ! give_role; then
   check "role granted" "$PKG" "${holders:-<none>}"
   adb shell cmd role help >&2
   adb shell dumpsys package "$PKG" | grep -i -A3 -B3 'CallScreeningService\|BIND_SCREENING_SERVICE' >&2 || true
@@ -121,9 +121,18 @@ PY
 home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 logged() { # how many entries in the Activity tab contain this text; saved data itself is encrypted
   open_app >&2; tap "Activity" >&2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
-  adb shell cat /sdcard/ui.xml | grep -o "text=\"[^\"]*$1[^\"]*\"" | wc -l | tr -d ' '
-  tap "Rules" >&2; home >&2
+  # Count only on the right screen: on another one, "0 calls" would look like a correct answer.
+  for _ in 1 2 3 4 5 6; do
+    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+    adb shell cat /sdcard/ui.xml > activity.xml
+    if grep -q 'text="Incoming calls checked"' activity.xml; then
+      grep -o "text=\"[^\"]*$1[^\"]*\"" activity.xml | wc -l | tr -d ' '
+      tap "Rules" >&2; home >&2
+      return
+    fi
+    echo "NOTE  the Activity screen is not open yet" >&2; tap "Activity" >&2
+  done
+  echo "the Activity screen did not open (after $SECONDS s)" # the time makes two of these never equal
 }
 on_screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml | grep -c "$1"; }
 notices() { adb shell dumpsys notification --noredact | grep -c "android.title=String ($1)"; }
@@ -252,16 +261,14 @@ save_contact
 [ "$sdk" -ge 30 ] || adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 # Notifications: only when turned on and allowed. Android 13 and newer must ask first; older versions cannot.
 if [ "$sdk" -ge 33 ]; then
-  # Android gives this permission with the call-screening role. Take it away to see the prompt. Android has been
-  # seen giving it back shortly after, so check just before it matters.
+  # Android gives this permission with the call-screening role, and gives it back while Solace has the role.
+  # So take the role away until the prompt has been answered.
   seed
-  for attempt in 1 2 3 4 5; do
-    adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS
-    adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed
-    open_app; tap "Settings"
-    adb shell dumpsys package "$PKG" | grep 'POST_NOTIFICATIONS: granted' | tee permission.txt
-    grep -q 'granted=false' permission.txt && break
-  done
+  adb shell cmd role remove-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG"; sleep 3
+  adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS
+  adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed
+  open_app; tap "Settings"
+  adb shell dumpsys package "$PKG" | grep 'POST_NOTIFICATIONS: granted' | tee permission.txt
   check "the notification permission is gone" 1 "$(grep -c 'granted=false' permission.txt)"
 else
   seed; tap "Settings"
@@ -270,7 +277,8 @@ tap "Notify me"; shot 14-notification-permission
 asked=$(on_screen 'permission_allow_button')
 if [ "$sdk" -ge 33 ]; then
   check "Android $sdk asks before notifications" 1 "$asked"
-  tap "Allow" # Android may have given the permission back by itself, and then the prompt is already gone
+  tap "Allow"
+  give_role; check "call screening is back" "$PKG" "$(role_holders)"
 else
   check "Android $sdk has no notification prompt" 0 "$asked"
 fi

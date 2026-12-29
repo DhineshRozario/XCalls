@@ -73,6 +73,14 @@ jobs:
           script: |
             cd android && gradle ${{ matrix.suite == 'screens' && 'connectedDebugAndroidTest' || 'assembleDebug' }}
             ${{ matrix.suite == 'screens' && 'true' || format('bash tools/e2e.sh {0}', matrix.suite) }}
+      - name: Keep the screenshots of a failed test
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: screenshots-${{ matrix.api-level }}-${{ matrix.suite }}
+          path: screenshots
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Publish screenshots
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && matrix.api-level == 34 && matrix.suite == 'photos'
         run: |
