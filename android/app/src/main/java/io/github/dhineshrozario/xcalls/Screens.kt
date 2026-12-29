@@ -45,6 +45,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -75,6 +76,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -214,6 +216,8 @@ fun XCallsApp(
                                 supportingContent = { Text(state.settings.ringingGroups.sorted().joinToString().ifEmpty {
                                     "Let everyone in a group or label ring, such as Family. Needs Contacts access." }) },
                                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                                // The card's own colour, like the row above.
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
                         }
                     }
@@ -607,8 +611,10 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
             when (type) {
                 RuleType.EXACT -> {
                     if (exception) OutlinedButton(onClick = {
+                        // Before launching, because the answer can already arrive during it.
+                        pickFailed = false
                         // Throws if the phone has no contacts app.
-                        pickFailed = runCatching { picker.launch(Unit) }.isFailure
+                        runCatching { picker.launch(Unit) }.onFailure { pickFailed = true }
                     }, Modifier.fillMaxWidth()) { Text("Choose from contacts") }
                     if (exception && recent.isNotEmpty()) OutlinedButton({ showRecent = !showRecent }, Modifier.fillMaxWidth()) {
                         Text("Choose from recent calls")

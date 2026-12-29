@@ -66,8 +66,9 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [29, 34]
+        # screens and forms are the tests that need no calls: AppScreenTest, and all others.
         # Independent, so they run side by side. Split a part when its job takes more than 7 minutes.
-        suite: [rules, exceptions, settings, access, alerts, photos, store, screens, upgrade]
+        suite: [rules, exceptions, settings, access, alerts, photos, store, screens, forms, upgrade]
     runs-on: ubuntu-latest
     timeout-minutes: 12 # e2e.sh itself stops when the emulator hangs
     permissions:
@@ -96,7 +97,7 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           script: |
-            ${{ matrix.suite == 'screens' && 'gradle -p android connectedDebugAndroidTest' || format('bash tools/e2e.sh {0}', matrix.suite) }}
+            ${{ matrix.suite == 'screens' && 'gradle -p android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.dhineshrozario.xcalls.AppScreenTest' || matrix.suite == 'forms' && 'gradle -p android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=io.github.dhineshrozario.xcalls.AppScreenTest' || format('bash tools/e2e.sh {0}', matrix.suite) }}
       - name: Keep the screenshots and phone log of a failed test, and the ones to look at
         if: failure() || matrix.suite == 'photos' || matrix.suite == 'exceptions'
         uses: actions/upload-artifact@v6
