@@ -158,10 +158,18 @@ class AppScreenTest {
         screen.onNodeWithContentDescription("Close notice").performClick()
         screen.onNodeWithText("Your saved contacts still ring").assertDoesNotExist()
 
-        // Settings keeps the list, and says which entry is about this phone.
+        // Settings keeps the explanation, only the one for this Android version, and only while access is missing.
         screen.onNodeWithText("Settings").performClick()
-        screen.onNodeWithText("Android 10").performScrollTo().assertIsDisplayed()
-        screen.onNodeWithText("Android 11 and newer (this phone)").performScrollTo().assertIsDisplayed()
+        val old = ContactNote.ANDROID_10.text
+        val new = ContactNote.ANDROID_11.text
+        screen.onNodeWithText(new).assertExists()
+        screen.onNodeWithText(old).assertDoesNotExist()
+        state = state.copy(sdk = 29)
+        screen.onNodeWithText(old).assertExists()
+        screen.onNodeWithText(new).assertDoesNotExist()
+        state = state.copy(contactsAllowed = true)
+        screen.onNodeWithText(old).assertDoesNotExist()
+        screen.onAllNodesWithText("Needs Contacts access", substring = true).assertCountEquals(0)
     }
 
     private fun isCrossedOut(text: String): Boolean {
@@ -209,8 +217,11 @@ class AppScreenTest {
         screen.onNodeWithText("Every call rings", substring = true).assertIsDisplayed()
     }
 
-    @Test fun thereIsNoContactNoticeWithAccessOrWithoutRules() {
+    @Test fun thereIsNoContactNoticeWithAccessOrWhileNothingIsBlocked() {
         show()
+        screen.onNodeWithContentDescription("Close notice").assertDoesNotExist()
+        state = state.copy(rules = listOf(Rule(RuleType.EXACT, "07700900555", action = CallAction.RING, exception = true),
+            Rule(RuleType.EXACT, "07700900123", active = false)))
         screen.onNodeWithContentDescription("Close notice").assertDoesNotExist()
         state = state.copy(contactsAllowed = true, rules = listOf(Rule(RuleType.EXACT, "07700900123")))
         screen.onNodeWithContentDescription("Close notice").assertDoesNotExist()

@@ -205,12 +205,14 @@ The number tester uses the same order and names the step that decided the result
 
 ### PERM-02 — Say what missing Contacts access means (r2.1)
 
-- While Solace has no Contacts access and at least one rule or exception exists, the Rules tab says what that means on this
-  Android version and offers **Allow Contacts access**. The user can close the notice; it does not come back.
-- Settings lists this for every Android version and marks the one of this phone:
+- While Solace has no Contacts access and an active rule or exception silences or blocks, the Rules tab says what that means
+  and offers **Allow Contacts access**. The user can close the notice; it does not come back.
+- While access is missing, Settings gives the same explanation next to "apply rules to saved contacts".
+- Only the text for this phone's Android version is shown, never the others:
   - Android 10: a rule can also block a saved contact, and unknown callers always ring.
   - Android 11 and newer: saved contacts ring even if a rule matches. To block one, allow Contacts access, then turn on
     "apply rules to saved contacts" or add the number as an exception set to Block.
+- "Needs Contacts access" is shown next to a setting only while the access is missing.
 
 ### PRIV-01 — Local app data and encryption at rest (r2.0)
 

@@ -173,9 +173,9 @@ fun XCallsApp(
             // Each with its place in the whole list, which is what changes refer to.
             val (exceptions, ordinary) = state.rules.withIndex().partition { it.value.exception }
             fun cards(list: List<IndexedValue<Rule>>) = itemsIndexed(list) { _, (i, rule) ->
-                RuleCard(rule, state.regions, works = rule.active && (!rule.exception || state.settings.useExceptions), onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
-                    onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
-                })
+                RuleCard(rule, state.regions, works = rule.active && (!rule.exception || state.settings.useExceptions),
+                    onEdit = { editing = i }, onDelete = { delete(i) },
+                    onActive = { on -> onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r }) })
             }
             fun isOpen(section: Section) = section !in state.settings.closedSections
             when (tab) {
@@ -216,7 +216,7 @@ fun XCallsApp(
                     if (isOpen(Section.FROM_CONTACTS)) item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             Column(Modifier.padding(16.dp, 8.dp)) {
-                                SwitchRow("Favourites always ring", "Contacts with a star on this phone, also those you add later. Needs Contacts access.",
+                                SwitchRow("Favourites always ring", "Contacts with a star on this phone, also those you add later." + state.needsContacts,
                                     state.settings.favouritesRing) { onSettings(state.settings.copy(favouritesRing = it)) }
                             }
                             ListItem(
@@ -225,7 +225,7 @@ fun XCallsApp(
                                 },
                                 headlineContent = { Text("Contact groups") },
                                 supportingContent = { Text(state.settings.ringingGroups.sorted().joinToString().ifEmpty {
-                                    "Let everyone in a group or label ring, such as Family, also people you add later. Needs Contacts access." }) },
+                                    "Let everyone in a group or label ring, such as Family, also people you add later." + state.needsContacts }) },
                                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                                 // The card's own colour, like the row above.
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),

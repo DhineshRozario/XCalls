@@ -58,11 +58,10 @@ internal fun SettingsPanel(
                 state.protected, onProtection)
             SwitchRow("Use exceptions", "When off, the whole exception list is ignored, favourites included. The list is kept.",
                 settings.useExceptions) { onSettings(settings.copy(useExceptions = it)) }
-            SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring. Needs Contacts access.",
+            SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring." + state.needsContacts,
                 settings.rulesApplyToContacts) { onSettings(settings.copy(rulesApplyToContacts = it)) }
-            if (state.contactsNeeded) {
-                Hint("Android 10 does not tell Solace who your contacts are. Without Contacts access, a rule can also " +
-                    "block a saved contact, and unknown callers always ring.")
+            if (!state.contactsAllowed) {
+                Hint(ContactNote.of(state.sdk).text)
                 TextButton(onClick = { onAccess(Access.CONTACTS) }) { Text("Allow Contacts access") }
             }
             SwitchRow("Notify me", "Show a silent notification when a call is blocked or silenced.",
@@ -91,15 +90,8 @@ internal fun SettingsPanel(
         SettingsSection("Permissions", Section.PERMISSIONS, settings, onSettings) {
             Hint("Tap one to change it in Android. Settings that need it turn off without it, and come back with it.")
             AccessRow("Call screening", "Needed to silence or block calls.", state.roleHeld) { onAccess(Access.CALLS) }
-            AccessRow("Contacts", "Only used to recognise saved contacts and favourites.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
+            AccessRow("Contacts", "Only used to recognise saved contacts, favourites and groups.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
             AccessRow("Notifications", "Only used for Notify me.", state.notificationsAllowed) { onAccess(Access.NOTIFICATIONS) }
-            Text("Without Contacts access", style = MaterialTheme.typography.titleSmall)
-            ContactNote.entries.forEach { note ->
-                Column {
-                    Text(note.versions + if (note == ContactNote.of(state.sdk)) " (this phone)" else "")
-                    Hint(note.text)
-                }
-            }
         }
         HorizontalDivider()
         SettingsSection("App", Section.APP, settings, onSettings) {
