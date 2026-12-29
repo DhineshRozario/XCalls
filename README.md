@@ -70,8 +70,8 @@
       <h3>⭐ Exceptions <sub>r2.1</sub></h3>
       <ul>
         <li>Callers on this list win over every rule: they ring, or you choose silence or block</li>
-        <li>Choose a contact, or type a number, a range or a pattern</li>
-        <li>Let all your favourites always ring with one switch</li>
+        <li>Choose a contact or a recent caller, or type a number, a range or a pattern</li>
+        <li>Let all your favourites, or a contact group such as Family, always ring</li>
         <li>Turn off one exception, or the whole list in Settings, without deleting anything</li>
       </ul>
     </td>
@@ -181,7 +181,7 @@ flowchart LR
   H -- Yes --> HS([Your hidden-number choice])
   H -- No --> E{On your exception list?}
   E -- Yes --> ES([Ring, silence or block,<br/>as the exception says])
-  E -- No --> F{Favourite, and favourites<br/>always ring?}
+  E -- No --> F{Favourite or contact group<br/>that always rings?}
   F -- Yes --> R
   F -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
   C -- Yes --> R

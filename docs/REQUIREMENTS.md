@@ -72,7 +72,8 @@ Apply the first step that matches:
 1. Protection is off: ring.
 2. The number is hidden: use the hidden-number setting.
 3. An active exception matches: do what the exception says (EXCEPT-01).
-4. The caller is a favourite and "favourites always ring" is on: ring (EXCEPT-03).
+4. The caller is in a chosen contact group, or is a favourite while "favourites always ring" is on: ring
+   (EXCEPT-03, EXCEPT-04).
 5. The caller is a saved contact and "apply rules to saved contacts" is off: ring.
 6. An active rule matches: do what the rule says (RULE-03).
 7. The caller is unknown: use the unknown-caller setting.
@@ -133,19 +134,26 @@ The number tester uses the same order and names the step that decided the result
 
 ### EXCEPT-02 — Add an exception (r2.1)
 
-- By typing it, by choosing one contact in the phone's own contact list, or with **Always ring** in Activity.
+- By typing it, by choosing one contact in the phone's own contact list, from the last 20 callers in Activity, or with **Always ring** in Activity.
 - Choosing a contact needs no Contacts access. Solace reads only the chosen name and number, and saves both.
 - The same number cannot be added twice, also not when it is written in another way.
 - **Block** in Activity changes the exception if an exception decides about that number; otherwise it adds a rule.
   A button is shown only if it would change something.
-- Without Contacts access, Android 11 and newer do not ask Solace about saved contacts. The form says so when Silence
-  or Block is chosen.
+- Recent calls come from Solace's own Activity. Solace does not ask for access to the phone's call log.
+- Without Contacts access, Android 11 and newer do not ask Solace about saved contacts. With access, rules reach them
+  only if the user chose that. The form for a rule or exception says so when a saved contact would still ring.
 
 ### EXCEPT-03 — Favourites always ring (r2.1)
 
 - A switch on the Exceptions tab, off by default. Contacts with a star ring whatever the rules say.
 - The star is read at each call, so later changes count. It needs Contacts access; without it the switch is off.
 - An entry on the exception list wins over the star. If the contact lookup fails, the call rings.
+
+### EXCEPT-04 — Contact groups always ring (r2.1)
+
+- The user can choose groups (labels) from the phone's contacts. Everyone in them rings, like favourites.
+- Membership is read at each call, so later changes count. It needs Contacts access.
+- Groups are remembered by title, so the same label in two accounts counts as one. Android's automatic groups are not shown.
 
 ### REGION-01 — Select one or more default regions (r2.0)
 

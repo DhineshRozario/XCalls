@@ -277,6 +277,14 @@ incoming "a favourite rings although a rule blocks the number" 07700900555 rings
 seed "$(flag contactRules true)$(flag favourites true)$(flag exceptions false)"; home
 incoming "the whole list is off, so the pattern blocks" 08451234567 blocked
 incoming "the whole list is off, so a favourite is blocked by its rule" 07700900555 blocked
+
+# A contact group, chosen on the screen. Favourites are off, so only the group can let this contact ring.
+adb shell content insert --uri content://com.android.contacts/groups --bind title:s:Family --bind account_type:n: --bind account_name:n:
+group=$(adb shell content query --uri content://com.android.contacts/groups --projection _id:title | grep 'title=Family' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
+adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
+  --bind mimetype:s:vnd.android.cursor.item/group_membership --bind data1:i:"$group"
+seed "$(flag contactRules true)"; tap "Exceptions"; tap "Contact groups"; tap "Family"; shot 26-groups; tap "Save groups"; home
+incoming "a member of the chosen group rings although a rule blocks the number" 07700900555 rings
 ;;
 settings)
 save_contact

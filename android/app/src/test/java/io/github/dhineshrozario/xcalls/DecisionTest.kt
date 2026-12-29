@@ -87,6 +87,14 @@ class DecisionTest {
             decide(blocked, AppSettings(unknownCallers = CallAction.BLOCK), ContactCheck.FAVOURITE))
     }
 
+    @Test fun membersOfAChosenGroupRing() {
+        val chosen = AppSettings(rulesApplyToContacts = true, ringingGroups = setOf("Family"))
+        assertEquals(Decision(CallAction.RING, Reason.CONTACT_GROUP), decide(blocked, chosen, ContactCheck.IN_GROUP))
+        assertEquals("could be in the group", CallAction.RING, decide(blocked, chosen, ContactCheck.FAILED).action)
+        assertEquals("not in the group", CallAction.BLOCK, decide(blocked, chosen, ContactCheck.SAVED).action)
+        assertEquals("the list is off", CallAction.BLOCK, decide(blocked, chosen.copy(useExceptions = false), ContactCheck.IN_GROUP).action)
+    }
+
     @Test fun hiddenNumbersFollowTheirOwnSetting() {
         CallAction.entries.forEach {
             assertEquals(it, decide("", AppSettings(hiddenNumbers = it)).action)
@@ -125,7 +133,8 @@ class DecisionTest {
     }
 
     @Test fun `choices come back when access is given back`() {
-        val saved = AppSettings(rulesApplyToContacts = true, favouritesRing = true, unknownCallers = CallAction.BLOCK, notifyCalls = true)
+        val saved = AppSettings(rulesApplyToContacts = true, favouritesRing = true, ringingGroups = setOf("Family"),
+            unknownCallers = CallAction.BLOCK, notifyCalls = true)
         val shown = saved.limitedTo(contacts = false, contactsNeeded = true, notifications = false)
         assertEquals(AppSettings(), shown)
         // Changing something else in the meantime must not lose them.

@@ -89,6 +89,9 @@ import kotlinx.coroutines.launch
 internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md"
 internal const val LICENCES_URL = "https://github.com/DhineshRozario/XCalls/blob/main/THIRD_PARTY_NOTICES.md"
 
+/** How many recent callers the exception form offers. */
+private const val RECENT = 20
+
 private val Tabs = listOf(
     "Rules" to Icons.AutoMirrored.Filled.List,
     "Exceptions" to Icons.Filled.Star,
@@ -113,6 +116,7 @@ fun XCallsApp(
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     /** Whose action is being chosen: UNKNOWN_CALLER or HIDDEN_NUMBER. */
     var choosing by rememberSaveable { mutableStateOf<Reason?>(null) }
+    var choosingGroups by rememberSaveable { mutableStateOf(false) }
     var testing by rememberSaveable { mutableStateOf(false) }
     var choosingRegions by rememberSaveable { mutableStateOf(false) }
     /** Closed without choosing: ask again at the next start. */
@@ -202,6 +206,15 @@ fun XCallsApp(
                                 SwitchRow("Favourites always ring", "Contacts with a star on this phone. Needs Contacts access.",
                                     state.settings.favouritesRing) { onSettings(state.settings.copy(favouritesRing = it)) }
                             }
+                            ListItem(
+                                modifier = Modifier.clickable(onClickLabel = "Choose groups") {
+                                    if (state.contactsAllowed) choosingGroups = true else onAccess(Access.CONTACTS)
+                                },
+                                headlineContent = { Text("Contact groups") },
+                                supportingContent = { Text(state.settings.ringingGroups.sorted().joinToString().ifEmpty {
+                                    "Let everyone in a group or label ring, such as Family. Needs Contacts access." }) },
+                                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                            )
                         }
                     }
                     if (exceptions.isEmpty()) item {
@@ -237,6 +250,10 @@ fun XCallsApp(
         }
     }
 
+    if (choosingGroups) GroupSheet(state.settings.ringingGroups, onDismiss = { choosingGroups = false }) {
+        onSettings(state.settings.copy(ringingGroups = it))
+        choosingGroups = false
+    }
     if (testing) ModalBottomSheet(onDismissRequest = { testing = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, checkContact) }
     choosing?.let { who ->
@@ -497,6 +514,7 @@ internal fun describe(decision: Decision): String {
             else "$result by ${kind(it.type).lowercase()} ${title(it)}"
         }
         Reason.EXCEPTION -> "$result: exception for ${nameOrTitle(decision.rule!!)}"
+        Reason.CONTACT_GROUP -> "$result: in a contact group you chose"
         Reason.FAVOURITE -> "$result: favourite contact"
         Reason.PROTECTION_OFF -> "$result: protection is off"
         Reason.HIDDEN_NUMBER -> "$result: hidden number"
@@ -504,6 +522,31 @@ internal fun describe(decision: Decision): String {
         Reason.CONTACT_CHECK_FAILED -> "$result: could not check your contacts"
         Reason.NO_CONTACTS_ACCESS -> "$result: no rule matches"
         Reason.UNKNOWN_CALLER -> if (decision.action == CallAction.RING) "$result: no rule matches" else "$result: unknown caller"
+    }
+}
+
+@Composable
+private fun GroupSheet(current: Set<String>, onDismiss: () -> Unit, onSave: (Set<String>) -> Unit) {
+    val context = LocalContext.current
+    // A chosen group that no longer exists stays visible, so that it can be removed.
+    val groups = remember { (Contacts.groups(context) + current).distinct().sorted() }
+    var chosen by rememberSaveable { mutableStateOf(current.toList()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 0.dp, 24.dp, 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Groups that always ring", style = MaterialTheme.typography.titleLarge)
+            if (groups.isEmpty()) Text("No groups found. Make a group or label in your phone's contacts app first.")
+            else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    groups.forEach { group ->
+                        FilterChip(selected = group in chosen, label = { Text(group) },
+                            onClick = { chosen = if (group in chosen) chosen - group else chosen + group })
+                    }
+                }
+                Hint("People you add to a group later ring too.")
+                Button(onClick = { onSave(chosen.toSet()) }, Modifier.fillMaxWidth()) { Text("Save groups") }
+            }
+        }
     }
 }
 
@@ -516,6 +559,7 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
     var end by rememberSaveable { mutableStateOf(old?.end.orEmpty()) }
     var action by rememberSaveable { mutableStateOf(old?.action ?: if (exception) CallAction.RING else CallAction.BLOCK) }
     var contactName by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
+    var showRecent by rememberSaveable { mutableStateOf(false) }
     var pickFailed by rememberSaveable { mutableStateOf(false) }
     var tried by rememberSaveable { mutableStateOf(false) }
     // An existing rule without its own region follows the main one. A new rule must say which one it means.
@@ -529,6 +573,10 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
         else Matcher.validate(rule, regions.first())
             ?: "This number is already an exception".takeIf { exception && Matcher.isListed(state.rules.filter { it !== old }, rule, regions.first()) }
 
+    val recent = remember(state.calls) {
+        CallHistory.group(state.calls, state.countryCode).map { it.latest }
+            .filter { Numbers.normalise(it.number, state.countryCode) != null }.take(RECENT)
+    }
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(Contacts.PickNumber) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -562,6 +610,16 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
                         // Throws if the phone has no contacts app.
                         pickFailed = runCatching { picker.launch(Unit) }.isFailure
                     }, Modifier.fillMaxWidth()) { Text("Choose from contacts") }
+                    if (exception && recent.isNotEmpty()) OutlinedButton({ showRecent = !showRecent }, Modifier.fillMaxWidth()) {
+                        Text("Choose from recent calls")
+                    }
+                    if (showRecent) recent.forEach { call ->
+                        ListItem(
+                            modifier = Modifier.clickable { value = call.number; contactName = ""; showRecent = false },
+                            headlineContent = { Text(call.number) },
+                            supportingContent = { Text("${result(call.action)} · ${DateUtils.getRelativeTimeSpanString(call.time)}") },
+                        )
+                    }
                     // Another number is no longer this contact's.
                     NumberField(value, { value = it; contactName = "" }, "Phone number", "07700 900123")
                     if (contactName.isNotEmpty()) Hint("From your contacts: $contactName")
@@ -597,9 +655,12 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
                 }
             }
             ActionChoice(action, ring = if (exception) "Always rings, even if a rule or setting would stop the call." else null) { action = it }
-            // Android 11 and newer. Android 10 passes these calls to Solace anyway.
-            if (exception && action != CallAction.RING && !state.contactsAllowed && !state.contactsNeeded) {
-                Hint("Without Contacts access, Android does not ask Solace about saved contacts, so those still ring.")
+            // On Android 10 without access, neither is true: it passes these calls to Solace anyway.
+            if (action != CallAction.RING && !state.contactsNeeded) {
+                if (!state.contactsAllowed) Hint("A saved contact still rings, because Android does not ask Solace about " +
+                    "contacts without Contacts access." + if (exception) "" else " A rule also needs Apply rules to saved contacts in Settings.")
+                else if (!exception && !state.settings.rulesApplyToContacts) Hint(
+                    "A saved contact still rings, unless you turn on Apply rules to saved contacts in Settings.")
             }
             if (tried && error != null) Text(error, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error)

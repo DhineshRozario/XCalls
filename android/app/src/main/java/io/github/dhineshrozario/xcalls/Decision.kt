@@ -15,6 +15,8 @@ data class AppSettings(
     val useExceptions: Boolean = true,
     /** Contacts with a star ring, whatever the rules say. */
     val favouritesRing: Boolean = false,
+    /** Contact groups, by title, whose members ring in the same way. */
+    val ringingGroups: Set<String> = emptySet(),
     val keepHistory: Boolean = true,
     val updateReminders: Boolean = true,
     val notifyCalls: Boolean = false,
@@ -24,6 +26,7 @@ data class AppSettings(
     fun limitedTo(contacts: Boolean, contactsNeeded: Boolean, notifications: Boolean) = copy(
         rulesApplyToContacts = rulesApplyToContacts && contacts,
         favouritesRing = favouritesRing && contacts,
+        ringingGroups = if (contacts) ringingGroups else emptySet(),
         unknownCallers = if (contactsNeeded) CallAction.RING else unknownCallers,
         notifyCalls = notifyCalls && notifications,
     )
@@ -35,15 +38,16 @@ data class AppSettings(
     fun changedFrom(shown: AppSettings, saved: AppSettings) = copy(
         rulesApplyToContacts = if (rulesApplyToContacts == shown.rulesApplyToContacts) saved.rulesApplyToContacts else rulesApplyToContacts,
         favouritesRing = if (favouritesRing == shown.favouritesRing) saved.favouritesRing else favouritesRing,
+        ringingGroups = if (ringingGroups == shown.ringingGroups) saved.ringingGroups else ringingGroups,
         unknownCallers = if (unknownCallers == shown.unknownCallers) saved.unknownCallers else unknownCallers,
         notifyCalls = if (notifyCalls == shown.notifyCalls) saved.notifyCalls else notifyCalls,
     )
 }
 
-enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, EXCEPTION, FAVOURITE, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED, NO_CONTACTS_ACCESS }
+enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, EXCEPTION, CONTACT_GROUP, FAVOURITE, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED, NO_CONTACTS_ACCESS }
 
-/** Whether the caller is a saved contact. FAVOURITE: saved, and has a star. NO_ACCESS: it could be one, but Solace may not look. */
-enum class ContactCheck { SAVED, FAVOURITE, NOT_SAVED, FAILED, NO_ACCESS }
+/** Whether the caller is a saved contact. IN_GROUP: saved, and in a group the user chose. FAVOURITE: saved, and has a star. NO_ACCESS: it could be one, but Solace may not look. */
+enum class ContactCheck { SAVED, IN_GROUP, FAVOURITE, NOT_SAVED, FAILED, NO_ACCESS }
 
 data class Decision(val action: CallAction, val reason: Reason, val rule: Rule? = null)
 
@@ -65,18 +69,20 @@ object Decider {
 
         val contact = checkContact()
         val favouritesRing = settings.useExceptions && settings.favouritesRing
+        val groupsRing = settings.useExceptions && settings.ringingGroups.isNotEmpty()
+        if (contact == ContactCheck.IN_GROUP && groupsRing) return Decision(CallAction.RING, Reason.CONTACT_GROUP)
         if (contact == ContactCheck.FAVOURITE && favouritesRing) return Decision(CallAction.RING, Reason.FAVOURITE)
         val otherwise = when (contact) {
-            ContactCheck.SAVED, ContactCheck.FAVOURITE -> Decision(CallAction.RING, Reason.SAVED_CONTACT)
+            ContactCheck.SAVED, ContactCheck.IN_GROUP, ContactCheck.FAVOURITE -> Decision(CallAction.RING, Reason.SAVED_CONTACT)
             ContactCheck.FAILED -> Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED)
             // Possibly a contact, so never treat the caller as unknown.
             ContactCheck.NO_ACCESS -> Decision(CallAction.RING, Reason.NO_CONTACTS_ACCESS)
             ContactCheck.NOT_SAVED -> Decision(settings.unknownCallers, Reason.UNKNOWN_CALLER)
         }
         val protectedFromRules = when (contact) {
-            ContactCheck.SAVED, ContactCheck.FAVOURITE -> !settings.rulesApplyToContacts
-            // It could be a favourite, so then let it ring.
-            ContactCheck.FAILED -> !settings.rulesApplyToContacts || favouritesRing
+            ContactCheck.SAVED, ContactCheck.IN_GROUP, ContactCheck.FAVOURITE -> !settings.rulesApplyToContacts
+            // It could be a favourite or in a group, so then let it ring.
+            ContactCheck.FAILED -> !settings.rulesApplyToContacts || favouritesRing || groupsRing
             ContactCheck.NOT_SAVED, ContactCheck.NO_ACCESS -> false
         }
         return if (rule == null || protectedFromRules) otherwise else Decision(rule.action, Reason.RULE, rule)

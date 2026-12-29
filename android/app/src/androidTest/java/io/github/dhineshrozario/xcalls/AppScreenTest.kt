@@ -117,6 +117,35 @@ class AppScreenTest {
         screen.onNodeWithText("Could not read the contact", substring = true).assertExists()
     }
 
+    @Test fun anExceptionCanBeChosenFromRecentCalls() {
+        state = state.copy(calls = listOf(CallEntry("+447700900123", CallAction.BLOCK, 2), CallEntry("Hidden number", CallAction.RING, 1)))
+        show()
+        screen.onNodeWithText("Exceptions").performClick()
+        screen.onNodeWithContentDescription("Add exception").performClick()
+        press("Choose from recent calls")
+        screen.onNodeWithText("Hidden number").assertDoesNotExist()
+        press("+447700900123")
+        press("Save exception")
+        assertEquals(listOf(Rule(RuleType.EXACT, "+447700900123", action = CallAction.RING, exception = true)), state.rules)
+    }
+
+    @Test fun aBlockRuleSaysThatSavedContactsStillRing() {
+        show()
+        screen.onNodeWithContentDescription("Add rule").performClick()
+        screen.onNodeWithText("without Contacts access", substring = true).assertExists()
+        state = state.copy(contactsAllowed = true)
+        screen.onNodeWithText("unless you turn on", substring = true).assertExists()
+        state = state.copy(settings = AppSettings(rulesApplyToContacts = true))
+        screen.onNodeWithText("A saved contact still rings", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun choosingGroupsAsksForContactsAccessFirst() {
+        show()
+        screen.onNodeWithText("Exceptions").performClick()
+        screen.onNodeWithText("Contact groups").performClick()
+        assertEquals(listOf(Access.CONTACTS), asked)
+    }
+
     @Test fun theExceptionsTabSaysWhenTheListIsOff() {
         state = state.copy(settings = AppSettings(useExceptions = false))
         show()

@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                     onSettings = ::changeSettings,
                     onAccess = ::changeAccess,
                     onCheckForUpdate = ::checkForUpdateNow,
-                    checkContact = { Contacts.check(this, it) },
+                    checkContact = { Contacts.check(this, it, state.settings.ringingGroups) },
                 )
                 if (updateAvailable) UpdateDialog(::answerUpdate)
                 if (explainContacts) ContactsDialog { yes ->

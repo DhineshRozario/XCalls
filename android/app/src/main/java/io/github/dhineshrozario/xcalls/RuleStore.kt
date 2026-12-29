@@ -44,6 +44,7 @@ class RuleStore(private val context: Context) {
                 hiddenNumbers = action(optString("hidden")),
                 rulesApplyToContacts = optBoolean("contactRules", false),
                 useExceptions = optBoolean("exceptions", true),
+                ringingGroups = optJSONArray("groups")?.let { a -> (0 until a.length()).map(a::getString).toSet() }.orEmpty(),
                 favouritesRing = optBoolean("favourites", false),
                 keepHistory = optBoolean("history", true),
                 updateReminders = optBoolean("updateReminders", true),
@@ -57,6 +58,7 @@ class RuleStore(private val context: Context) {
             put("hidden", v.hiddenNumbers.name)
             put("contactRules", v.rulesApplyToContacts)
             put("exceptions", v.useExceptions)
+            put("groups", JSONArray(v.ringingGroups))
             put("favourites", v.favouritesRing)
             put("history", v.keepHistory)
             put("updateReminders", v.updateReminders)

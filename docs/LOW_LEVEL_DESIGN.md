@@ -119,7 +119,7 @@ The first step that applies decides:
 1. Protection off: ring, and do not log.
 2. Hidden number: the hidden-number setting.
 3. An exception matches, and exceptions are used: the exception's action. Contacts are not looked up.
-4. Favourite, while favourites always ring: ring. Also if the lookup failed, because it could be one.
+4. In a chosen contact group, or a favourite while favourites always ring: ring. Also if the lookup failed, because it could be one.
 5. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
 6. A rule matches: the rule's action. If several match, block wins over silence.
 7. Not a saved contact: the unknown-caller setting.
@@ -169,6 +169,7 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 | `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
 | `exceptions` | Whether the exception list is used. Boolean, default true | `true` |
 | `favourites` | Favourites always ring. Boolean, default false | `true` |
+| `groups` | JSON array with the titles of contact groups that always ring | `["Family"]` |
 | `appearance` | `PHONE` (default), `LIGHT` or `DARK` | `DARK` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 
