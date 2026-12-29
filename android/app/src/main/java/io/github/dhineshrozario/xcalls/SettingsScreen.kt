@@ -32,14 +32,13 @@ internal fun SettingsPanel(
     state: UiState,
     onProtection: (Boolean) -> Unit,
     onSettings: (AppSettings) -> Unit,
-    onCountryCode: (String) -> Unit,
+    onChooseRegions: () -> Unit,
     onClearCalls: () -> Unit,
     onAccess: (Access) -> Unit,
     onCheckForUpdate: () -> Unit,
     onTestNumber: () -> Unit,
 ) {
     val settings = state.settings
-    var code by rememberSaveable { mutableStateOf(state.countryCode) }
     var offerDelete by rememberSaveable { mutableStateOf(false) }
     val links = LocalUriHandler.current
 
@@ -56,11 +55,17 @@ internal fun SettingsPanel(
         }
         SwitchRow("Notify me", "Show a silent notification when a call is blocked or silenced.",
             settings.notifyCalls) { onSettings(settings.copy(notifyCalls = it)) }
-        NumberField(code, { typed ->
-            code = typed.filter(Char::isDigit).take(3)
-            if (code.isNotEmpty()) onCountryCode(code)
-        }, "Default country code", "44")
-        Hint("Used for numbers that start with 0.")
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onChooseRegions).padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Regions")
+                Hint("For numbers without a country code: " + state.regions.joinToString(", ", transform = Regions::label))
+            }
+            Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
         TextButton(onClick = onTestNumber) { Text("Test a number") }
 
         HorizontalDivider()

@@ -11,9 +11,28 @@ import org.json.JSONObject
 class RuleStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("rules", Context.MODE_PRIVATE)
 
-    var countryCode: String
-        get() = read().optString("cc", "44")
-        set(v) = edit { put("cc", v) }
+    /** Calling codes, the main region first. r1.0 had one, saved as "cc". That name still holds the main region. */
+    var regions: List<String>
+        get() = read().let { data ->
+            data.optString("regions").split(",").filter(String::isNotEmpty).ifEmpty { listOf(mainRegion(data)) }
+        }
+        set(v) = edit {
+            val before = mainRegion(this)
+            if (v.first() != before) {
+                // Rules without their own region followed the old main one. Write it down, so they keep their meaning.
+                val rules = JSONArray(optString("rules", "[]"))
+                for (i in 0 until rules.length()) rules.getJSONObject(i).let { if (!it.has("region")) it.put("region", before) }
+                put("rules", rules.toString())
+            }
+            put("cc", v.first())
+            put("regions", v.joinToString(","))
+        }
+
+    /** The main region, used for numbers without a country code. */
+    val countryCode get() = regions.first()
+
+    /** False until the user has chosen a region, here or in r1.0. */
+    val regionChosen get() = read().has("cc")
 
     var settings: AppSettings
         get() = read().run {
@@ -46,12 +65,13 @@ class RuleStore(private val context: Context) {
         Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"),
             // Rules saved before r2.0 have neither of these. They are on, and block.
             active = it.optBoolean("active", true),
-            action = CallAction.entries.find { a -> a.name == it.optString("action") } ?: CallAction.BLOCK)
+            action = CallAction.entries.find { a -> a.name == it.optString("action") } ?: CallAction.BLOCK,
+            region = it.optString("region").ifEmpty { null })
     }
 
     fun save(rules: List<Rule>) = put("rules", rules.map {
         JSONObject().put("type", it.type.name).put("value", it.value).put("end", it.end).put("active", it.active)
-            .put("action", it.action.name)
+            .put("action", it.action.name).apply { if (it.region != null) put("region", it.region) }
     })
 
     fun calls(): List<CallEntry> = array("calls").map {
@@ -96,6 +116,8 @@ class RuleStore(private val context: Context) {
         }
         return data
     }
+
+    private fun mainRegion(data: JSONObject) = data.optString("cc", Regions.DEFAULT)
 
     private fun action(name: String) = CallAction.entries.find { it.name == name } ?: CallAction.RING
 

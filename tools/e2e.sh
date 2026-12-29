@@ -118,7 +118,10 @@ rules = [("EXACT", "07700900123", ""), ("RANGE", "02079460000", "02079460999"),
          ("REGEX", "08451.*", ""), ("EXACT", "07700900555", "")]
 if os.environ.get("ONLY_EXTRA"): rules = []
 data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules] + json.loads(os.environ.get("EXTRA_RULES", "[]")))
-print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{"".join(sys.argv[1:])}</map>')
+extra = "".join(sys.argv[1:])
+# Without a saved country code, Solace first asks for the region.
+if 'name="cc"' not in extra: extra += '<string name="cc">44</string>'
+print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{extra}</map>')
 PY
   adb push rules.xml /data/local/tmp/rules.xml >/dev/null
   adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/rules.xml shared_prefs/rules.xml'"
@@ -275,6 +278,16 @@ incoming "Contacts access given back" "$number" blocked
 adb shell cmd role remove-role-holder --user 0 android.app.role.CALL_SCREENING "$PKG"; sleep 3
 incoming "call screening removed" 07700900123 rings
 open_app; check "the app shows that protection is off" 1 "$(on_screen 'text="Protection is off"')"
+
+# Regions: India is the main one, and one rule is British.
+give_role
+EXTRA_RULES='[{"type":"EXACT","value":"9876543210","end":"","active":true},
+  {"type":"EXACT","value":"07700900777","end":"","active":true,"region":"44"}]' \
+  ONLY_EXTRA=1 seed "$(setting cc 91)$(setting regions 91,44)"; home
+incoming "Indian number saved without a 0" +919876543210 blocked
+incoming "the same without a country code" 09876543210 blocked
+incoming "British rule, British caller" +447700900777 blocked
+incoming "British rule, caller without a country code is Indian" 07700900777 rings
 ;;
 alerts)
 save_contact
@@ -346,6 +359,15 @@ tap "Rules"; tap "Add rule"; shot 7-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
 adb shell cmd uimode night no
+
+# Two regions: the rule list, the new rule form and the choice itself.
+EXTRA_RULES='[{"type":"EXACT","value":"9876543210","end":"","active":true},
+  {"type":"EXACT","value":"07700900777","end":"","active":true,"region":"44"}]' \
+  ONLY_EXTRA=1 seed "$(setting cc 91)$(setting regions 91,44)"; shot 18-two-regions
+tap "Add rule"; tap "Phone number"; adb shell input text 9876543210; sleep 1
+adb shell input keyevent KEYCODE_BACK; shot 19-rule-region # Back only closes the keyboard here
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap "Settings"; tap "Regions"; shot 20-regions
 ;;
 store)
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS

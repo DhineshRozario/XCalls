@@ -66,7 +66,7 @@ classDiagram
   class Decider { decide(number, rules, cc, settings, isContact) Decision }
   class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
   class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; match(rules, number, cc) Rule? }
-  class RuleStore { countryCode; settings; remindAfter; load(); save(rules); calls(); log(entry); saveCalls(list) }
+  class RuleStore { regions; settings; remindAfter; load(); save(rules); calls(); log(entry); saveCalls(list) }
   class BlockerService { onScreenCall(details) }
   class MainActivity { UiState state; refresh(); changeProtection(on); changeSettings(settings) }
   BlockerService --> RuleStore
@@ -111,7 +111,7 @@ sequenceDiagram
   alt direction is not incoming
     S->>T: allow
   else incoming
-    S->>R: load(), countryCode and settings
+    S->>R: load(), main region and settings
     S->>D: decide(number, rules, settings, contact lookup)
     D-->>S: ring, silence or block (ring on any error)
     S->>T: respondToCall(allow, silence, or reject)
@@ -148,7 +148,7 @@ is shown. The call still appears in the phone's call log.
 | Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; Block or Silence; example chips; validation on save |
 | Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
 | Test a number (from Settings) | What would happen to a typed number, and why |
-| Settings | Protection, contacts, notifications, country code, number test, history, permissions, updates, links |
+| Settings | Protection, contacts, notifications, regions, number test, history, permissions, updates, links |
 
 State is one immutable `UiState`, re-read from `RuleStore` on start, on resume, on window focus and
 after every change.
@@ -182,9 +182,15 @@ Android system backup and device transfer of this data are disabled. iOS allows 
 
 ### 5.1 Normalisation
 1. Remove spaces and `- ( ) .`
-2. `+x` becomes `x`; `00x` becomes `x`; `0x` becomes country code + `x`
+2. `+x` becomes `x`; `00x` becomes `x`; `0x` becomes country code + `x`. Italy keeps the 0
+   - Android: in countries that leave out the 0, such as India (10 digits), a number of that length gets the country code
 3. Require 3 to 15 digits
 4. Android keeps `+digits` as text. iOS keeps an `Int64`.
+
+**Regions (Android).** The country code comes from the rule's own `region`, or else from the main region. A call
+without a country code always belongs to the main region. The main region is saved as `cc`, as in r1.0, and all of
+them as `regions`. When the main region changes, rules without their own region first get the old one, so their
+meaning stays the same.
 
 ### 5.2 Rule types
 | Type | Match condition | Validation |

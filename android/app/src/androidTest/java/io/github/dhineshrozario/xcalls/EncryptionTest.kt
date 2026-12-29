@@ -39,8 +39,27 @@ class EncryptionTest {
             RuleStore(context).load())
         assertEquals(listOf(CallEntry("07700900123", CallAction.BLOCK, 2), CallEntry("07700900999", CallAction.RING, 1)),
             RuleStore(context).calls())
-        assertEquals("91", RuleStore(context).countryCode)
+        assertEquals(listOf("91"), RuleStore(context).regions)
+        assertTrue("not asked again", RuleStore(context).regionChosen)
         assertEquals(setOf("sealed"), prefs.all.keys)
+    }
+
+    @Test fun changingTheMainRegionKeepsTheMeaningOfOldRules() {
+        val store = RuleStore(context)
+        assertFalse(store.regionChosen)
+        assertEquals(listOf("44"), store.regions)
+        val indian = Rule(RuleType.EXACT, "9876543210", region = "91")
+        store.save(listOf(rule, indian))
+
+        store.regions = listOf("44", "91")
+        assertTrue(store.regionChosen)
+        assertEquals("the main region is the same, so nothing is written down", listOf(rule, indian), store.load())
+
+        store.regions = listOf("91", "44")
+        assertEquals(listOf("91", "44"), RuleStore(context).regions)
+        assertEquals(listOf(rule.copy(region = "44"), indian), RuleStore(context).load())
+        store.regions = listOf("1")
+        assertEquals(listOf(rule.copy(region = "44"), indian), RuleStore(context).load())
     }
 
     @Test fun theSameDataLooksDifferentEachTime() = assertNotEquals(Vault.seal("same"), Vault.seal("same"))

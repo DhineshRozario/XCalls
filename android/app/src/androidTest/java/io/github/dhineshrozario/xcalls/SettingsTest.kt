@@ -30,7 +30,7 @@ class SettingsTest {
             InstrumentationRegistry.getInstrumentation().uiAutomation
                 .grantRuntimePermission(context.packageName, Manifest.permission.READ_CONTACTS)
             // Written the way r1.0 did, without an "action".
-            context.getSharedPreferences("rules", Context.MODE_PRIVATE).edit().clear()
+            context.getSharedPreferences("rules", Context.MODE_PRIVATE).edit().clear().putString("cc", "44")
                 .putString("calls", """[{"number":"07700900123","blocked":true,"time":1798060000000},
                     {"number":"07700900999","blocked":false,"time":1798060000000}]""")
                 .commit()

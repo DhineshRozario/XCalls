@@ -97,7 +97,7 @@ fun XCallsApp(
     state: UiState,
     onProtection: (Boolean) -> Unit,
     onRules: (List<Rule>) -> Unit,
-    onCountryCode: (String) -> Unit,
+    onRegions: (List<String>) -> Unit,
     onClearCalls: () -> Unit,
     onSettings: (AppSettings) -> Unit,
     onAccess: (Access) -> Unit,
@@ -110,6 +110,9 @@ fun XCallsApp(
     /** Whose action is being chosen: UNKNOWN_CALLER or HIDDEN_NUMBER. */
     var choosing by rememberSaveable { mutableStateOf<Reason?>(null) }
     var testing by rememberSaveable { mutableStateOf(false) }
+    var choosingRegions by rememberSaveable { mutableStateOf(false) }
+    /** Closed without choosing: ask again at the next start. */
+    var regionLater by rememberSaveable { mutableStateOf(false) }
     var openCaller by rememberSaveable { mutableStateOf<String?>(null) }
     val callers = remember(state.calls, state.countryCode) { CallHistory.group(state.calls, state.countryCode) }
     val snackbar = remember { SnackbarHostState() }
@@ -162,7 +165,7 @@ fun XCallsApp(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     itemsIndexed(state.rules) { i, rule ->
-                        RuleCard(rule, onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
+                        RuleCard(rule, state.regions, onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
                             onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
                         })
                     }
@@ -196,8 +199,8 @@ fun XCallsApp(
                     }
                 }
                 else -> item {
-                    SettingsPanel(state, onProtection, onSettings, onCountryCode, onClearCalls, onAccess, onCheckForUpdate,
-                        onTestNumber = { testing = true })
+                    SettingsPanel(state, onProtection, onSettings, { choosingRegions = true }, onClearCalls, onAccess,
+                        onCheckForUpdate, onTestNumber = { testing = true })
                 }
             }
         }
@@ -214,13 +217,19 @@ fun XCallsApp(
             choosing = null
         }
     }
-    if (adding) RuleSheet(null, state.countryCode, onDismiss = { adding = false }) {
+    if (choosingRegions) RegionSheet(state.regions, onDismiss = { choosingRegions = false }) {
+        onRegions(it)
+        choosingRegions = false
+    }
+    else if (state.askForRegion && !regionLater) RegionSheet(listOfNotNull(state.suggestedRegion),
+        onDismiss = { regionLater = true }) { onRegions(it) }
+    if (adding) RuleSheet(null, state.regions, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
     }
     editing?.let { i ->
         val old = state.rules.getOrNull(i) ?: return@let
-        RuleSheet(old, state.countryCode, onDismiss = { editing = null }) { new ->
+        RuleSheet(old, state.regions, onDismiss = { editing = null }) { new ->
             onRules(state.rules.mapIndexed { j, rule -> if (j == i) new.copy(active = old.active) else rule })
             editing = null
         }
@@ -267,6 +276,12 @@ private fun Empty(title: String, body: String) {
     }
 }
 
+/** Shown only if it is not obvious how the rule reads a number without a country code. */
+private fun regionNote(rule: Rule, regions: List<String>): String {
+    val region = rule.region ?: regions.first()
+    return if (rule.needsRegion && (regions.size > 1 || region != regions.first())) " · ${Regions.label(region)}" else ""
+}
+
 private fun title(rule: Rule) = if (rule.type == RuleType.RANGE) "${rule.value} – ${rule.end}" else rule.value
 
 private fun name(action: CallAction) = when (action) {
@@ -283,12 +298,13 @@ private fun kind(type: RuleType) = when (type) {
 }
 
 @Composable
-private fun RuleCard(rule: Rule, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
+private fun RuleCard(rule: Rule, regions: List<String>, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
             modifier = Modifier.clickable(onClickLabel = "Edit rule", onClick = onEdit),
             headlineContent = { Text(title(rule), fontWeight = FontWeight.Medium) },
-            supportingContent = { Text("${kind(rule.type)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" + if (rule.active) "" else " · Off") },
+            supportingContent = { Text("${kind(rule.type)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
+                (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use rule ${title(rule)}" })
@@ -412,6 +428,7 @@ private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
     ) {
         Heading("What would happen to this call?")
         NumberField(number, { number = it }, "Phone number", "07700 900123")
+        if (state.regions.size > 1) Hint("Without a country code, it is read as ${Regions.label(state.countryCode)}, like a real call.")
         if (number.isNotBlank()) {
             val valid = Numbers.normalise(number, state.countryCode) != null
             val decision = remember(number, state) {
@@ -453,14 +470,19 @@ internal fun describe(decision: Decision): String {
 }
 
 @Composable
-private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
+private fun RuleSheet(old: Rule?, regions: List<String>, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
     var type by rememberSaveable { mutableStateOf(old?.type ?: RuleType.EXACT) }
     var value by rememberSaveable { mutableStateOf(old?.value.orEmpty()) }
     var end by rememberSaveable { mutableStateOf(old?.end.orEmpty()) }
     var action by rememberSaveable { mutableStateOf(old?.action ?: CallAction.BLOCK) }
     var tried by rememberSaveable { mutableStateOf(false) }
-    val rule = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "", action = action)
-    val error = Matcher.validate(rule, countryCode)
+    // An existing rule without its own region follows the main one. A new rule must say which one it means.
+    var region by rememberSaveable { mutableStateOf(old?.let { it.region ?: regions.first() }) }
+    val choices = (regions + listOfNotNull(old?.region)).distinct()
+    val typed = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "", action = action)
+    val askRegion = choices.size > 1 && typed.value.isNotEmpty() && typed.needsRegion
+    val rule = if (askRegion) typed.copy(region = region) else typed
+    val error = if (askRegion && region == null) "Choose the region of this number" else Matcher.validate(rule, regions.first())
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -498,6 +520,14 @@ private fun RuleSheet(old: Rule?, countryCode: String, onDismiss: () -> Unit, on
                             .forEach { (label, pattern) -> AssistChip({ value = pattern }, { Text(label) }) }
                     }
                     Text("Must match the whole number, written as 07… or +44…", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (askRegion) {
+                Text("Region", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    choices.forEach { code ->
+                        FilterChip(selected = region == code, onClick = { region = code }, label = { Text(Regions.label(code)) })
+                    }
                 }
             }
             ActionChoice(action, ring = "Always rings, even if another rule or setting would stop the call.") { action = it }

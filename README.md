@@ -167,8 +167,9 @@ Apple developer forum reports say iOS 26 may let a blocked number ring if you ha
 <summary><b>How to write rules</b></summary>
 <br>
 
-Write numbers as `+447700900123` or `07700900123`. The default country code is 44, and you can change
-it in Settings.
+Write numbers with a country code, as `+447700900123`, or the way you dial them at home, as `07700900123`. On
+Android, Solace asks for your region on first start, and you can add more in Settings. With more than one region,
+a rule for a number without a country code says which one it means. In India, `98765 43210` works without the 0.
 
 | Type | Example | Notes |
 |---|---|---|
