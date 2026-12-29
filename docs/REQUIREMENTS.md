@@ -65,17 +65,19 @@ release r1.0.
   default is to ring.
 - Confirm on real devices that hidden-number calls reach Solace, and document any that do not.
 
-### Call decision order (r2.0)
+### Call decision order (r2.1)
 
 Apply the first step that matches:
 
 1. Protection is off: ring.
-2. A rule that always rings matches: ring.
-3. The caller is a saved contact and "apply rules to saved contacts" is off: ring.
-4. An active rule matches: do what the rule says (RULE-03).
-5. The number is hidden: use the hidden-number setting.
-6. The caller is unknown: use the unknown-caller setting.
-7. Otherwise: ring. If screening fails for any reason, let the call ring.
+2. The number is hidden: use the hidden-number setting.
+3. An active exception matches: do what the exception says (EXCEPT-01).
+4. The caller is in a chosen contact group, or is a favourite while "favourites always ring" is on: ring
+   (EXCEPT-03, EXCEPT-04).
+5. The caller is a saved contact and "apply rules to saved contacts" is off: ring.
+6. An active rule matches: do what the rule says (RULE-03).
+7. The caller is unknown: use the unknown-caller setting.
+8. Otherwise: ring. If screening fails for any reason, let the call ring.
 
 The number tester uses the same order and names the step that decided the result.
 
@@ -105,10 +107,10 @@ The number tester uses the same order and names the step that decided the result
 
 ### RULE-03 — Silence or block for each rule (r2.0)
 
-- Every rule has its own action, Block, Silence or Ring (ALLOW-01), chosen when adding or editing it. New rules start on
+- Every rule has its own action, Block or Silence, chosen when adding or editing it. New rules start on
   Block, and rules from earlier versions stay on Block.
 - The rule list shows each rule's action.
-- If several rules match a call, Ring wins over Block, and Block over Silence. A matching rule always wins over the choice for
+- If several rules match a call, Block wins over Silence. Exceptions win over both (EXCEPT-01). A matching rule always wins over the choice for
   unknown callers.
 - **Block** in Activity makes the number's rule block, also if that rule silenced it.
 
@@ -117,14 +119,41 @@ The number tester uses the same order and names the step that decided the result
 - The user can block numbers that start with given digits without writing a regular expression.
 - Match prefixes directly; never expand them into a list of numbers.
 
-### ALLOW-01 — Always-allow list (r2.0)
+### EXCEPT-01 — Exception list (r2.1, replaces ALLOW-01)
 
-- "Ring" is the third action of a rule (RULE-03), next to Block and Silence. Any rule type can use it, and it
-  is added, edited, turned off and deleted like every other rule. There is no separate list.
-- A number that such a rule matches always rings, even when another rule matches or unknown callers are
-  silenced or blocked.
-- A blocked or silenced call in Activity offers **Always ring**; a call that rang offers **Block**. The button
-  is shown only if it would change something.
+- The Exceptions tab lists numbers, ranges, "starts with" entries and patterns that decide before every rule, before
+  "apply rules to saved contacts" and before the unknown-caller setting.
+- Each entry has its own action: Ring (the default), Silence or Block. Whatever it is, it wins over the rules.
+- Each entry has its own switch. While it is off, the normal rules and settings apply.
+- If several entries match, a single number wins over a range, "starts with" entry or pattern. Otherwise Ring wins
+  over Block, and Block over Silence.
+- **Use exceptions** in Settings turns the whole list off or on, favourites included. The list is kept, and the
+  Exceptions tab says that it is off.
+- A rule from r2.0 that always rings becomes an exception on update. None is lost, and one that was off stays off.
+  Rules themselves offer Block and Silence.
+
+### EXCEPT-02 — Add an exception (r2.1)
+
+- By typing it, by choosing one contact in the phone's own contact list, from the last 20 callers in Activity, or with **Always ring** in Activity.
+- Choosing a contact needs no Contacts access. Solace reads only the chosen name and number, and saves both.
+- The same number cannot be added twice, also not when it is written in another way.
+- **Block** in Activity changes the exception if an exception decides about that number; otherwise it adds a rule.
+  A button is shown only if it would change something.
+- Recent calls come from Solace's own Activity. Solace does not ask for access to the phone's call log.
+- Without Contacts access, Android 11 and newer do not ask Solace about saved contacts. With access, rules reach them
+  only if the user chose that. The form for a rule or exception says so when a saved contact would still ring.
+
+### EXCEPT-03 — Favourites always ring (r2.1)
+
+- A switch on the Exceptions tab, off by default. Contacts with a star ring whatever the rules say.
+- The star is read at each call, so later changes count. It needs Contacts access; without it the switch is off.
+- An entry on the exception list wins over the star. If the contact lookup fails, the call rings.
+
+### EXCEPT-04 — Contact groups always ring (r2.1)
+
+- The user can choose groups (labels) from the phone's contacts. Everyone in them rings, like favourites.
+- Membership is read at each call, so later changes count. It needs Contacts access.
+- Groups are remembered by title, so the same label in two accounts counts as one. Android's automatic groups are not shown.
 
 ### REGION-01 — Select one or more default regions (r2.0)
 
@@ -225,8 +254,8 @@ The number tester uses the same order and names the step that decided the result
 11. **Silence unknown callers:** Given the option is on, a call from a number that is not in contacts
     and matches no rule does not ring, stays in the phone's call log, and shows as silenced in
     activity. A saved contact still rings.
-12. **Always allow:** Given a number with a rule that always rings, and another active rule that blocks it, the
-    call rings.
+12. **Exception:** Given a number on the exception list and an active rule that blocks it, the call rings. Set the
+    exception to Block, and it is blocked. Turn the exception or the whole list off, and the rule decides.
 13. **Hidden number:** Given hidden numbers are set to block, a call with no visible number is
     rejected. Set to ring, it rings.
 14. **Edit a rule:** Given a saved rule, editing and saving it changes which numbers it matches.

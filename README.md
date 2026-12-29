@@ -57,11 +57,22 @@
     <td width="50%" valign="top">
       <h3>🎛️ Control each rule</h3>
       <ul>
-        <li>Choose <b>block</b>, <b>silence</b> or <b>always ring</b> for each rule <sub><b>r2.0</b></sub></li>
+        <li>Choose <b>block</b> or <b>silence</b> for each rule <sub><b>r2.0</b></sub></li>
         <li>Turn a rule off without deleting it <sub><b>r2.0</b></sub></li>
         <li>Tap a rule to edit it <sub><b>r2.0</b></sub></li>
         <li>Delete a rule, and undo if it was a mistake</li>
         <li>Block a caller straight from the call history</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <h3>⭐ Exceptions <sub>r2.1</sub></h3>
+      <ul>
+        <li>Callers on this list win over every rule: they ring, or you choose silence or block</li>
+        <li>Choose a contact or a recent caller, or type a number, a range or a pattern</li>
+        <li>Let all your favourites, or a contact group such as Family, always ring</li>
+        <li>Turn off one exception, or the whole list in Settings, without deleting anything</li>
       </ul>
     </td>
   </tr>
@@ -168,23 +179,28 @@ flowchart LR
   B -- No --> R([Ring])
   B -- Yes --> H{Number hidden?}
   H -- Yes --> HS([Your hidden-number choice])
-  H -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
+  H -- No --> E{On your exception list?}
+  E -- Yes --> ES([Ring, silence or block,<br/>as the exception says])
+  E -- No --> F{Favourite or contact group<br/>that always rings?}
+  F -- Yes --> R
+  F -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
   C -- Yes --> R
   C -- No --> M{Rule matches?}
-  M -- Yes --> X([Block, silence or ring,<br/>as the rule says])
+  M -- Yes --> X([Block or silence,<br/>as the rule says])
   M -- No --> K{Saved contact?}
   K -- Yes --> R
   K -- No --> U([Your unknown-caller choice])
 ```
 
-If several rules match, ring wins over block, and block over silence. Outgoing calls are never touched.
+If several rules match, block wins over silence. If several exceptions match, a single number wins over a range or
+pattern, then ring over block, and block over silence. Outgoing calls are never touched.
 
 ## Privacy
 
 - **No internet permission.** Solace cannot go online by itself.
 - **No account, ads, analytics or tracking.**
 - **Encrypted storage** <sub>r2.0</sub>, with a key that cannot leave the phone.
-- **Contacts access is optional**, and contacts are only looked up on the phone.
+- **Contacts access is optional**, and contacts are only looked up on the phone. You can choose one contact for an exception without it.
 - The Google Play Store app does the update check. Your rules, numbers and history are not part of it.
 
 Read the full [privacy policy](store/PRIVACY.md).

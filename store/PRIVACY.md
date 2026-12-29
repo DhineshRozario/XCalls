@@ -1,6 +1,6 @@
 # Solace privacy policy
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 Solace is a call blocker for Android and iPhone. It blocks or silences incoming calls that match rules you create.
 This policy covers the Solace app. "The developer" is the person named as developer on its store page.
@@ -13,7 +13,10 @@ This policy covers the Solace app. "The developer" is the person named as develo
   off. Outgoing calls are not recorded.
 - Android's Contacts permission is optional. If granted, Solace can screen calls from saved
   contacts. From version r2.0 it also checks, on the device, whether a calling or tested number is a
-  saved contact. Solace does not upload or keep your contact list.
+  saved contact and, from version r2.1, a favourite or in a
+  contact group you chose. Solace saves only the names of those groups. It does not upload or keep your contact list.
+- From version r2.1, you can choose a contact for your exception list. Solace then reads and saves only that
+  contact's name and the chosen number, encrypted on your device, until you delete the exception.
 - From version r2.0, Solace can ask the Google Play Store app on your device whether an update is
   available. Google Play handles this under its own terms and may process details such as the app
   version and device information. Your rules, numbers, contacts and call history are not part of it.

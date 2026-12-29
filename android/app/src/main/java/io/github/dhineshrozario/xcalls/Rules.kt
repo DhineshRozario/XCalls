@@ -9,10 +9,13 @@ data class Rule(
     val value: String,
     val end: String = "",
     val active: Boolean = true,
-    /** RING means always: it beats every other rule and setting. */
     val action: CallAction = CallAction.BLOCK,
     /** Calling code for numbers in this rule that have none. Null means the main region. */
     val region: String? = null,
+    /** On the exception list: decides before every rule and setting, whatever its action is. */
+    val exception: Boolean = false,
+    /** The contact this number was picked from. Only for showing. */
+    val name: String = "",
 ) {
     /** False if every number in the rule already says which country it belongs to. */
     val needsRegion get() =
@@ -104,29 +107,45 @@ object Matcher {
     }
 
     /**
-     * The rule that decides about this number. Ring wins over block, and block over silence, so the order of the
-     * rules never matters. Rules that are turned off never match a call.
+     * The rule that decides about this number. Exceptions come first, and among those a single number before a wider
+     * one. Otherwise ring wins over block, and block over silence, so the order of the rules never matters. Rules
+     * that are turned off never match a call, and no exception does without [useExceptions].
      */
-    fun match(rules: List<Rule>, number: String, countryCode: String = "44"): Rule? =
-        rules.filter { it.active && matches(it, number, countryCode) }.minByOrNull { STRONGEST.indexOf(it.action) }
+    fun match(rules: List<Rule>, number: String, countryCode: String = "44", useExceptions: Boolean = true): Rule? =
+        rules.filter { it.active && (useExceptions || !it.exception) && matches(it, number, countryCode) }.minWithOrNull(
+            compareBy<Rule>({ !it.exception }, { it.exception && it.type != RuleType.EXACT }, { STRONGEST.indexOf(it.action) }))
+
+    /** Whether this single number is already on the exception list, maybe written in another way. */
+    fun isListed(rules: List<Rule>, rule: Rule, mainRegion: String): Boolean {
+        val number = Numbers.normalise(rule.value, rule.region ?: mainRegion) ?: return false
+        return rule.type == RuleType.EXACT &&
+            rules.any { it.exception && it.type == RuleType.EXACT && matches(it, number, mainRegion) }
+    }
 
     private val STRONGEST = listOf(CallAction.RING, CallAction.BLOCK, CallAction.SILENCE)
 
-    /** Adds a rule with this action for this number, or changes the existing rule for it. */
-    fun set(rules: List<Rule>, number: String, action: CallAction, countryCode: String = "44"): List<Rule> {
-        val i = rules.indexOfFirst { it.type == RuleType.EXACT && matches(it, number, countryCode) }
-        return if (i < 0) rules + Rule(RuleType.EXACT, number, action = action)
+    /**
+     * Adds a rule with this action for this number, or changes the existing one. It becomes an exception if it must
+     * always ring, or if another exception decides about the number now.
+     */
+    fun set(rules: List<Rule>, number: String, action: CallAction, countryCode: String = "44", useExceptions: Boolean = true): List<Rule> {
+        val exception = action == CallAction.RING || match(rules, number, countryCode, useExceptions)?.exception == true
+        val i = rules.indexOfFirst {
+            it.type == RuleType.EXACT && it.exception == exception && matches(it, number, countryCode)
+        }
+        return if (i < 0) rules + Rule(RuleType.EXACT, number, action = action, exception = exception)
         else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = action) else rule }
     }
 
     /**
      * What the user can choose with one tap for a listed call: block it if it rang, otherwise always let it ring.
-     * Null if the number is hidden, that is already so, or a wider rule that always rings would win anyway.
+     * Null if the number is hidden, that is already so, or it needs the exception list while that is off.
      */
-    fun opposite(rules: List<Rule>, call: CallEntry, countryCode: String = "44"): CallAction? {
+    fun opposite(rules: List<Rule>, call: CallEntry, countryCode: String = "44", useExceptions: Boolean = true): CallAction? {
         if (Numbers.normalise(call.number, countryCode) == null) return null
         val action = if (call.action == CallAction.RING) CallAction.BLOCK else CallAction.RING
-        val works = match(set(rules, call.number, action, countryCode), call.number, countryCode)?.action == action
-        return action.takeIf { works && match(rules, call.number, countryCode)?.action != action }
+        fun actionWith(list: List<Rule>) = match(list, call.number, countryCode, useExceptions)?.action
+        val works = actionWith(set(rules, call.number, action, countryCode, useExceptions)) == action
+        return action.takeIf { works && actionWith(rules) != action }
     }
 }

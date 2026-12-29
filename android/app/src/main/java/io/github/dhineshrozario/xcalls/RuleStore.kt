@@ -43,6 +43,9 @@ class RuleStore(private val context: Context) {
                 unknownCallers = action(optString("unknown")),
                 hiddenNumbers = action(optString("hidden")),
                 rulesApplyToContacts = optBoolean("contactRules", false),
+                useExceptions = optBoolean("exceptions", true),
+                ringingGroups = optJSONArray("groups")?.let { a -> (0 until a.length()).map(a::getString).toSet() }.orEmpty(),
+                favouritesRing = optBoolean("favourites", false),
                 keepHistory = optBoolean("history", true),
                 updateReminders = optBoolean("updateReminders", true),
                 notifyCalls = optBoolean("notifyCalls", false),
@@ -54,6 +57,9 @@ class RuleStore(private val context: Context) {
             put("unknown", v.unknownCallers.name)
             put("hidden", v.hiddenNumbers.name)
             put("contactRules", v.rulesApplyToContacts)
+            put("exceptions", v.useExceptions)
+            put("groups", JSONArray(v.ringingGroups))
+            put("favourites", v.favouritesRing)
             put("history", v.keepHistory)
             put("updateReminders", v.updateReminders)
             put("notifyCalls", v.notifyCalls)
@@ -66,16 +72,21 @@ class RuleStore(private val context: Context) {
         set(v) = edit { put("remindAfter", v) }
 
     fun load(): List<Rule> = array("rules").map {
+        val action = CallAction.entries.find { a -> a.name == it.optString("action") } ?: CallAction.BLOCK
         Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"),
             // Rules saved before r2.0 have neither of these. They are on, and block.
             active = it.optBoolean("active", true),
-            action = CallAction.entries.find { a -> a.name == it.optString("action") } ?: CallAction.BLOCK,
-            region = it.optString("region").ifEmpty { null })
+            action = action,
+            region = it.optString("region").ifEmpty { null },
+            // r2.0 had no exception list. A rule that always rings did the same.
+            exception = it.optBoolean("exception") || action == CallAction.RING,
+            name = it.optString("name"))
     }
 
     fun save(rules: List<Rule>) = put("rules", rules.map {
         JSONObject().put("type", it.type.name).put("value", it.value).put("end", it.end).put("active", it.active)
-            .put("action", it.action.name).apply { if (it.region != null) put("region", it.region) }
+            .put("action", it.action.name).put("exception", it.exception).put("name", it.name)
+            .apply { if (it.region != null) put("region", it.region) }
     })
 
     fun calls(): List<CallEntry> = array("calls").map {

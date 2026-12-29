@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                     onSettings = ::changeSettings,
                     onAccess = ::changeAccess,
                     onCheckForUpdate = ::checkForUpdateNow,
-                    checkContact = { Contacts.check(this, it) },
+                    checkContact = { Contacts.check(this, it, state.settings.ringingGroups) },
                 )
                 if (updateAvailable) UpdateDialog(::answerUpdate)
                 if (explainContacts) ContactsDialog { yes ->
@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
 
     private fun changeSettings(shown: AppSettings) {
         val settings = runCatching { shown.changedFrom(state.settings, store.settings) }.getOrElse { return refresh() }
-        if (shown.rulesApplyToContacts && !state.contactsAllowed ||
+        if ((shown.rulesApplyToContacts || shown.favouritesRing) && !state.contactsAllowed ||
             shown.unknownCallers != CallAction.RING && state.contactsNeeded) {
             askForContacts(settings)
             return

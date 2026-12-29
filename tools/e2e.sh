@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | settings | access | alerts | photos | store | upgrade. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | exceptions | settings | access | alerts | photos | store | upgrade. The parts are independent, so CI runs them on separate emulators.
 set -uo pipefail
-SUITE=${1:?rules, settings, access, alerts, photos, store or upgrade}
+SUITE=${1:?rules, exceptions, settings, access, alerts, photos, store or upgrade}
 PKG=io.github.dhineshrozario.xcalls
 APK=solace.apk # the release build, as users get it, but signed with the same throwaway key as r1.apk
 R1_APK=r1.apk # the r1.0 code, for the upgrade part
@@ -209,11 +209,14 @@ check "saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
 shot 3-rules
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
-save_contact() { # 07700900555, which also has a rule
-  adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+save_contact() { # a favourite, 07700900555, which also has a rule
+  adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n: \
+    --bind starred:i:1
   id=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
   adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
     --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:07700900555
+  adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id \
+    --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'Test Friend'"
   sleep 5
 }
 
@@ -236,19 +239,52 @@ check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":false},
-  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"},
-  {"type":"EXACT","value":"08451234599","end":"","active":true,"action":"RING"}]' seed; home
+  {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"}]' seed; home
 incoming "starts with" 03331234567 blocked
 incoming "rule that is off" 07700900777 rings
 incoming "rule that silences does not reject" 07700900888 rings
 check "the silenced call is logged as silenced" 1 "$(logged 'Silenced · ')"
+;;
+exceptions)
+save_contact
+# Choosing a contact must work without Contacts access. Android's own contact list does the asking.
+adb shell pm revoke "$PKG" android.permission.READ_CONTACTS 2>/dev/null
+seed; tap "Exceptions"; tap "Add exception"; shot 23-new-exception
+tap "Choose from contacts"; sleep 3; shot 24-choose-contact; tap "Test Friend"; sleep 1; shot 25-chosen-contact
+check "the chosen contact is filled in" 1 "$(on_screen 'From your contacts: Test Friend')"
+tap "Save exception"; check "the exception shows the contact's name" 1 "$(on_screen 'text="Test Friend"')"
+shot 22-exceptions; home
+
+# Written as r2.0 saved them: a rule with the action Ring, and no exception list.
+EXTRA_RULES='[{"type":"EXACT","value":"08451234599","end":"","active":true,"action":"RING"},
+  {"type":"EXACT","value":"07700900999","end":"","active":true,"action":"RING"}]' \
+  seed "$(flag contactRules false)$(setting unknown BLOCK)"
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS; home
 incoming "always rings although a pattern blocks it" 08451234599 rings
 incoming "its neighbour is still blocked" 08451234598 blocked
-EXTRA_RULES='[{"type":"EXACT","value":"07700900999","end":"","active":true,"action":"RING"}]' \
-  seed "$(flag contactRules false)$(setting unknown BLOCK)"
-[ "$sdk" -ge 30 ] || adb shell pm grant "$PKG" android.permission.READ_CONTACTS; home
 incoming "always rings although unknown callers are blocked" 07700900999 rings
 incoming "another unknown caller is blocked" 07700900998 blocked
+
+EXTRA_RULES='[{"type":"RANGE","value":"08451234000","end":"08451234999","active":true,"action":"RING","exception":true},
+  {"type":"EXACT","value":"08451234500","end":"","active":true,"action":"BLOCK","exception":true},
+  {"type":"EXACT","value":"07700900123","end":"","active":false,"action":"RING","exception":true}]'
+export EXTRA_RULES
+seed "$(flag contactRules true)$(flag favourites true)"; home
+incoming "a range on the list rings although a pattern blocks it" 08451234567 rings
+incoming "one number in that range is set to block" 08451234500 blocked
+incoming "a paused exception leaves the rule in charge" 07700900123 blocked
+incoming "a favourite rings although a rule blocks the number" 07700900555 rings
+seed "$(flag contactRules true)$(flag favourites true)$(flag exceptions false)"; home
+incoming "the whole list is off, so the pattern blocks" 08451234567 blocked
+incoming "the whole list is off, so a favourite is blocked by its rule" 07700900555 blocked
+
+# A contact group, chosen on the screen. Favourites are off, so only the group can let this contact ring.
+adb shell content insert --uri content://com.android.contacts/groups --bind title:s:Family --bind account_type:n: --bind account_name:n:
+group=$(adb shell content query --uri content://com.android.contacts/groups --projection _id:title | grep 'title=Family' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
+adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
+  --bind mimetype:s:vnd.android.cursor.item/group_membership --bind data1:i:"$group"
+seed "$(flag contactRules true)"; tap "Exceptions"; tap "Contact groups"; tap "Family"; shot 26-groups; tap "Save groups"; home
+incoming "a member of the chosen group rings although a rule blocks the number" 07700900555 rings
 ;;
 settings)
 save_contact

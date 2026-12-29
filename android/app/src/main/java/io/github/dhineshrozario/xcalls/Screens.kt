@@ -3,6 +3,7 @@
 package io.github.dhineshrozario.xcalls
 
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -43,10 +45,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -72,6 +76,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -86,8 +91,12 @@ import kotlinx.coroutines.launch
 internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md"
 internal const val LICENCES_URL = "https://github.com/DhineshRozario/XCalls/blob/main/THIRD_PARTY_NOTICES.md"
 
+/** How many recent callers the exception form offers. */
+private const val RECENT = 20
+
 private val Tabs = listOf(
     "Rules" to Icons.AutoMirrored.Filled.List,
+    "Exceptions" to Icons.Filled.Star,
     "Activity" to Icons.Filled.Call,
     "Settings" to Icons.Filled.Settings,
 )
@@ -109,6 +118,7 @@ fun XCallsApp(
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     /** Whose action is being chosen: UNKNOWN_CALLER or HIDDEN_NUMBER. */
     var choosing by rememberSaveable { mutableStateOf<Reason?>(null) }
+    var choosingGroups by rememberSaveable { mutableStateOf(false) }
     var testing by rememberSaveable { mutableStateOf(false) }
     var choosingRegions by rememberSaveable { mutableStateOf(false) }
     /** Closed without choosing: ask again at the next start. */
@@ -123,7 +133,7 @@ fun XCallsApp(
         val removed = rules[index]
         onRules(rules.filterIndexed { i, _ -> i != index })
         scope.launch {
-            val answer = snackbar.showSnackbar("Rule deleted", "Undo", duration = SnackbarDuration.Short)
+            val answer = snackbar.showSnackbar(if (removed.exception) "Exception deleted" else "Rule deleted", "Undo", duration = SnackbarDuration.Short)
             if (answer == SnackbarResult.ActionPerformed) onRules(rules + removed)
         }
     }
@@ -139,12 +149,15 @@ fun XCallsApp(
             }
         },
         floatingActionButton = {
-            if (tab == 0) ExtendedFloatingActionButton(
-                onClick = { adding = true },
-                // Material hides the label text from accessibility, so the icon carries the name.
-                icon = { Icon(Icons.Filled.Add, contentDescription = "Add rule") },
-                text = { Text("Add rule") },
-            )
+            if (tab <= 1) {
+                val label = if (tab == 0) "Add rule" else "Add exception"
+                ExtendedFloatingActionButton(
+                    onClick = { adding = true },
+                    // Material hides the label text from accessibility, so the icon carries the name.
+                    icon = { Icon(Icons.Filled.Add, contentDescription = label) },
+                    text = { Text(label) },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -153,22 +166,25 @@ fun XCallsApp(
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Each with its place in the whole list, which is what changes refer to.
+            val (exceptions, ordinary) = state.rules.withIndex().partition { it.value.exception }
+            fun cards(list: List<IndexedValue<Rule>>) = itemsIndexed(list) { _, (i, rule) ->
+                RuleCard(rule, state.regions, onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
+                    onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
+                })
+            }
             when (tab) {
                 0 -> {
                     item { StatusCard(state, onProtection) }
-                    item { Heading("Your rules (${state.rules.size})") }
-                    if (state.rules.isEmpty()) item {
-                        Empty("No rules yet", "Tap Add rule to block, silence or always allow a number, a range, or numbers that start the same way.")
+                    item { Heading("Your rules (${ordinary.size})") }
+                    if (ordinary.isEmpty()) item {
+                        Empty("No rules yet", "Tap Add rule to block or silence a number, a range, or numbers that start the same way.")
                     }
                     else item {
                         Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    itemsIndexed(state.rules) { i, rule ->
-                        RuleCard(rule, state.regions, onEdit = { editing = i }, onDelete = { delete(i) }, onActive = { on ->
-                            onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r })
-                        })
-                    }
+                    cards(ordinary)
                     item { Heading("Other callers") }
                     item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -180,6 +196,38 @@ fun XCallsApp(
                     }
                 }
                 1 -> {
+                    item { Heading("Your exceptions (${exceptions.size})") }
+                    item {
+                        if (state.settings.useExceptions) Hint("These decide first, whatever your rules and settings say.")
+                        else Text("Exceptions are off, so this list is ignored. Turn on Use exceptions in Settings.",
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                    item {
+                        Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                            Column(Modifier.padding(16.dp, 8.dp)) {
+                                SwitchRow("Favourites always ring", "Contacts with a star on this phone. Needs Contacts access.",
+                                    state.settings.favouritesRing) { onSettings(state.settings.copy(favouritesRing = it)) }
+                            }
+                            ListItem(
+                                modifier = Modifier.clickable(onClickLabel = "Choose groups") {
+                                    if (state.contactsAllowed) choosingGroups = true else onAccess(Access.CONTACTS)
+                                },
+                                headlineContent = { Text("Contact groups") },
+                                supportingContent = { Text(state.settings.ringingGroups.sorted().joinToString().ifEmpty {
+                                    "Let everyone in a group or label ring, such as Family. Needs Contacts access." }) },
+                                trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                                // The card's own colour, like the row above.
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            )
+                        }
+                    }
+                    if (exceptions.isEmpty()) item {
+                        Empty("No exceptions yet", "Tap Add exception to choose a contact or type a number, a range or a pattern. " +
+                            "It rings even if a rule would block it.")
+                    }
+                    cards(exceptions)
+                }
+                2 -> {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Heading("Incoming calls checked", Modifier.weight(1f))
@@ -194,8 +242,8 @@ fun XCallsApp(
                         val call = caller.latest
                         CallCard(caller, open = openCaller == caller.key,
                             onOpen = { openCaller = if (openCaller == caller.key) null else caller.key },
-                            offer = Matcher.opposite(state.rules, call, state.countryCode),
-                        ) { onRules(Matcher.set(state.rules, call.number, it, state.countryCode)) }
+                            offer = Matcher.opposite(state.rules, call, state.countryCode, state.settings.useExceptions),
+                        ) { onRules(Matcher.set(state.rules, call.number, it, state.countryCode, state.settings.useExceptions)) }
                     }
                 }
                 else -> item {
@@ -206,6 +254,10 @@ fun XCallsApp(
         }
     }
 
+    if (choosingGroups) GroupSheet(state.settings.ringingGroups, onDismiss = { choosingGroups = false }) {
+        onSettings(state.settings.copy(ringingGroups = it))
+        choosingGroups = false
+    }
     if (testing) ModalBottomSheet(onDismissRequest = { testing = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, checkContact) }
     choosing?.let { who ->
@@ -225,13 +277,13 @@ fun XCallsApp(
     }
     else if (state.askForRegion && !regionLater) RegionSheet(listOfNotNull(state.suggestedRegion), rulesThatFollow,
         onDismiss = { regionLater = true }) { onRegions(it) }
-    if (adding) RuleSheet(null, state.regions, onDismiss = { adding = false }) {
+    if (adding) RuleSheet(null, exception = tab == 1, state, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
     }
     editing?.let { i ->
         val old = state.rules.getOrNull(i) ?: return@let
-        RuleSheet(old, state.regions, onDismiss = { editing = null }) { new ->
+        RuleSheet(old, old.exception, state, onDismiss = { editing = null }) { new ->
             onRules(state.rules.mapIndexed { j, rule -> if (j == i) new.copy(active = old.active) else rule })
             editing = null
         }
@@ -286,6 +338,8 @@ private fun regionNote(rule: Rule, regions: List<String>): String {
 
 private fun title(rule: Rule) = if (rule.type == RuleType.RANGE) "${rule.value} – ${rule.end}" else rule.value
 
+private fun nameOrTitle(rule: Rule) = rule.name.ifEmpty { title(rule) }
+
 private fun name(action: CallAction) = when (action) {
     CallAction.RING -> "Ring"
     CallAction.SILENCE -> "Silence"
@@ -301,16 +355,17 @@ private fun kind(type: RuleType) = when (type) {
 
 @Composable
 private fun RuleCard(rule: Rule, regions: List<String>, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
+    val word = if (rule.exception) "exception" else "rule"
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
-            modifier = Modifier.clickable(onClickLabel = "Edit rule", onClick = onEdit),
-            headlineContent = { Text(title(rule), fontWeight = FontWeight.Medium) },
-            supportingContent = { Text("${kind(rule.type)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
+            modifier = Modifier.clickable(onClickLabel = "Edit $word", onClick = onEdit),
+            headlineContent = { Text(nameOrTitle(rule), fontWeight = FontWeight.Medium) },
+            supportingContent = { Text("${if (rule.name.isEmpty()) kind(rule.type) else title(rule)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
                 (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use rule ${title(rule)}" })
-                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Delete rule ${title(rule)}") }
+                    Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use $word ${nameOrTitle(rule)}" })
+                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Delete $word ${nameOrTitle(rule)}") }
                 }
             },
         )
@@ -330,19 +385,20 @@ private fun OtherCallersRow(title: String, help: String, action: CallAction, onC
     },
 )
 
-/** The choice, and one line that says what the chosen action does. */
+/** The choice, and one line that says what the chosen action does. Without a text for [ring], it is not offered. */
 @Composable
-private fun ActionChoice(value: CallAction, ring: String, onPick: (CallAction) -> Unit) {
+private fun ActionChoice(value: CallAction, ring: String?, onPick: (CallAction) -> Unit) {
+    val choices = if (ring == null) CallAction.entries - CallAction.RING else CallAction.entries
     Text("When they call", style = MaterialTheme.typography.titleSmall)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        CallAction.entries.forEachIndexed { i, action ->
-            SegmentedButton(value == action, { onPick(action) }, SegmentedButtonDefaults.itemShape(i, CallAction.entries.size)) {
+        choices.forEachIndexed { i, action ->
+            SegmentedButton(value == action, { onPick(action) }, SegmentedButtonDefaults.itemShape(i, choices.size)) {
                 Text(name(action))
             }
         }
     }
     Hint(when (value) {
-        CallAction.RING -> ring
+        CallAction.RING -> ring.orEmpty()
         CallAction.SILENCE -> "Doesn't ring, but still shows on screen and in your phone's call log."
         CallAction.BLOCK -> "Rejected, and the caller can't get through."
     })
@@ -458,10 +514,12 @@ internal fun describe(decision: Decision): String {
     }
     return when (decision.reason) {
         Reason.RULE -> decision.rule!!.let {
-            if (it.action == CallAction.RING) "Always rings: ${kind(it.type).lowercase()} ${title(it)}"
-            else if (it.type == RuleType.PREFIX) "$result: starts with ${it.value}"
+            if (it.type == RuleType.PREFIX) "$result: starts with ${it.value}"
             else "$result by ${kind(it.type).lowercase()} ${title(it)}"
         }
+        Reason.EXCEPTION -> "$result: exception for ${nameOrTitle(decision.rule!!)}"
+        Reason.CONTACT_GROUP -> "$result: in a contact group you chose"
+        Reason.FAVOURITE -> "$result: favourite contact"
         Reason.PROTECTION_OFF -> "$result: protection is off"
         Reason.HIDDEN_NUMBER -> "$result: hidden number"
         Reason.SAVED_CONTACT -> "$result: saved contact"
@@ -472,38 +530,108 @@ internal fun describe(decision: Decision): String {
 }
 
 @Composable
-private fun RuleSheet(old: Rule?, regions: List<String>, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
+private fun GroupSheet(current: Set<String>, onDismiss: () -> Unit, onSave: (Set<String>) -> Unit) {
+    val context = LocalContext.current
+    // A chosen group that no longer exists stays visible, so that it can be removed.
+    val groups = remember { (Contacts.groups(context) + current).distinct().sorted() }
+    var chosen by rememberSaveable { mutableStateOf(current.toList()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 0.dp, 24.dp, 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Groups that always ring", style = MaterialTheme.typography.titleLarge)
+            if (groups.isEmpty()) Text("No groups found. Make a group or label in your phone's contacts app first.")
+            else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    groups.forEach { group ->
+                        FilterChip(selected = group in chosen, label = { Text(group) },
+                            onClick = { chosen = if (group in chosen) chosen - group else chosen + group })
+                    }
+                }
+                Hint("People you add to a group later ring too.")
+                Button(onClick = { onSave(chosen.toSet()) }, Modifier.fillMaxWidth()) { Text("Save groups") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
+    val regions = state.regions
+    val word = if (exception) "exception" else "rule"
     var type by rememberSaveable { mutableStateOf(old?.type ?: RuleType.EXACT) }
     var value by rememberSaveable { mutableStateOf(old?.value.orEmpty()) }
     var end by rememberSaveable { mutableStateOf(old?.end.orEmpty()) }
-    var action by rememberSaveable { mutableStateOf(old?.action ?: CallAction.BLOCK) }
+    var action by rememberSaveable { mutableStateOf(old?.action ?: if (exception) CallAction.RING else CallAction.BLOCK) }
+    var contactName by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
+    var showRecent by rememberSaveable { mutableStateOf(false) }
+    var pickFailed by rememberSaveable { mutableStateOf(false) }
     var tried by rememberSaveable { mutableStateOf(false) }
     // An existing rule without its own region follows the main one. A new rule must say which one it means.
     var region by rememberSaveable { mutableStateOf(old?.let { it.region ?: regions.first() }) }
     val choices = (regions + listOfNotNull(old?.region)).distinct()
-    val typed = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "", action = action)
+    val typed = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "", action = action,
+        exception = exception, name = contactName)
     val askRegion = choices.size > 1 && typed.value.isNotEmpty() && typed.needsRegion
     val rule = if (askRegion) typed.copy(region = region) else typed
-    val error = if (askRegion && region == null) "Choose the region of this number" else Matcher.validate(rule, regions.first())
+    val error = if (askRegion && region == null) "Choose the region of this number"
+        else Matcher.validate(rule, regions.first())
+            ?: "This number is already an exception".takeIf { exception && Matcher.isListed(state.rules.filter { it !== old }, rule, regions.first()) }
+
+    val recent = remember(state.calls) {
+        CallHistory.group(state.calls, state.countryCode).map { it.latest }
+            .filter { Numbers.normalise(it.number, state.countryCode) != null }.take(RECENT)
+    }
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(Contacts.PickNumber) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val contact = Contacts.picked(context, uri)
+        pickFailed = contact == null
+        if (contact != null) {
+            contactName = contact.first
+            value = contact.second
+        }
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(24.dp, 0.dp, 24.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(if (old == null) "New rule" else "Edit rule", style = MaterialTheme.typography.titleLarge)
+            Text(if (old == null) "New $word" else "Edit $word", style = MaterialTheme.typography.titleLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Number", "Range", "Starts with", "Pattern").forEachIndexed { i, label ->
                     val choice = RuleType.entries[i]
                     FilterChip(
                         selected = type == choice,
-                        onClick = { if (type != choice) { type = choice; value = ""; end = ""; tried = false } },
+                        onClick = { if (type != choice) { type = choice; value = ""; end = ""; contactName = ""; tried = false } },
                         label = { Text(label) },
                     )
                 }
             }
             when (type) {
-                RuleType.EXACT -> NumberField(value, { value = it }, "Phone number", "07700 900123")
+                RuleType.EXACT -> {
+                    if (exception) OutlinedButton(onClick = {
+                        // Before launching, because the answer can already arrive during it.
+                        pickFailed = false
+                        // Throws if the phone has no contacts app.
+                        runCatching { picker.launch(Unit) }.onFailure { pickFailed = true }
+                    }, Modifier.fillMaxWidth()) { Text("Choose from contacts") }
+                    if (exception && recent.isNotEmpty()) OutlinedButton({ showRecent = !showRecent }, Modifier.fillMaxWidth()) {
+                        Text("Choose from recent calls")
+                    }
+                    if (showRecent) recent.forEach { call ->
+                        ListItem(
+                            modifier = Modifier.clickable { value = call.number; contactName = ""; showRecent = false },
+                            headlineContent = { Text(call.number) },
+                            supportingContent = { Text("${result(call.action)} · ${DateUtils.getRelativeTimeSpanString(call.time)}") },
+                        )
+                    }
+                    // Another number is no longer this contact's.
+                    NumberField(value, { value = it; contactName = "" }, "Phone number", "07700 900123")
+                    if (contactName.isNotEmpty()) Hint("From your contacts: $contactName")
+                    if (pickFailed) Text("Could not read the contact. Type the number instead.",
+                        color = MaterialTheme.colorScheme.error)
+                }
                 RuleType.RANGE -> {
                     NumberField(value, { value = it }, "First number", "020 7946 0000")
                     NumberField(end, { end = it }, "Last number", "020 7946 0999")
@@ -532,11 +660,18 @@ private fun RuleSheet(old: Rule?, regions: List<String>, onDismiss: () -> Unit, 
                     }
                 }
             }
-            ActionChoice(action, ring = "Always rings, even if another rule or setting would stop the call.") { action = it }
+            ActionChoice(action, ring = if (exception) "Always rings, even if a rule or setting would stop the call." else null) { action = it }
+            // On Android 10 without access, neither is true: it passes these calls to Solace anyway.
+            if (action != CallAction.RING && !state.contactsNeeded) {
+                if (!state.contactsAllowed) Hint("A saved contact still rings, because Android does not ask Solace about " +
+                    "contacts without Contacts access." + if (exception) "" else " A rule also needs Apply rules to saved contacts in Settings.")
+                else if (!exception && !state.settings.rulesApplyToContacts) Hint(
+                    "A saved contact still rings, unless you turn on Apply rules to saved contacts in Settings.")
+            }
             if (tried && error != null) Text(error, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error)
             Button(onClick = { if (error == null) onSave(rule) else tried = true }, Modifier.fillMaxWidth()) {
-                Text("Save rule")
+                Text("Save $word")
             }
         }
     }

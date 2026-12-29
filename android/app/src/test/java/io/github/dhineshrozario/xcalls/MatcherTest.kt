@@ -117,6 +117,49 @@ class MatcherTest {
         assertEquals(block, Matcher.match(listOf(block, ring.copy(active = false)), "08451234567"))
     }
 
+    @Test fun anExceptionDecidesBeforeEveryRuleWhateverItsAction() {
+        val number = "08451234567"
+        val rules = CallAction.entries.map { Rule(RuleType.EXACT, number, action = it) }
+        CallAction.entries.forEach { action ->
+            RuleType.entries.forEach { type ->
+                val value = if (type == RuleType.PREFIX) "0845" else number
+                val exception = Rule(type, value, end = number, action = action, exception = true)
+                assertEquals(exception, Matcher.match(rules + exception, number))
+                assertEquals(exception, Matcher.match(listOf(exception) + rules, number))
+                // One entry can be paused, and so can the whole list.
+                assertEquals(rules.first(), Matcher.match(rules + exception.copy(active = false), number))
+                assertEquals(rules.first(), Matcher.match(rules + exception, number, useExceptions = false))
+            }
+        }
+    }
+
+    @Test fun aSingleNumberDecidesBeforeAWiderException() {
+        val wide = Rule(RuleType.PREFIX, "0845", action = CallAction.RING, exception = true)
+        val single = Rule(RuleType.EXACT, "08451234567", action = CallAction.BLOCK, exception = true)
+        listOf(listOf(wide, single), listOf(single, wide)).forEach {
+            assertEquals(single, Matcher.match(it, "08451234567"))
+            assertEquals(wide, Matcher.match(it, "08451234568"))
+        }
+    }
+
+    @Test fun activityAddsExceptionsAndLeavesTheRulesAlone() {
+        val ring = exact.copy(value = "+447700900123", action = CallAction.RING, exception = true)
+        assertEquals(listOf(exact, ring), Matcher.set(listOf(exact), "+447700900123", CallAction.RING))
+        // Blocking a number that an exception lets ring must change the exception; a rule would lose.
+        assertEquals(listOf(exact, ring.copy(action = CallAction.BLOCK)), Matcher.set(listOf(exact, ring), "+447700900123", CallAction.BLOCK))
+        // With the list off, a rule decides, and "Always ring" would do nothing.
+        assertEquals(listOf(ring, Rule(RuleType.EXACT, "+447700900123")),
+            Matcher.set(listOf(ring), "+447700900123", CallAction.BLOCK, useExceptions = false))
+        assertEquals(null, Matcher.opposite(listOf(exact), CallEntry("+447700900123", CallAction.BLOCK, 1), useExceptions = false))
+    }
+
+    @Test fun aNumberIsRecognisedOnTheListHoweverItIsWritten() {
+        val listed = listOf(exact.copy(exception = true))
+        assertTrue(Matcher.isListed(listed, Rule(RuleType.EXACT, "+44 7700 900123"), "44"))
+        assertFalse(Matcher.isListed(listed, Rule(RuleType.EXACT, "+44 7700 900124"), "44"))
+        assertFalse(Matcher.isListed(listOf(exact), Rule(RuleType.EXACT, "+44 7700 900123"), "44"))
+    }
+
     @Test fun aListedCallOffersTheOppositeOnlyIfThatWouldWork() {
         val number = "08451234567"
         val block = Rule(RuleType.PREFIX, "0845")
@@ -127,8 +170,8 @@ class MatcherTest {
         // Already so.
         assertEquals(null, offer(CallAction.RING, listOf(block)))
         assertEquals(null, offer(CallAction.BLOCK, Matcher.set(listOf(block), number, CallAction.RING)))
-        // Blocking one number cannot beat a wider rule that always rings.
-        assertEquals(null, offer(CallAction.RING, listOf(block.copy(action = CallAction.RING))))
+        // One number can still be blocked inside a wider exception.
+        assertEquals(CallAction.BLOCK, offer(CallAction.RING, listOf(block.copy(action = CallAction.RING, exception = true))))
         assertEquals(null, offer(CallAction.BLOCK, emptyList(), "Hidden number"))
     }
 }
