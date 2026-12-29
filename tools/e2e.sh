@@ -449,11 +449,12 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
 adb shell cmd uimode night no
 
-# Two regions: the rule list, the new rule form and the choice itself.
-EXTRA_RULES='[{"type":"EXACT","value":"9876543210","end":"","active":true},
+# Two regions: the rule list, the new rule form and the choice itself. These pictures are public, so use only numbers
+# reserved for examples. India has none; the United States has 555 0100 to 0199.
+EXTRA_RULES='[{"type":"EXACT","value":"2025550123","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":true,"region":"44"}]' \
-  ONLY_EXTRA=1 seed "$(setting cc 91)$(setting regions 91,44)"; shot 18-two-regions
-tap "Add rule"; tap "Phone number"; adb shell input text 9876543210; sleep 1
+  ONLY_EXTRA=1 seed "$(setting cc 1)$(setting regions 1,44)"; shot 18-two-regions
+tap "Add rule"; tap "Phone number"; adb shell input text 2025550123; sleep 1
 adb shell input keyevent KEYCODE_BACK; shot 19-rule-region # Back only closes the keyboard here
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Settings"; tap "Regions"; shot 20-regions
