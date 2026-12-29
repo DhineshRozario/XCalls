@@ -11,6 +11,10 @@ data class AppSettings(
     val unknownCallers: CallAction = CallAction.RING,
     val hiddenNumbers: CallAction = CallAction.RING,
     val rulesApplyToContacts: Boolean = false,
+    /** Off: the whole exception list is ignored, favourites included. The list itself is kept. */
+    val useExceptions: Boolean = true,
+    /** Contacts with a star ring, whatever the rules say. */
+    val favouritesRing: Boolean = false,
     val keepHistory: Boolean = true,
     val updateReminders: Boolean = true,
     val notifyCalls: Boolean = false,
@@ -19,6 +23,7 @@ data class AppSettings(
     /** What can work with the access Android gives right now. Only for showing; the user's choices stay saved. */
     fun limitedTo(contacts: Boolean, contactsNeeded: Boolean, notifications: Boolean) = copy(
         rulesApplyToContacts = rulesApplyToContacts && contacts,
+        favouritesRing = favouritesRing && contacts,
         unknownCallers = if (contactsNeeded) CallAction.RING else unknownCallers,
         notifyCalls = notifyCalls && notifications,
     )
@@ -29,15 +34,16 @@ data class AppSettings(
      */
     fun changedFrom(shown: AppSettings, saved: AppSettings) = copy(
         rulesApplyToContacts = if (rulesApplyToContacts == shown.rulesApplyToContacts) saved.rulesApplyToContacts else rulesApplyToContacts,
+        favouritesRing = if (favouritesRing == shown.favouritesRing) saved.favouritesRing else favouritesRing,
         unknownCallers = if (unknownCallers == shown.unknownCallers) saved.unknownCallers else unknownCallers,
         notifyCalls = if (notifyCalls == shown.notifyCalls) saved.notifyCalls else notifyCalls,
     )
 }
 
-enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED, NO_CONTACTS_ACCESS }
+enum class Reason { PROTECTION_OFF, HIDDEN_NUMBER, EXCEPTION, FAVOURITE, SAVED_CONTACT, RULE, UNKNOWN_CALLER, CONTACT_CHECK_FAILED, NO_CONTACTS_ACCESS }
 
-/** Whether the caller is a saved contact. NO_ACCESS: it could be one, but Solace may not look. */
-enum class ContactCheck { SAVED, NOT_SAVED, FAILED, NO_ACCESS }
+/** Whether the caller is a saved contact. FAVOURITE: saved, and has a star. NO_ACCESS: it could be one, but Solace may not look. */
+enum class ContactCheck { SAVED, FAVOURITE, NOT_SAVED, FAILED, NO_ACCESS }
 
 data class Decision(val action: CallAction, val reason: Reason, val rule: Rule? = null)
 
@@ -54,18 +60,26 @@ object Decider {
         // Rules and contacts need a number, so a hidden one can go straight to its own setting.
         if (number.isBlank()) return Decision(settings.hiddenNumbers, Reason.HIDDEN_NUMBER)
 
+        val rule = Matcher.match(rules, number, countryCode, settings.useExceptions)
+        if (rule?.exception == true) return Decision(rule.action, Reason.EXCEPTION, rule)
+
         val contact = checkContact()
+        val favouritesRing = settings.useExceptions && settings.favouritesRing
+        if (contact == ContactCheck.FAVOURITE && favouritesRing) return Decision(CallAction.RING, Reason.FAVOURITE)
         val otherwise = when (contact) {
-            ContactCheck.SAVED -> Decision(CallAction.RING, Reason.SAVED_CONTACT)
+            ContactCheck.SAVED, ContactCheck.FAVOURITE -> Decision(CallAction.RING, Reason.SAVED_CONTACT)
             ContactCheck.FAILED -> Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED)
             // Possibly a contact, so never treat the caller as unknown.
             ContactCheck.NO_ACCESS -> Decision(CallAction.RING, Reason.NO_CONTACTS_ACCESS)
             ContactCheck.NOT_SAVED -> Decision(settings.unknownCallers, Reason.UNKNOWN_CALLER)
         }
-        val mayBeProtected = contact == ContactCheck.SAVED || contact == ContactCheck.FAILED
-        if (mayBeProtected && !settings.rulesApplyToContacts) return otherwise
-        Matcher.match(rules, number, countryCode)?.let { return Decision(it.action, Reason.RULE, it) }
-        return otherwise
+        val protectedFromRules = when (contact) {
+            ContactCheck.SAVED, ContactCheck.FAVOURITE -> !settings.rulesApplyToContacts
+            // It could be a favourite, so then let it ring.
+            ContactCheck.FAILED -> !settings.rulesApplyToContacts || favouritesRing
+            ContactCheck.NOT_SAVED, ContactCheck.NO_ACCESS -> false
+        }
+        return if (rule == null || protectedFromRules) otherwise else Decision(rule.action, Reason.RULE, rule)
     }
 }
 

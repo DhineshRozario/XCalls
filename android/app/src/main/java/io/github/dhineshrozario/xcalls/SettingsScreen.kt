@@ -56,6 +56,8 @@ internal fun SettingsPanel(
         Heading("Calls")
         SwitchRow("Protection", "When off, every call rings. Your rules and settings are kept.",
             state.protected, onProtection)
+        SwitchRow("Use exceptions", "When off, the whole exception list is ignored, favourites included. The list is kept.",
+            settings.useExceptions) { onSettings(settings.copy(useExceptions = it)) }
         SwitchRow("Apply rules to saved contacts", "When off, saved contacts always ring. Needs Contacts access.",
             settings.rulesApplyToContacts) { onSettings(settings.copy(rulesApplyToContacts = it)) }
         if (state.contactsNeeded) {
@@ -89,7 +91,7 @@ internal fun SettingsPanel(
         Heading("Permissions")
         Hint("Tap one to change it in Android. Settings that need it turn off without it, and come back with it.")
         AccessRow("Call screening", "Needed to silence or block calls.", state.roleHeld) { onAccess(Access.CALLS) }
-        AccessRow("Contacts", "Only used to recognise saved contacts.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
+        AccessRow("Contacts", "Only used to recognise saved contacts and favourites.", state.contactsAllowed) { onAccess(Access.CONTACTS) }
         AccessRow("Notifications", "Only used for Notify me.", state.notificationsAllowed) { onAccess(Access.NOTIFICATIONS) }
 
         HorizontalDivider()
@@ -152,7 +154,7 @@ internal fun Hint(text: String) =
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun SwitchRow(title: String, help: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, help: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     // The whole row is one control, for easier tapping and for screen readers.
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 4.dp),
@@ -203,8 +205,8 @@ internal fun ContactsDialog(onAnswer: (Boolean) -> Unit) = AlertDialog(
     onDismissRequest = { onAnswer(false) },
     title = { Text("Let Solace check your contacts?") },
     text = {
-        Text("When a call comes in, also while the app is closed, Solace checks whether the number is in your contacts. " +
-            "It does this on your phone only. Your contacts are never uploaded, copied or shared.")
+        Text("When a call comes in, also while the app is closed, Solace checks whether the number is in your contacts, " +
+            "and whether it is a favourite. It does this on your phone only. Your contacts are never uploaded or shared.")
     },
     confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("Continue") } },
     dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("Not now") } },

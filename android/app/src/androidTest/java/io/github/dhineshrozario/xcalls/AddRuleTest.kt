@@ -36,9 +36,9 @@ class AddRuleTest {
 
     private fun choose(text: String) = screen.onNode(hasText(text) and isSelectable()).performScrollTo().performClick()
 
-    private fun save() {
+    private fun save(what: String = "rule") {
         // Not a tap at a position: the keyboard may still be moving the button, and then the tap misses it.
-        screen.onNodeWithText("Save rule").performSemanticsAction(SemanticsActions.OnClick)
+        screen.onNodeWithText("Save $what").performSemanticsAction(SemanticsActions.OnClick)
         screen.waitForIdle()
     }
 
@@ -102,12 +102,37 @@ class AddRuleTest {
         screen.onNodeWithText("Fixed number · Silence").assertIsDisplayed()
     }
 
-    @Test fun ruleCanAlwaysLetANumberRing() {
-        add(null, listOf("Phone number" to "07700900123"))
-        screen.onNodeWithText("Fixed number · Block").performClick()
-        choose("Ring")
-        save()
-        assertEquals(listOf(Rule(RuleType.EXACT, "07700900123", action = CallAction.RING)), RuleStore(context).load())
+    private fun addException(number: String) {
+        screen.onNodeWithContentDescription("Add exception").performClick()
+        screen.onNodeWithText("Phone number").performTextInput(number)
+        save("exception")
+    }
+
+    @Test fun anExceptionRingsUnlessChangedOrPaused() {
+        val exception = Rule(RuleType.EXACT, "07700900123", action = CallAction.RING, exception = true)
+        screen.onNodeWithText("Exceptions").performClick()
+        addException("07700900123")
+        assertEquals(listOf(exception), RuleStore(context).load())
+        screen.onNodeWithText("Your exceptions (1)").assertIsDisplayed()
+
+        screen.onNodeWithText("Fixed number · Always ring").performClick()
+        choose("Silence")
+        save("exception")
+        assertEquals(listOf(exception.copy(action = CallAction.SILENCE)), RuleStore(context).load())
+
+        screen.onNodeWithContentDescription("Use exception 07700900123").performClick()
+        screen.waitForIdle()
+        assertEquals(listOf(exception.copy(action = CallAction.SILENCE, active = false)), RuleStore(context).load())
+        screen.onNodeWithText("Rules").performClick()
+        screen.onNodeWithText("Your rules (0)").assertIsDisplayed()
+    }
+
+    @Test fun theSameNumberCannotBeAnExceptionTwice() {
+        screen.onNodeWithText("Exceptions").performClick()
+        addException("07700900123")
+        addException("+447700900123")
+        screen.onNodeWithText("This number is already an exception").assertExists()
+        assertEquals(1, RuleStore(context).load().size)
     }
 
     @Test fun deletesARule() {

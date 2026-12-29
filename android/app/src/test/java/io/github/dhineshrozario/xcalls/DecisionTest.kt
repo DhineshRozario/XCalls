@@ -57,6 +57,36 @@ class DecisionTest {
         }
     }
 
+    @Test fun anExceptionBeatsRulesContactsAndUnknownCallersWithoutLookingUpContacts() {
+        val strict = AppSettings(unknownCallers = CallAction.BLOCK, rulesApplyToContacts = true)
+        CallAction.entries.forEach {
+            val exception = rule.copy(action = it, exception = true)
+            listOf(strict, AppSettings()).forEach { settings ->
+                assertEquals(Decision(it, Reason.EXCEPTION, exception), Decider.decide(blocked, listOf(rule, exception), "44", settings) {
+                    fail("looked up a contact"); ContactCheck.FAILED
+                })
+            }
+            // The whole list is off: the rule decides again.
+            assertEquals(Decision(CallAction.BLOCK, Reason.RULE, rule), Decider.decide(blocked, listOf(rule, exception), "44",
+                strict.copy(useExceptions = false)) { ContactCheck.NOT_SAVED })
+        }
+    }
+
+    @Test fun favouritesRingOnlyIfChosen() {
+        val strict = AppSettings(rulesApplyToContacts = true)
+        val chosen = strict.copy(favouritesRing = true)
+        assertEquals(CallAction.BLOCK, decide(blocked, strict, ContactCheck.FAVOURITE).action)
+        assertEquals(Decision(CallAction.RING, Reason.FAVOURITE), decide(blocked, chosen, ContactCheck.FAVOURITE))
+        assertEquals("other contacts still follow the rules", CallAction.BLOCK, decide(blocked, chosen, ContactCheck.SAVED).action)
+        assertEquals("could be a favourite", CallAction.RING, decide(blocked, chosen, ContactCheck.FAILED).action)
+        assertEquals("the list is off", CallAction.BLOCK, decide(blocked, chosen.copy(useExceptions = false), ContactCheck.FAVOURITE).action)
+        // An entry on the list is more precise than the star.
+        val exception = rule.copy(exception = true)
+        assertEquals(CallAction.BLOCK, Decider.decide(blocked, listOf(exception), "44", chosen) { ContactCheck.FAVOURITE }.action)
+        assertEquals("a favourite is a saved contact", Decision(CallAction.RING, Reason.SAVED_CONTACT),
+            decide(blocked, AppSettings(unknownCallers = CallAction.BLOCK), ContactCheck.FAVOURITE))
+    }
+
     @Test fun hiddenNumbersFollowTheirOwnSetting() {
         CallAction.entries.forEach {
             assertEquals(it, decide("", AppSettings(hiddenNumbers = it)).action)
@@ -95,7 +125,7 @@ class DecisionTest {
     }
 
     @Test fun `choices come back when access is given back`() {
-        val saved = AppSettings(rulesApplyToContacts = true, unknownCallers = CallAction.BLOCK, notifyCalls = true)
+        val saved = AppSettings(rulesApplyToContacts = true, favouritesRing = true, unknownCallers = CallAction.BLOCK, notifyCalls = true)
         val shown = saved.limitedTo(contacts = false, contactsNeeded = true, notifications = false)
         assertEquals(AppSettings(), shown)
         // Changing something else in the meantime must not lose them.

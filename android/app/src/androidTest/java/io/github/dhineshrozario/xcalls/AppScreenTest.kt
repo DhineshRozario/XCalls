@@ -1,5 +1,12 @@
 package io.github.dhineshrozario.xcalls
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.core.app.ActivityOptionsCompat
 import org.junit.Assert.assertEquals
 import org.junit.Rule as TestRule
 import org.junit.Test
@@ -31,11 +39,12 @@ class AppScreenTest {
     private val opened = mutableListOf<String>()
     private val asked = mutableListOf<Access>()
 
-    private fun show() = screen.setContent {
+    private fun show(contacts: ActivityResultRegistryOwner? = null) = screen.setContent {
         val links = object : UriHandler {
             override fun openUri(uri: String) { opened += uri }
         }
-        CompositionLocalProvider(LocalUriHandler provides links) {
+        val picker = contacts ?: LocalActivityResultRegistryOwner.current!!
+        CompositionLocalProvider(LocalUriHandler provides links, LocalActivityResultRegistryOwner provides picker) {
             XCallsApp(
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
@@ -87,10 +96,32 @@ class AppScreenTest {
         show()
         screen.onNodeWithText("Activity").performClick()
         screen.onNodeWithText("Always ring").performClick()
-        assertEquals(Rule(RuleType.EXACT, "08451234567", action = CallAction.RING), state.rules.last())
+        assertEquals(Rule(RuleType.EXACT, "08451234567", action = CallAction.RING, exception = true), state.rules.last())
         screen.onAllNodesWithText("Always ring").assertCountEquals(0)
-        screen.onNodeWithText("Rules").performClick()
+        screen.onNodeWithText("Exceptions").performClick()
         screen.onNodeWithText("Fixed number · Always ring").assertIsDisplayed()
+    }
+
+    /** Stands in for the phone's contact list. The end to end tests use the real one. */
+    @Test fun aContactThatCannotBeReadSaysSo() {
+        val registry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(Uri.parse("content://nothing.here/1")))
+            }
+        }
+        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        show(owner)
+        screen.onNodeWithText("Exceptions").performClick()
+        screen.onNodeWithContentDescription("Add exception").performClick()
+        press("Choose from contacts")
+        screen.onNodeWithText("Could not read the contact", substring = true).assertExists()
+    }
+
+    @Test fun theExceptionsTabSaysWhenTheListIsOff() {
+        state = state.copy(settings = AppSettings(useExceptions = false))
+        show()
+        screen.onNodeWithText("Exceptions").performClick()
+        screen.onNodeWithText("Exceptions are off", substring = true).assertIsDisplayed()
     }
 
     @Test fun firstStartSuggestsARegionThatTheUserConfirms() {

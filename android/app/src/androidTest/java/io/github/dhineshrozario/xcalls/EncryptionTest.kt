@@ -79,6 +79,18 @@ class EncryptionTest {
         assertEquals(AppSettings(notifyCalls = true, appearance = Appearance.PHONE), RuleStore(context).settings)
     }
 
+    /** r2.0 had no exception list; "Ring" was an action of a rule. None may be lost, and a rule that was off stays off. */
+    @Test fun rulesFromR2ThatAlwaysRingBecomeExceptions() {
+        prefs.edit().putString("sealed", Vault.seal("""{"cc":"44","rules":"[{\"type\":\"EXACT\",\"value\":\"07700900123\",\"end\":\"\",\"active\":false,\"action\":\"RING\"},{\"type\":\"PREFIX\",\"value\":\"0845\",\"end\":\"\",\"active\":true,\"action\":\"SILENCE\"}]"}""")).commit()
+        val expected = listOf(
+            Rule(RuleType.EXACT, "07700900123", active = false, action = CallAction.RING, exception = true),
+            Rule(RuleType.PREFIX, "0845", action = CallAction.SILENCE))
+        assertEquals(expected, RuleStore(context).load())
+        RuleStore(context).save(expected + Rule(RuleType.EXACT, "07700900555", exception = true, name = "Test Friend"))
+        assertEquals(expected + Rule(RuleType.EXACT, "07700900555", exception = true, name = "Test Friend"), RuleStore(context).load())
+        assertTrue(RuleStore(context).settings.useExceptions)
+    }
+
     @Test fun theSameDataLooksDifferentEachTime() = assertNotEquals(Vault.seal("same"), Vault.seal("same"))
 
     @Test fun withoutThisPhonesKeyNothingOpensAndNothingIsOverwritten() {

@@ -1,6 +1,6 @@
 # Solace: Low-Level Design
 
-Describes version r2.0 for Android.
+Describes version r2.1 for Android.
 
 ## 1. Scope
 Solace rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
@@ -37,7 +37,7 @@ flowchart LR
 |---|---|
 | `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
 | `Decision.kt` | `AppSettings`, `Decider` (ring, silence or block, and why), `UpdateReminder`. Pure Kotlin |
-| `Contacts.kt` | Whether a number is a saved contact |
+| `Contacts.kt` | Whether a number is a saved contact or a favourite, and choosing one contact |
 | `RuleStore.kt` | Rules, settings and checked calls, saved as one encrypted text |
 | `Vault.kt` | Encrypts and decrypts with an Android Keystore key |
 | `CallNotifier.kt` | One silent notification per caller, with a count since it was last dismissed |
@@ -45,16 +45,16 @@ flowchart LR
 | `BlockerService.kt` | Applies the decision to each incoming call |
 | `Updates.kt` | Asks the Play Store app whether an update exists, opens the store page |
 | `MainActivity.kt` | `UiState`, role and permission requests, wiring |
-| `Screens.kt` | Rules and Activity tabs, rule sheet, number test |
+| `Screens.kt` | Rules, Exceptions and Activity tabs, sheet for a rule or exception, number test |
 | `SettingsScreen.kt` | Settings tab, update dialog, screen for data that cannot be opened |
 | `Theme.kt` | Light and dark colour schemes, and which one applies |
 
 ### 3.2 Classes
 ```mermaid
 classDiagram
-  class Rule { RuleType type; String value; String end; Boolean active }
+  class Rule { RuleType type; String value; String end; Boolean active; CallAction action; Boolean exception; String name }
   class CallEntry { String number; CallAction action; Long time }
-  class AppSettings { protection; unknownCallers; hiddenNumbers; rulesApplyToContacts; keepHistory; updateReminders }
+  class AppSettings { protection; unknownCallers; hiddenNumbers; rulesApplyToContacts; useExceptions; favouritesRing; keepHistory; updateReminders }
   class Decision { CallAction action; Reason reason; Rule? rule }
   class Decider { decide(number, rules, cc, settings, isContact) Decision }
   class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
@@ -118,10 +118,12 @@ The first step that applies decides:
 
 1. Protection off: ring, and do not log.
 2. Hidden number: the hidden-number setting.
-3. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
-4. A rule matches: the rule's action. If several match, ring wins over block, and block over silence.
-5. Not a saved contact: the unknown-caller setting.
-6. Otherwise: ring.
+3. An exception matches, and exceptions are used: the exception's action. Contacts are not looked up.
+4. Favourite, while favourites always ring: ring. Also if the lookup failed, because it could be one.
+5. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
+6. A rule matches: the rule's action. If several match, block wins over silence.
+7. Not a saved contact: the unknown-caller setting.
+8. Otherwise: ring.
 
 Without Contacts access, Android 11 and newer never send calls from contacts, so every caller Solace sees
 is unknown. Android 10 usually sends them (it checks contacts only after a carrier's own screening app).
@@ -139,6 +141,7 @@ is shown. The call still appears in the phone's call log.
 |---|---|
 | Rules | Protection status and switch, rule list with a switch and action per rule, tap to edit, delete with Undo, **Add rule**. Below it, "Other callers": unknown callers and hidden numbers |
 | Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; Block or Silence; example chips; validation on save |
+| Exceptions | Switch for favourites, exception list like the rule list, **Add exception**. The sheet also offers Ring and **Choose from contacts** |
 | Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
 | Test a number (from Settings) | What would happen to a typed number, and why |
 | Settings | Protection, contacts, notifications, regions, number test, history, permissions, appearance, updates, links |
@@ -157,13 +160,15 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 
 | Key | Type | Example |
 |---|---|---|
-| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block |
+| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block. `exception` puts it on the exception list; r2.0 did not write it, and there the action `RING` means the same. `name` is the contact it was picked from |
 | `cc` | String | `44` |
 | `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","action":"BLOCK","time":1798060000000}]`. r1.0 wrote `"blocked":true` instead of `action`; both are read |
 | `notifyCalls` | Boolean, default false | `true` |
 | `protection`, `history`, `updateReminders` | Boolean, default true | `true` |
 | `unknown`, `hidden` | `RING` (default), `SILENCE` or `BLOCK` | `SILENCE` |
 | `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
+| `exceptions` | Whether the exception list is used. Boolean, default true | `true` |
+| `favourites` | Favourites always ring. Boolean, default false | `true` |
 | `appearance` | `PHONE` (default), `LIGHT` or `DARK` | `DARK` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 
@@ -192,8 +197,8 @@ the 44 was just a default. Saved rules then follow the chosen region, and the sc
 | Starts with | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
 | Regex | The **whole** number matches | Compiles and is not blank |
 
-Rules that are off are skipped. If several others match, ring wins over block and block over silence, so their
-order does not matter.
+Rules that are off are skipped. If several others match, exceptions come first, and among those a fixed number
+before the wider types. Then ring wins over block and block over silence, so their order does not matter.
 
 A pattern is tried against both the international form (for example `+447700900123`) and the national form
 (for example `07700900123`).

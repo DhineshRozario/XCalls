@@ -67,7 +67,7 @@ jobs:
       matrix:
         api-level: [29, 34]
         # Independent, so they run side by side. Split a part when its job takes more than 7 minutes.
-        suite: [rules, settings, access, alerts, photos, store, screens, upgrade]
+        suite: [rules, exceptions, settings, access, alerts, photos, store, screens, upgrade]
     runs-on: ubuntu-latest
     timeout-minutes: 12 # e2e.sh itself stops when the emulator hangs
     permissions:
@@ -98,7 +98,7 @@ jobs:
           script: |
             ${{ matrix.suite == 'screens' && 'gradle -p android connectedDebugAndroidTest' || format('bash tools/e2e.sh {0}', matrix.suite) }}
       - name: Keep the screenshots and phone log of a failed test, and the ones to look at
-        if: failure() || matrix.suite == 'photos'
+        if: failure() || matrix.suite == 'photos' || matrix.suite == 'exceptions'
         uses: actions/upload-artifact@v6
         with:
           name: screenshots-${{ matrix.api-level }}-${{ matrix.suite }}
