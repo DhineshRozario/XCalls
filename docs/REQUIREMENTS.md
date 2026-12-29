@@ -35,6 +35,14 @@ release r1.0.
 - Settings shows the installed version, its build number, and the date Solace was installed or last updated on this
   phone. All three come from Android, so they need no internet access and cannot be out of date.
 
+### THEME-01 — Appearance (r2.1)
+
+- Settings has an Appearance choice: Phone, Light or Dark.
+- Phone is the default, also after an update from r2.0. It follows the phone's setting, including when the
+  phone changes mode while Solace is open.
+- Light and Dark win over the phone's setting inside Solace. They do not change the phone or other apps.
+- The choice applies at once to every screen and is kept after a restart.
+
 ### CALL-01 — Unknown callers (r2.0)
 
 - An unknown caller is a visible number that is not in the user's contacts and that no rule

@@ -74,6 +74,11 @@ class EncryptionTest {
         assertEquals(listOf(rule.copy(region = "44"), indian), RuleStore(context).load())
     }
 
+    @Test fun dataFromR2FollowsThePhonesAppearance() {
+        prefs.edit().putString("sealed", Vault.seal("""{"cc":"44","notifyCalls":true}""")).commit()
+        assertEquals(AppSettings(notifyCalls = true, appearance = Appearance.PHONE), RuleStore(context).settings)
+    }
+
     @Test fun theSameDataLooksDifferentEachTime() = assertNotEquals(Vault.seal("same"), Vault.seal("same"))
 
     @Test fun withoutThisPhonesKeyNothingOpensAndNothingIsOverwritten() {
