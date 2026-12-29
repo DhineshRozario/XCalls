@@ -3,11 +3,13 @@ Hi!
 
 A new version of Solace is ready. Please update to it:
 
-1. Open this link on your phone, using the same Google account that I added and that you use in Google Play:
+1. Before you update, open Solace and make sure you have at least one rule in the Rules tab. If it's empty, add one.
+2. Open this link on your phone, using the same Google account that I added and that you use in Google Play:
 https://play.google.com/apps/internaltest/4700071330401954061
-2. Tap the button to accept the invitation. If it says you're already a tester, go to the next step.
-3. Open Solace in Google Play and tap Update. If you only see Open, close Google Play and try again later. It can take a few hours.
+3. Tap the button to accept the invitation. If it says you're already a tester, go to the next step.
+4. Open Solace in Google Play and tap Update. If you only see Open, close Google Play and try again later. It can take a few hours.
+5. After the update, open the Rules tab again and check that your rules are still there.
 
-Please don't uninstall Solace, because that deletes your rules. If anything doesn't work, reply to this email.
+Please don't uninstall Solace, because that deletes your rules. If a rule is missing or anything doesn't work, reply to this email.
 
 Thank you!
