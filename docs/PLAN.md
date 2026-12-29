@@ -68,7 +68,7 @@ App updates during the test do not restart the 14 days.
 ### Step 6: regions
 - [x] REGION-01: choose one or more regions, and a region per rule
 - [x] Indian mobile numbers written as 10 digits, without a 0, match calls from +91
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 9](https://github.com/DhineshRozario/XCalls/pull/9) merged
 
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the
