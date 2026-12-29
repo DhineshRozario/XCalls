@@ -85,7 +85,7 @@ App updates during the test do not restart the 14 days.
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard
 - [ ] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and upload the new screenshots
-- [ ] Build the signed bundle with the Release workflow, and check its signature, version and permissions
+- [x] Build the signed bundle with the Release workflow, and check its signature, version and permissions (build 4, 2026-12-29: same upload key as r1.0, no internet permission, 3.0 MB)
 
 ## Later
 
