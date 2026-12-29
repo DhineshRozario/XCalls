@@ -12,7 +12,7 @@ changes any of it. The detailed rules for each ID are in
 |---|---|
 | **r1.0** (build 3) | Live in Google Play closed testing, India and UK. 7 testers had joined on 28 December 2026 |
 | **r1.1** | Not started |
-| **r2.0** | Built and signed (build 4). The checks before release are left |
+| **r2.0** (build 4) | In Google Play internal testing since 29 December 2026, one tester. The checks before release are left |
 | **r2.1** | Planned: Appearance setting, then Google account link and backup |
 
 **Production access:** at least 12 testers must stay joined for 14 days in a row before applying.
