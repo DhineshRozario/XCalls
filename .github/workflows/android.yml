@@ -3,9 +3,9 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ["android/**", "tools/e2e.sh", ".github/workflows/android.yml"]
+    paths: ["android/**", "tools/**", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", "tools/e2e.sh", ".github/workflows/android.yml"]
+    paths: ["android/**", "tools/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 concurrency:
   group: android-${{ github.ref }}
@@ -88,6 +88,19 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
       - uses: actions/download-artifact@v6
         with: { name: test-apks }
+      # sdkmanager only warns when a download is damaged, so look for the files, and try again without them.
+      - name: Download the emulator
+        run: |
+          sudo chown -R "$USER" "$ANDROID_HOME"
+          image="system-images/android-${{ matrix.api-level }}/google_apis/x86_64"
+          for attempt in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "${image//\//;}" > sdk.log 2>&1 || true
+            if [ -x "$ANDROID_HOME/emulator/emulator" ] && [ -f "$ANDROID_HOME/$image/system.img" ]; then exit 0; fi
+            echo "Attempt $attempt failed:"; grep -v '%' sdk.log | tail -n 5
+            rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/$image"; sleep 10
+          done
+          exit 1
+        timeout-minutes: 5
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
@@ -96,8 +109,7 @@ jobs:
           profile: pixel_6
           disk-size: 4096M
           disable-animations: true
-          script: |
-            ${{ matrix.suite == 'screens' && 'gradle -p android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.dhineshrozario.xcalls.AppScreenTest' || matrix.suite == 'forms' && 'gradle -p android connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=io.github.dhineshrozario.xcalls.AppScreenTest' || format('bash tools/e2e.sh {0}', matrix.suite) }}
+          script: bash tools/ci_tests.sh ${{ matrix.suite }}
       - name: Keep the screenshots and phone log of a failed test, and the ones to look at
         if: failure() || matrix.suite == 'photos' || matrix.suite == 'exceptions'
         uses: actions/upload-artifact@v6

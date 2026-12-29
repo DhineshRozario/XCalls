@@ -255,6 +255,9 @@ They install the release build, optimized by R8 as on Google Play but signed wit
 use the debug build. The parts of `tools/e2e.sh` run side by side. **Each job must finish within 7 minutes**; if one takes longer,
 split it and keep every check.
 
+A damaged emulator download is tried again up to three times. After the tests, `tools/ci_tests.sh` ends an emulator that
+does not stop by itself.
+
 If the emulator itself crashes or hangs, `tools/e2e.sh` stops within 5 minutes with `STOPPED`. That says nothing
 about the app; run the job again.
 
