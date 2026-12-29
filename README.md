@@ -99,7 +99,8 @@
       <h3>👥 Saved contacts</h3>
       <ul>
         <li>People in your contacts always ring by default. Android 10 needs Contacts access for this</li>
-        <li>You can choose to apply your rules to them too</li>
+        <li>You can choose to apply your rules to them too. This needs Contacts access; from Android 11, Solace cannot
+          block a saved contact without it</li>
         <li>They are never treated as unknown callers</li>
       </ul>
     </td>

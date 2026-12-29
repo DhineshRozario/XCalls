@@ -48,7 +48,7 @@ class AppScreenTest {
             XCallsApp(
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
-                onRules = { state = state.copy(rules = it) }, onRegions = { state = state.copy(regions = it, askForRegion = false) }, onClearCalls = {}, onSettings = {},
+                onRules = { state = state.copy(rules = it) }, onRegions = { state = state.copy(regions = it, askForRegion = false) }, onClearCalls = {}, onSettings = { state = state.copy(settings = it) },
                 onAccess = { asked += it }, onCheckForUpdate = {},
                 checkContact = { ContactCheck.NOT_SAVED },
             )
@@ -123,6 +123,7 @@ class AppScreenTest {
         screen.onNodeWithText("Exceptions").performClick()
         screen.onNodeWithContentDescription("Add exception").performClick()
         press("Choose from recent calls")
+        screen.onNodeWithText("can't see your phone's own call log", substring = true).assertExists()
         screen.onNodeWithText("Hidden number").assertDoesNotExist()
         press("+447700900123")
         press("Save exception")
@@ -137,6 +138,30 @@ class AppScreenTest {
         screen.onNodeWithText("unless you turn on", substring = true).assertExists()
         state = state.copy(settings = AppSettings(rulesApplyToContacts = true))
         screen.onNodeWithText("A saved contact still rings", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun theContactNoticeFitsTheAndroidVersionAndCanBeClosed() {
+        state = state.copy(sdk = 29, rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        show()
+        screen.onNodeWithText("A rule can block your contacts").assertIsDisplayed()
+        state = state.copy(sdk = 30)
+        screen.onNodeWithText("Your saved contacts still ring").assertIsDisplayed()
+        screen.onNodeWithText("Allow Contacts access").performClick()
+        assertEquals(listOf(Access.CONTACTS), asked)
+        screen.onNodeWithText("Not now").performClick()
+        screen.onNodeWithText("Your saved contacts still ring").assertDoesNotExist()
+
+        // Settings keeps the list, and says which entry is about this phone.
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Android 10").performScrollTo().assertIsDisplayed()
+        screen.onNodeWithText("Android 11 and newer (this phone)").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun thereIsNoContactNoticeWithAccessOrWithoutRules() {
+        show()
+        screen.onNodeWithText("Not now").assertDoesNotExist()
+        state = state.copy(contactsAllowed = true, rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        screen.onNodeWithText("Not now").assertDoesNotExist()
     }
 
     @Test fun choosingGroupsAsksForContactsAccessFirst() {

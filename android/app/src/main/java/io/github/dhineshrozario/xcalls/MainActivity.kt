@@ -40,7 +40,10 @@ data class UiState(
     val suggestedRegion: String? = null,
     val rules: List<Rule> = emptyList(),
     val calls: List<CallEntry> = emptyList(),
+    val sdk: Int = Build.VERSION.SDK_INT,
 ) {
+    /** Only once there is a rule: before that, nothing is blocked anyway. */
+    val showContactNotice get() = settings.contactNotice && !contactsAllowed && rules.isNotEmpty()
     val protected get() = roleHeld && settings.protection
     val countryCode get() = regions.first()
 }

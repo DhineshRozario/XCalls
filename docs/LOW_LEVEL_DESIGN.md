@@ -38,6 +38,7 @@ flowchart LR
 | `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
 | `Decision.kt` | `AppSettings`, `Decider` (ring, silence or block, and why), `UpdateReminder`. Pure Kotlin |
 | `Contacts.kt` | Whether a number is a saved contact or a favourite, and choosing one contact |
+| `ContactNote.kt` | What missing Contacts access means, per Android version |
 | `RuleStore.kt` | Rules, settings and checked calls, saved as one encrypted text |
 | `Vault.kt` | Encrypts and decrypts with an Android Keystore key |
 | `CallNotifier.kt` | One silent notification per caller, with a count since it was last dismissed |
@@ -171,6 +172,7 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 | `favourites` | Favourites always ring. Boolean, default false | `true` |
 | `groups` | JSON array with the titles of contact groups that always ring | `["Family"]` |
 | `appearance` | `PHONE` (default), `LIGHT` or `DARK` | `DARK` |
+| `contactNotice` | Show the notice about Contacts access. Boolean, default true | `false` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 
 Android system backup and device transfer of this data are disabled.
