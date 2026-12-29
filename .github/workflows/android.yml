@@ -61,6 +61,7 @@ jobs:
   # Screen tests and real incoming calls on an emulator.
   # On the oldest supported Android and on one that asks before showing notifications (13+).
   e2e:
+    name: Android ${{ matrix.api-level == 29 && '10' || '14' }}, ${{ matrix.suite }}
     needs: apks
     strategy:
       fail-fast: false
