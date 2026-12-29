@@ -151,6 +151,10 @@ python tools/email_testers.py --test   # sends one copy to yourself
 python tools/email_testers.py --send   # asks first, then sends one separate email to each tester
 ```
 
+Add `--only "*smith@gmail.com"` to email only the addresses that match. For internal testers, add
+`--message store/TESTER_EMAIL_INTERNAL.txt`. Never send that one to closed testers: accepting the internal invitation
+removes them from the closed test.
+
 It asks for a Gmail [app password](https://support.google.com/accounts/answer/185833), which is never saved. Running it
 again skips everyone who already got the same message.
 

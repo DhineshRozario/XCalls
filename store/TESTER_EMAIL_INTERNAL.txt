@@ -1,0 +1,15 @@
+Solace r2.0 is ready to test
+Hi!
+
+A new version of Solace is ready. Please help me test it:
+
+1. Open Solace and take a screenshot of your Rules tab. If it's empty, add two rules first.
+2. Open this link on your phone, using the same Google account that I added and that you use in Google Play:
+https://play.google.com/apps/internaltest/4700071330401954061
+3. Tap the button to accept the invitation. If it says you're already a tester, go to the next step.
+4. Open Solace in Google Play and tap Update. If you only see Open, close Google Play and try again later. It can take a few hours.
+5. Send me a new screenshot of your Rules tab.
+
+Please don't uninstall Solace, because that deletes your rules.
+
+Thank you!
