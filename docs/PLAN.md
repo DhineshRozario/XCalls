@@ -72,7 +72,7 @@ App updates during the test do not restart the 14 days.
 ### Smaller release build
 - [x] PERF-01: smaller, optimized release build (R8). The call and update tests now run on the release build
 - [x] Rules from r1.0 follow the first region the user chooses, and the screen says so
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 10](https://github.com/DhineshRozario/XCalls/pull/10) merged
 
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the
@@ -89,6 +89,7 @@ App updates during the test do not restart the 14 days.
 
 ## Later
 
+- [ ] Finish the paused iPhone code, kept on the branch `archive/ios-r2`. It was never compiled
 - [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
       because iOS wants every blocked number listed in advance
 - [ ] Last of all, BACKUP-01 to 03: encrypted backup tied to a Google account, so the same user can open it
