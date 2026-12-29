@@ -142,8 +142,9 @@ Google's current requirement for new personal accounts is documented at
 
 ### Tell the testers by email
 
-Only after the release is live. Put the addresses in `lld/testers.txt`, one per line. Git ignores that folder; never
-commit tester addresses. The message is in [TESTER_EMAIL.txt](TESTER_EMAIL.txt).
+Only after the release is live. Put the addresses in `lld/testers.txt`, one per line, and the message in
+`lld/TESTER_EMAIL.txt`, with the subject on the first line. Git ignores that folder; never commit the addresses or the
+messages.
 
 ```powershell
 python tools/email_testers.py          # shows the message and the number of testers, sends nothing
@@ -152,7 +153,7 @@ python tools/email_testers.py --send   # asks first, then sends one separate ema
 ```
 
 Add `--only "*smith@gmail.com"` to email only the addresses that match. For internal testers, add
-`--message store/TESTER_EMAIL_INTERNAL.txt`. Never send that one to closed testers: accepting the internal invitation
+`--message lld/TESTER_EMAIL_INTERNAL.txt`. Never send that one to closed testers: accepting the internal invitation
 removes them from the closed test.
 
 It asks for a Gmail [app password](https://support.google.com/accounts/answer/185833), which is never saved. Running it

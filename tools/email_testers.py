@@ -5,8 +5,8 @@
     python tools/email_testers.py --send          # asks first, then sends to everyone not yet emailed
     python tools/email_testers.py --only "*smith@gmail.com" --send   # only to matching addresses
 
-The addresses stay in lld/testers.txt, which Git ignores: one per line, anything after the address is
-ignored. Gmail needs an app password (myaccount.google.com/apppasswords). It is asked for each time and
+The addresses (lld/testers.txt) and the message (lld/TESTER_EMAIL.txt) stay private: Git ignores lld/.
+Put one address on each line; anything after it is ignored. Gmail needs an app password (myaccount.google.com/apppasswords). It is asked for each time and
 never saved.
 """
 import argparse
@@ -40,7 +40,7 @@ def build(sender, recipient, subject, body):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--list", type=pathlib.Path, default=ROOT / "lld/testers.txt")
-    p.add_argument("--message", type=pathlib.Path, default=ROOT / "store/TESTER_EMAIL.txt",
+    p.add_argument("--message", type=pathlib.Path, default=ROOT / "lld/TESTER_EMAIL.txt",
                    help="first line is the subject, the rest is the message")
     p.add_argument("--only", metavar="PATTERN", help="only addresses that match, for example *smith@gmail.com")
     mode = p.add_mutually_exclusive_group()
@@ -50,6 +50,8 @@ def main():
 
     if not args.list.exists():
         sys.exit(f"{args.list} is missing. Put one tester address on each line.")
+    if not args.message.exists():
+        sys.exit(f"{args.message} is missing. Put the subject on the first line and the message below it.")
     text = args.message.read_text(encoding="utf-8")
     subject, _, body = text.partition("\n")
     subject, body = subject.strip(), body.strip() + "\n"
