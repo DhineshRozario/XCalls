@@ -121,7 +121,7 @@ if os.environ.get("ONLY_EXTRA"): rules = []
 data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules] + json.loads(os.environ.get("EXTRA_RULES", "[]")))
 extra = "".join(sys.argv[1:])
 # Without a saved country code, Solace first asks for the region.
-if 'name="cc"' not in extra: extra += '<string name="cc">44</string>'
+if 'name="cc"' not in extra and not os.environ.get("NO_COUNTRY"): extra += '<string name="cc">44</string>'
 print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{extra}</map>')
 PY
   adb push rules.xml /data/local/tmp/rules.xml >/dev/null
@@ -187,6 +187,17 @@ if [ "$SUITE" = upgrade ]; then
   open_app; shot 15-after-upgrade; home
   check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
   updated "next update"
+
+  # Someone who never changed the country code in r1.0, so none was saved. The emulator's own region is the US.
+  adb uninstall "$PKG" >/dev/null; adb install -r "$R1_APK" >/dev/null
+  open_app; give_role; check "r1.0 is the call-screening app again" "$PKG" "$(role_holders)"
+  NO_COUNTRY=1 ONLY_EXTRA=1 EXTRA_RULES='[{"type":"EXACT","value":"2025550123","end":""},{"type":"EXACT","value":"07700900123","end":""}]' seed; home
+  incoming "r1.0 without a country code misses a US number saved without +1" +12025550123 rings
+  check "update without a country code installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
+  incoming "before choosing a region, rules work as in r1.0" +447700900123 blocked
+  open_app; check "the screen says what the choice means" 1 "$(on_screen '2 saved rules have no country code')"
+  shot 21-first-choice; tap "Save regions"; home
+  incoming "after choosing the US, the saved rule works" +12025550123 blocked
   echo "$failures failure(s)"
   [ "$failures" -eq 0 ]; exit
 fi
