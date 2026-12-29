@@ -65,13 +65,14 @@ object Decider {
         rules: List<Rule>,
         countryCode: String,
         settings: AppSettings,
+        minute: Int = Hours.now(),
         checkContact: () -> ContactCheck,
     ): Decision {
         if (!settings.protection) return Decision(CallAction.RING, Reason.PROTECTION_OFF)
         // Rules and contacts need a number, so a hidden one can go straight to its own setting.
         if (number.isBlank()) return Decision(settings.hiddenNumbers, Reason.HIDDEN_NUMBER)
 
-        val rule = Matcher.match(rules, number, countryCode, settings.useExceptions)
+        val rule = Matcher.match(rules, number, countryCode, settings.useExceptions, minute)
         if (rule?.exception == true) return Decision(rule.action, Reason.EXCEPTION, rule)
 
         val contact = checkContact()

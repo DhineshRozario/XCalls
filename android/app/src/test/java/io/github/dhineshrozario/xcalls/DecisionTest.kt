@@ -142,4 +142,11 @@ class DecisionTest {
         assertEquals(saved.copy(keepHistory = false), changed)
         assertEquals(changed, changed.limitedTo(contacts = true, contactsNeeded = false, notifications = true))
     }
+
+    @Test fun aRuleForCertainHoursDecidesOnlyThen() {
+        val night = rule.copy(hours = Hours(22 * 60, 9 * 60))
+        fun at(hour: Int) = Decider.decide(blocked, listOf(night), "44", AppSettings(), hour * 60) { ContactCheck.NOT_SAVED }
+        assertEquals(Decision(CallAction.BLOCK, Reason.RULE, night), at(4))
+        assertEquals(Decision(CallAction.RING, Reason.UNKNOWN_CALLER), at(12))
+    }
 }

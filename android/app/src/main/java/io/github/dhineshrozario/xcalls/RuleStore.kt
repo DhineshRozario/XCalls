@@ -84,13 +84,17 @@ class RuleStore(private val context: Context) {
             region = it.optString("region").ifEmpty { null },
             // r2.0 had no exception list. A rule that always rings did the same.
             exception = it.optBoolean("exception") || action == CallAction.RING,
-            name = it.optString("name"))
+            name = it.optString("name"),
+            hours = if (it.has("from")) Hours(it.getInt("from"), it.getInt("to")) else null)
     }
 
     fun save(rules: List<Rule>) = put("rules", rules.map {
         JSONObject().put("type", it.type.name).put("value", it.value).put("end", it.end).put("active", it.active)
             .put("action", it.action.name).put("exception", it.exception).put("name", it.name)
-            .apply { if (it.region != null) put("region", it.region) }
+            .apply {
+                if (it.region != null) put("region", it.region)
+                if (it.hours != null) put("from", it.hours.from).put("to", it.hours.to)
+            }
     })
 
     fun calls(): List<CallEntry> = array("calls").map {

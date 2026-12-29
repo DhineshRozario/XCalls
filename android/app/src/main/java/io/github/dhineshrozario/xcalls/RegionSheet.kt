@@ -48,7 +48,6 @@ internal fun RegionSheet(
 ) {
     var chosen by rememberSaveable { mutableStateOf(current) }
     var main by rememberSaveable { mutableStateOf(current.firstOrNull()) }
-    var search by rememberSaveable { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -70,27 +69,35 @@ internal fun RegionSheet(
                 Text("$rules no country code. From now on, that means ${Regions.label(it)}.")
             }
             if (chosen.size > 1) Hint("Calls that arrive without a country code are read as the main region.")
-            OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(if (chosen.isEmpty()) "Find your country" else "Add a country") },
-                placeholder = { Text("Name or code") })
-            Column {
-                val found = Regions.search(search) - chosen.toSet()
-                found.take(SHOWN).forEach { code ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
-                            chosen = chosen + code
-                            if (main == null) main = code
-                            search = ""
-                        },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) { Text(Regions.label(code)) }
-                }
-                if (found.size > SHOWN) Hint("Type more to see fewer countries.")
-                if (search.isNotBlank() && found.isEmpty()) Hint("No other country found.")
+            CountrySearch(if (chosen.isEmpty()) "Find your country" else "Add a country", without = chosen) { code ->
+                chosen = chosen + code
+                if (main == null) main = code
             }
             Button(onClick = { main?.let { first -> onSave(listOf(first) + (chosen - first)) } },
                 Modifier.fillMaxWidth(), enabled = main != null) { Text("Save regions") }
         }
+    }
+}
+
+/** Finds a country by name or calling code. */
+@Composable
+internal fun CountrySearch(label: String, without: List<String>, onPick: (String) -> Unit) {
+    var search by rememberSaveable { mutableStateOf("") }
+    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
+        label = { Text(label) }, placeholder = { Text("Name or code") })
+    Column {
+        val found = Regions.search(search) - without.toSet()
+        found.take(SHOWN).forEach { code ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
+                    onPick(code)
+                    search = ""
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Text(Regions.label(code)) }
+        }
+        if (found.size > SHOWN) Hint("Type more to see fewer countries.")
+        if (search.isNotBlank() && found.isEmpty()) Hint("No other country found.")
     }
 }
 

@@ -46,6 +46,7 @@ flowchart LR
 | `BlockerService.kt` | Applies the decision to each incoming call |
 | `Updates.kt` | Asks the Play Store app whether an update exists, opens the store page |
 | `MainActivity.kt` | `UiState`, role and permission requests, wiring |
+| `HoursChoice.kt` | Hours and country in the rule form |
 | `Screens.kt` | Rules, Exceptions and Activity tabs, sheet for a rule or exception, number test |
 | `SettingsScreen.kt` | Settings tab, update dialog, screen for data that cannot be opened |
 | `Theme.kt` | Light and dark colour schemes, and which one applies |
@@ -53,7 +54,7 @@ flowchart LR
 ### 3.2 Classes
 ```mermaid
 classDiagram
-  class Rule { RuleType type; String value; String end; Boolean active; CallAction action; Boolean exception; String name }
+  class Rule { RuleType type; String value; String end; Boolean active; CallAction action; Boolean exception; String name; Hours hours }
   class CallEntry { String number; CallAction action; Long time }
   class AppSettings { protection; unknownCallers; hiddenNumbers; rulesApplyToContacts; useExceptions; favouritesRing; keepHistory; updateReminders }
   class Decision { CallAction action; Reason reason; Rule? rule }
@@ -122,7 +123,7 @@ The first step that applies decides:
 3. An exception matches, and exceptions are used: the exception's action. Contacts are not looked up.
 4. In a chosen contact group, or a favourite while favourites always ring: ring. Also if the lookup failed, because it could be one.
 5. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
-6. A rule matches: the rule's action. If several match, block wins over silence.
+6. A rule matches, at this time of day: the rule's action. If several match, block wins over silence.
 7. Not a saved contact: the unknown-caller setting.
 8. Otherwise: ring.
 
@@ -141,7 +142,7 @@ is shown. The call still appears in the phone's call log.
 | Screen | Content |
 |---|---|
 | Rules | Protection status and switch, rule list with a switch and action per rule, tap to edit, delete with Undo, **Add rule**. Below it, "Other callers": unknown callers and hidden numbers |
-| Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; Block or Silence; example chips; validation on save |
+| Add or edit rule (bottom sheet) | Number, Range, Starts with, Country or Pattern; all day or certain hours; Block or Silence; example chips; validation on save |
 | Exceptions | Switch for favourites, exception list like the rule list, **Add exception**. The sheet also offers Ring and **Choose from contacts** |
 | Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
 | Test a number (from Settings) | What would happen to a typed number, and why |
@@ -161,7 +162,7 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 
 | Key | Type | Example |
 |---|---|---|
-| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block. `exception` puts it on the exception list; r2.0 did not write it, and there the action `RING` means the same. `name` is the contact it was picked from |
+| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block. `exception` puts it on the exception list; r2.0 did not write it, and there the action `RING` means the same. `name` is the contact it was picked from. `from` and `to` are its hours, in minutes after midnight; without them it works all day |
 | `cc` | String | `44` |
 | `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","action":"BLOCK","time":1798060000000}]`. r1.0 wrote `"blocked":true` instead of `action`; both are read |
 | `notifyCalls` | Boolean, default false | `true` |
@@ -201,7 +202,8 @@ the 44 was just a default. Saved rules then follow the chosen region, and the sc
 | Starts with | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
 | Regex | The **whole** number matches | Compiles and is not blank |
 
-Rules that are off are skipped. If several others match, exceptions come first, and among those a fixed number
+A country is a "starts with" rule whose value is a known calling code. Rules that are off, or outside their hours on the
+phone's clock, are skipped. If several others match, exceptions come first, and among those a fixed number
 before the wider types. Then ring wins over block and block over silence, so their order does not matter.
 
 A pattern is tried against both the international form (for example `+447700900123`) and the national form

@@ -25,6 +25,8 @@ object Regions {
         parts[0] to parts.drop(1)
     }
 
+    fun isKnown(code: String) = code in COUNTRIES
+
     /** For example "India +91". */
     fun label(code: String): String {
         val names = COUNTRIES[code].orEmpty().joinToString(", ") { Locale("", it).displayCountry }

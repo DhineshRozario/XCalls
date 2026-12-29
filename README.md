@@ -59,6 +59,8 @@
       <ul>
         <li>Choose <b>block</b> or <b>silence</b> for each rule <sub><b>r2.0</b></sub></li>
         <li>Turn a rule off without deleting it <sub><b>r2.0</b></sub></li>
+        <li>Block a whole country <sub><b>r2.1</b></sub></li>
+        <li>Let a rule work only at certain hours, such as 22:00 to 09:00 <sub><b>r2.1</b></sub></li>
         <li>Tap a rule to edit it <sub><b>r2.0</b></sub></li>
         <li>Delete a rule, and undo if it was a mistake</li>
         <li>Block a caller straight from the call history</li>
@@ -186,7 +188,7 @@ flowchart LR
   F -- Yes --> R
   F -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
   C -- Yes --> R
-  C -- No --> M{Rule matches?}
+  C -- No --> M{Rule matches<br/>at this time?}
   M -- Yes --> X([Block or silence,<br/>as the rule says])
   M -- No --> K{Saved contact?}
   K -- Yes --> R
