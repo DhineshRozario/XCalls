@@ -26,9 +26,13 @@ need_android() {
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 
 shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
+screen_on() { # taps do nothing while the screen is off
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+  adb shell dumpsys power | grep -q 'mWakefulness=Awake' || echo "NOTE  the screen is off" >&2
+}
 # Short waits are enough here: "-W" waits for the first screen, and uiautomator waits until the screen is still.
 # Clearing the task closes any Android screen left on top of Solace.
-open_app() { adb shell am start -W --activity-clear-task -n "$PKG/.MainActivity" >/dev/null; sleep 1; }
+open_app() { screen_on; adb shell am start -W --activity-clear-task -n "$PKG/.MainActivity" >/dev/null; sleep 1; }
 tap() { # tap the centre of the first element with exactly this text
   need_android
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
@@ -65,6 +69,7 @@ incoming() { # name, number, expected: blocked | rings
   sleep 1
 }
 
+adb shell svc power stayon true # do not let the screen switch off by itself
 if [ "$SUITE" = upgrade ]; then adb install -r "$R1_APK"; else adb install -r "$APK"; fi
 open_app; shot 1-first-launch
 
@@ -195,7 +200,10 @@ incoming "number with no rule"     07700900999  rings
 before=$(logged 07700900123)
 adb shell am start -a android.intent.action.CALL -d tel:07700900123 >/dev/null; sleep 6
 check "outgoing call to a blocked number goes through" 2 "$(call_state)"
-adb emu gsm cancel 07700900123 >/dev/null 2>&1; adb shell input keyevent KEYCODE_ENDCALL; sleep 4
+adb emu gsm cancel 07700900123 >/dev/null 2>&1; sleep 4
+# Only while the call is still there: without a call, this key turns the screen off.
+[ "$(call_state)" = 0 ] || { adb shell input keyevent KEYCODE_ENDCALL; sleep 4; }
+check "the outgoing call has ended" 0 "$(call_state)"
 check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
