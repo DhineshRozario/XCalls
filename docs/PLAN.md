@@ -12,7 +12,8 @@ changes any of it. The detailed rules for each ID are in
 |---|---|
 | **r1.0** (build 3) | Live in Google Play closed testing, India and UK. 7 testers had joined on 28 December 2026 |
 | **r1.1** | Not started |
-| **r2.0** | In progress, Android first |
+| **r2.0** | Built and signed (build 4). The checks before release are left |
+| **r2.1** | Planned: Appearance setting |
 | **Google account backup** | Last, after all other features. See the open decisions |
 
 **Production access:** at least 12 testers must stay joined for 14 days in a row before applying.
@@ -72,7 +73,7 @@ App updates during the test do not restart the 14 days.
 ### Smaller release build
 - [x] PERF-01: smaller, optimized release build (R8). The call and update tests now run on the release build
 - [x] Rules from r1.0 follow the first region the user chooses, and the screen says so
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 10](https://github.com/DhineshRozario/XCalls/pull/10) merged
 
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the
@@ -85,10 +86,18 @@ App updates during the test do not restart the 14 days.
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard
 - [ ] Enter the r2.0 store text from [LISTING.md](../store/LISTING.md) and upload the new screenshots
-- [ ] Build the signed bundle with the Release workflow, and check its signature, version and permissions
+- [x] Build the signed bundle with the Release workflow, and check its signature, version and permissions (build 4, 2026-12-29: same upload key as r1.0, no internet permission, 3.0 MB)
+
+## r2.1
+
+### Appearance setting
+- [ ] THEME-01: choose Same as phone, Light or Dark in Settings. Same as phone is the default, as in r2.0
+- [ ] Automated tests: each choice wins over the phone's setting, and is kept after a restart and an update from r2.0
+- [ ] Check every screen in dark mode, and the phone changing mode while Solace is open
 
 ## Later
 
+- [ ] Finish the paused iPhone code, kept on the branch `archive/ios-r2`. It was never compiled
 - [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
       because iOS wants every blocked number listed in advance
 - [ ] Last of all, BACKUP-01 to 03: encrypted backup tied to a Google account, so the same user can open it
@@ -116,4 +125,5 @@ App updates during the test do not restart the 14 days.
 | 28 December 2026 | "Always allow" is a third action of a rule, not a separate list. It wins over block and silence |
 | 29 December 2026 | One region is the main one. Calls that arrive without a country code belong to it |
 | 29 December 2026 | Changing regions never changes what a saved rule means |
+| 29 December 2026 | The Appearance setting comes in r2.1. r2.0 follows the phone's light or dark mode |
 | 28 December 2026 | iOS builds are paused. Turn them on again with `gh workflow enable ios.yml` |

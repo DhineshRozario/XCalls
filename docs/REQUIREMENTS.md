@@ -42,6 +42,14 @@ release r1.0.
 - Turning off call history stops new entries and offers to delete the existing ones.
 - Changes take effect from the next incoming call and persist across restarts.
 
+### THEME-01 — Appearance (r2.1)
+
+- Settings has an Appearance choice: Same as phone, Light or Dark.
+- Same as phone is the default, also after an update from r2.0. It follows the phone's setting, including when the
+  phone changes mode while Solace is open.
+- Light and Dark win over the phone's setting inside Solace. They do not change the phone or other apps.
+- The choice applies at once to every screen and is kept after a restart.
+
 ### CALL-01 — Unknown callers (r2.0)
 
 - An unknown caller is a visible number that is not in the user's contacts and that no rule
