@@ -4,8 +4,8 @@
 set -uo pipefail
 SUITE=${1:?rules, settings, access, alerts, photos, store or upgrade}
 PKG=io.github.dhineshrozario.xcalls
-APK=android/app/build/outputs/apk/debug/app-debug.apk
-R1_APK=r1.apk # the r1.0 code, built by CI for the upgrade part
+APK=solace.apk # the release build, as users get it, but signed with the same throwaway key as r1.apk
+R1_APK=r1.apk # the r1.0 code, for the upgrade part
 SHOTS=screenshots
 mkdir -p "$SHOTS"
 failures=0
@@ -49,7 +49,8 @@ if found:
   if [ -z "${x:-}" ]; then echo "NOTE  nothing to tap with the text: $1" >&2; return; fi
   adb shell input tap "$x" "$y"; sleep 1
 }
-prefs() { adb shell "run-as $PKG cat shared_prefs/rules.xml" 2>/dev/null; }
+# A release build does not open its files to adb, so this needs an emulator image with su (not a Google Play one).
+prefs() { adb shell su 0 cat "/data/data/$PKG/shared_prefs/rules.xml" 2>/dev/null; }
 call_state() { adb shell dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]' | cut -d= -f2; }
 check() { # name, expected, actual
   need_android
@@ -124,7 +125,19 @@ if 'name="cc"' not in extra: extra += '<string name="cc">44</string>'
 print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{extra}</map>')
 PY
   adb push rules.xml /data/local/tmp/rules.xml >/dev/null
-  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/rules.xml shared_prefs/rules.xml'"
+  # Written as root, so give the files back to the app.
+  cat > seed.sh <<END
+set -e
+cd /data/data/$PKG
+mkdir -p shared_prefs
+cp /data/local/tmp/rules.xml shared_prefs/rules.xml
+chown -R \$(stat -c %u:%g .) shared_prefs
+chcon -R \$(ls -Zd . | cut -d' ' -f1) shared_prefs
+chmod 771 shared_prefs
+chmod 660 shared_prefs/rules.xml
+END
+  adb push seed.sh /data/local/tmp/seed.sh >/dev/null
+  adb shell su 0 sh /data/local/tmp/seed.sh || echo "NOTE  could not write the saved data" >&2
   open_app
 }
 home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }

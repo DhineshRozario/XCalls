@@ -20,7 +20,6 @@ App updates during the test do not restart the 14 days.
 
 ## r1.1
 
-- [ ] PERF-01: smaller, optimized release build (R8), tested as a release build
 - [ ] Fixes from tester feedback
 
 ## r2.0
@@ -69,6 +68,11 @@ App updates during the test do not restart the 14 days.
 - [x] REGION-01: choose one or more regions, and a region per rule
 - [x] Indian mobile numbers written as 10 digits, without a 0, match calls from +91
 - [x] Automated tests pass, [pull request 9](https://github.com/DhineshRozario/XCalls/pull/9) merged
+
+### Smaller release build
+- [x] PERF-01: smaller, optimized release build (R8). The call and update tests now run on the release build
+- [x] Rules from r1.0 follow the first region the user chooses, and the screen says so
+- [ ] Automated tests pass, pull request merged
 
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the

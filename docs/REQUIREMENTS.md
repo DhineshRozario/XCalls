@@ -221,7 +221,7 @@ The number tester uses the same order and names the step that decided the result
 - Keep at most the five most recent backups. Before removing the oldest, explain what will be
   removed and ask the user to confirm. Canceling leaves existing backups unchanged.
 
-### PERF-01 — Optimized release build (r1.1)
+### PERF-01 — Optimized release build (r2.0)
 
 - Enable code and resource optimization (R8) for the Android release build. Google Play currently
   rates the app's code optimization as Low.

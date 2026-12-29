@@ -26,7 +26,15 @@ android {
     }
     buildFeatures { compose = true }
     buildTypes {
-        release { signingConfig = signingConfigs.findByName("release") }
+        release {
+            // R8 removes unused code and resources, and optimizes the rest.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The emulator tests install the release build, signed with a throwaway key. Never set this for a real release.
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug").takeIf { System.getenv("TEST_SIGNING") == "true" }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
