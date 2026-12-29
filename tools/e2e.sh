@@ -56,6 +56,7 @@ check() { # name, expected, actual
   if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else
     echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1))
     adb exec-out screencap -p > "$SHOTS/failed-$failures.png"
+    adb logcat -d -b all -v time -t 6000 > "$SHOTS/failed-$failures.log" # shows what Android and Solace did
   fi
 }
 incoming() { # name, number, expected: blocked | rings

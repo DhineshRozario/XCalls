@@ -74,7 +74,7 @@ jobs:
           script: |
             cd android && gradle ${{ matrix.suite == 'screens' && 'connectedDebugAndroidTest' || 'assembleDebug' }}
             ${{ matrix.suite == 'screens' && 'true' || format('bash tools/e2e.sh {0}', matrix.suite) }}
-      - name: Keep the screenshots of a failed test, and the ones to look at
+      - name: Keep the screenshots and phone log of a failed test, and the ones to look at
         if: failure() || matrix.suite == 'photos'
         uses: actions/upload-artifact@v6
         with:

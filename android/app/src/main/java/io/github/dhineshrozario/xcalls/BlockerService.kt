@@ -16,6 +16,9 @@ class BlockerService : CallScreeningService() {
         val decision = runCatching {
             val store = RuleStore(this)
             Decider.decide(number, store.load(), store.countryCode, store.settings) { Contacts.check(this, number) }
+        }.onFailure {
+            // Only the kind of error: its message could contain a phone number.
+            Log.w("Solace", "Could not check the call: ${it.javaClass.simpleName}")
         }.getOrNull()
 
         val response = CallResponse.Builder()
