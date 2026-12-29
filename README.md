@@ -26,7 +26,7 @@
 
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/images/rules.png" alt="Rules tab: each rule blocks or silences and has its own switch" width="200"></td>
+    <td align="center"><img src="docs/images/rules.png" alt="Rules tab: each rule rings, silences or blocks and has its own switch" width="200"></td>
     <td align="center"><img src="docs/images/add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
     <td align="center"><img src="docs/images/settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
     <td align="center"><img src="docs/images/dark.png" alt="Rules tab in dark mode" width="200"></td>
