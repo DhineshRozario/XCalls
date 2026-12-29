@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | exceptions | settings | access | alerts | photos | store | upgrade. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | exceptions | groups | settings | access | alerts | photos | store | upgrade | first-region. The parts are independent, so CI runs groups of them at the same time.
 set -uo pipefail
-SUITE=${1:?rules, exceptions, settings, access, alerts, photos, store or upgrade}
+SUITE=${1:?which part, see above}
 PKG=io.github.dhineshrozario.xcalls
 APK=solace.apk # the release build, as users get it, but signed with the same throwaway key as r1.apk
 R1_APK=r1.apk # the r1.0 code, for the upgrade part
@@ -56,8 +56,8 @@ check() { # name, expected, actual
   need_android
   if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else
     echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1))
-    adb exec-out screencap -p > "$SHOTS/failed-$failures.png"
-    adb logcat -d -b all -v time -t 6000 > "$SHOTS/failed-$failures.log" # shows what Android and Solace did
+    adb exec-out screencap -p > "$SHOTS/failed-$SUITE-$failures.png"
+    adb logcat -d -b all -v time -t 6000 > "$SHOTS/failed-$SUITE-$failures.log" # shows what Android and Solace did
   fi
 }
 incoming() { # name, number, expected: blocked | rings
@@ -72,7 +72,8 @@ incoming() { # name, number, expected: blocked | rings
 }
 
 adb shell svc power stayon true # do not let the screen switch off by itself
-if [ "$SUITE" = upgrade ]; then adb install -r "$R1_APK"; else adb install -r "$APK"; fi
+adb uninstall "$PKG" >/dev/null 2>&1 # left by an earlier part on the same emulator
+case "$SUITE" in upgrade|first-region) adb install -r "$R1_APK" ;; *) adb install -r "$APK" ;; esac
 open_app; shot 1-first-launch
 
 role_holders() {
@@ -188,9 +189,13 @@ if [ "$SUITE" = upgrade ]; then
   check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
   updated "next update"
 
+  echo "$failures failure(s)"
+  [ "$failures" -eq 0 ]; exit
+fi
+
+if [ "$SUITE" = first-region ]; then
   # Someone who never changed the country code in r1.0, so none was saved. The emulator's own region is the US.
-  adb uninstall "$PKG" >/dev/null; adb install -r "$R1_APK" >/dev/null
-  open_app; give_role; check "r1.0 is the call-screening app again" "$PKG" "$(role_holders)"
+  check "r1.0 is the call-screening app" "$PKG" "$(role_holders)"
   NO_COUNTRY=1 ONLY_EXTRA=1 EXTRA_RULES='[{"type":"EXACT","value":"2025550123","end":""},{"type":"EXACT","value":"07700900123","end":""}]' seed; home
   incoming "r1.0 without a country code misses a US number saved without +1" +12025550123 rings
   check "update without a country code installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
@@ -278,6 +283,10 @@ seed "$(flag contactRules true)$(flag favourites true)$(flag exceptions false)";
 incoming "the whole list is off, so the pattern blocks" 08451234567 blocked
 incoming "the whole list is off, so a favourite is blocked by its rule" 07700900555 blocked
 
+;;
+groups)
+save_contact
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 # A contact group, chosen on the screen. Favourites are off, so only the group can let this contact ring.
 adb shell content insert --uri content://com.android.contacts/groups --bind title:s:Family --bind account_type:n: --bind account_name:n:
 group=$(adb shell content query --uri content://com.android.contacts/groups --projection _id:title | grep 'title=Family' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
@@ -473,6 +482,7 @@ tap "Rules"; tap "Unknown callers"; shot show-unknown; adb shell input keyevent 
 tap "Add rule"; tap "Starts with"; tap "Silence"; shot show-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot show-dark
+adb shell cmd uimode night no
 demo exit
 ;;
 *) echo "Unknown part: $SUITE" >&2; exit 2 ;;
