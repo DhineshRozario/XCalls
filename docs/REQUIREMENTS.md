@@ -140,6 +140,8 @@ The number tester uses the same order and names the step that decided the result
 - When more than one region is selected, the user chooses which region an unprefixed rule applies to,
   and the rule shows it. Existing rules must not be silently reinterpreted when the selected regions
   change.
+- r1.0 saved a country code only if the user changed it. Without one, saved rules follow the first region the
+  user chooses, and the screen says so before saving.
 - One region is the main region. A call that arrives without a country code belongs to it.
 - Where people leave out the leading 0, such as in India, a number of the usual length without it is
   national. This also applies to rules saved before r2.0, which could not match such a call.
@@ -219,7 +221,7 @@ The number tester uses the same order and names the step that decided the result
 - Keep at most the five most recent backups. Before removing the oldest, explain what will be
   removed and ask the user to confirm. Canceling leaves existing backups unchanged.
 
-### PERF-01 — Optimized release build (r1.1)
+### PERF-01 — Optimized release build (r2.0)
 
 - Enable code and resource optimization (R8) for the Android release build. Google Play currently
   rates the app's code optimization as Low.

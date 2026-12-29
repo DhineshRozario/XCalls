@@ -190,7 +190,8 @@ Android system backup and device transfer of this data are disabled. iOS allows 
 **Regions (Android).** The country code comes from the rule's own `region`, or else from the main region. A call
 without a country code always belongs to the main region. The main region is saved as `cc`, as in r1.0, and all of
 them as `regions`. When the main region changes, rules without their own region first get the old one, so their
-meaning stays the same.
+meaning stays the same. The first choice is different: r1.0 saved `cc` only if the user changed it, so without it
+the 44 was just a default. Saved rules then follow the chosen region, and the screen says how many.
 
 ### 5.2 Rule types
 | Type | Match condition | Validation |
@@ -283,7 +284,8 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 | Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 
-The parts of `tools/e2e.sh` run side by side. **Each job must finish within 7 minutes**; if one takes longer,
+They install the release build, optimized by R8 as on Google Play but signed with a throwaway key. The screen tests
+use the debug build. The parts of `tools/e2e.sh` run side by side. **Each job must finish within 7 minutes**; if one takes longer,
 split it and keep every check.
 
 If the emulator itself crashes or hangs, `tools/e2e.sh` stops within 5 minutes with `STOPPED`. That says nothing

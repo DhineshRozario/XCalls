@@ -39,7 +39,13 @@ private const val SHOWN = 5
 
 /** Chooses the regions. The first one in the list is the main region. Nothing changes before "Save". */
 @Composable
-internal fun RegionSheet(current: List<String>, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
+internal fun RegionSheet(
+    current: List<String>,
+    /** Saved rules that will follow the main region chosen here. */
+    rulesThatFollow: Int,
+    onDismiss: () -> Unit,
+    onSave: (List<String>) -> Unit,
+) {
     var chosen by rememberSaveable { mutableStateOf(current) }
     var main by rememberSaveable { mutableStateOf(current.firstOrNull()) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -58,6 +64,10 @@ internal fun RegionSheet(current: List<String>, onDismiss: () -> Unit, onSave: (
                         if (main == code) main = chosen.firstOrNull()
                     }
                 }
+            }
+            main?.takeIf { rulesThatFollow > 0 }?.let {
+                val rules = if (rulesThatFollow == 1) "1 saved rule has" else "$rulesThatFollow saved rules have"
+                Text("$rules no country code. From now on, that means ${Regions.label(it)}.")
             }
             if (chosen.size > 1) Hint("Calls that arrive without a country code are read as the main region.")
             OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,

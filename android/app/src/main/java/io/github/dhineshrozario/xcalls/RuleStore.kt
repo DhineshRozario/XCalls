@@ -18,8 +18,10 @@ class RuleStore(private val context: Context) {
         }
         set(v) = edit {
             val before = mainRegion(this)
-            if (v.first() != before) {
-                // Rules without their own region followed the old main one. Write it down, so they keep their meaning.
+            // Until the first choice, 44 was only a default that the user may never have seen. So their rules follow the
+            // choice, and the screen says so. After that, rules without their own region get the old one written down,
+            // so they keep their meaning.
+            if (has("cc") && v.first() != before) {
                 val rules = JSONArray(optString("rules", "[]"))
                 for (i in 0 until rules.length()) rules.getJSONObject(i).let { if (!it.has("region")) it.put("region", before) }
                 put("rules", rules.toString())

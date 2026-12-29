@@ -74,7 +74,8 @@ What you can do:
 - Block a range of numbers, useful when telemarketing or spam calls come from similar numbers
 - Block numbers that start with the same digits, such as an area code
 - Block with a pattern (regular expression) if you need more control
-- Choose for each rule whether to block the call or just silence it
+- Choose for each rule whether to block the call, silence it, or always let it ring
+- Use numbers from more than one country, such as India and the UK
 - Silence or block unknown callers and hidden numbers
 - Turn single rules, or all protection, on and off at any time
 - Test any number before you rely on your rules
@@ -93,12 +94,13 @@ To get started, tap "Turn on protection", choose Solace as your caller ID and sp
 
 **Release notes (500 max):**
 
-- Turn protection on or off at any time
-- Choose block or silence for each rule
+A big update. Your rules and history stay. Open Solace once and confirm your country if asked.
+
+- Each rule can block, silence or always ring
+- New "starts with" rules; edit rules or turn them off
 - Silence or block unknown callers and hidden numbers
-- Turn single rules on or off, and edit them
-- New "starts with" rules
-- Choose whether rules apply to saved contacts
-- Optional notifications for blocked calls
+- Numbers from more than one country. Indian numbers work without the 0
+- Choose if rules apply to contacts
+- Optional notifications and update reminders
+- Repeat callers are grouped
 - Your saved data is now encrypted
-- Optional daily reminder when an update is available

@@ -20,7 +20,6 @@ App updates during the test do not restart the 14 days.
 
 ## r1.1
 
-- [ ] PERF-01: smaller, optimized release build (R8), tested as a release build
 - [ ] Fixes from tester feedback
 
 ## r2.0
@@ -68,6 +67,11 @@ App updates during the test do not restart the 14 days.
 ### Step 6: regions
 - [x] REGION-01: choose one or more regions, and a region per rule
 - [x] Indian mobile numbers written as 10 digits, without a 0, match calls from +91
+- [x] Automated tests pass, [pull request 9](https://github.com/DhineshRozario/XCalls/pull/9) merged
+
+### Smaller release build
+- [x] PERF-01: smaller, optimized release build (R8). The call and update tests now run on the release build
+- [x] Rules from r1.0 follow the first region the user chooses, and the screen says so
 - [ ] Automated tests pass, pull request merged
 
 ### Before releasing r2.0
@@ -75,7 +79,8 @@ App updates during the test do not restart the 14 days.
       cause is unknown, and it did not happen again in 657 repeated calls
 - [ ] Check on real phones: a silenced call, a hidden number, a saved contact, dual SIM
 - [ ] Check on real phones that encrypted data still opens after a restart and an app update
-- [ ] Check that updating from r1.0 keeps rules, history and contact behaviour
+- [ ] Update one real phone from r1.0 through Google Play first, and check that its rules still block, before all
+      testers get r2.0
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard
