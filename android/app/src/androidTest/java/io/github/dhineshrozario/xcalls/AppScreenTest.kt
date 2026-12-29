@@ -6,14 +6,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule as TestRule
@@ -36,11 +39,17 @@ class AppScreenTest {
             XCallsApp(
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
-                onRules = { state = state.copy(rules = it) }, onCountryCode = {}, onClearCalls = {}, onSettings = {},
+                onRules = { state = state.copy(rules = it) }, onRegions = { state = state.copy(regions = it, askForRegion = false) }, onClearCalls = {}, onSettings = {},
                 onAccess = { asked += it }, onCheckForUpdate = {},
                 checkContact = { ContactCheck.NOT_SAVED },
             )
         }
+    }
+
+    /** Not a tap at a position, because the keyboard may still be moving the button. */
+    private fun press(text: String) {
+        screen.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
+        screen.waitForIdle()
     }
 
     /** Google Play requires the privacy policy to be reachable from inside the app. */
@@ -82,6 +91,61 @@ class AppScreenTest {
         screen.onAllNodesWithText("Always ring").assertCountEquals(0)
         screen.onNodeWithText("Rules").performClick()
         screen.onNodeWithText("Fixed number · Always ring").assertIsDisplayed()
+    }
+
+    @Test fun firstStartSuggestsARegionThatTheUserConfirms() {
+        state = state.copy(askForRegion = true, suggestedRegion = "91")
+        show()
+        screen.onNodeWithText("Your regions").assertIsDisplayed()
+        assertEquals("nothing is chosen before saving", listOf("44"), state.regions)
+        press("Save regions")
+        assertEquals(listOf("91"), state.regions)
+        screen.onNodeWithText("Your regions").assertDoesNotExist()
+    }
+
+    @Test fun aWrongSuggestionCanBeReplaced() {
+        state = state.copy(askForRegion = true, suggestedRegion = "1")
+        show()
+        screen.onNodeWithContentDescription("Remove ${Regions.label("1")}").performClick()
+        screen.onNodeWithText("Save regions").assertIsNotEnabled()
+        screen.onNodeWithText("Find your country").performTextInput("+91")
+        press(Regions.label("91"))
+        press("Save regions")
+        assertEquals(listOf("91"), state.regions)
+    }
+
+    @Test fun regionsCanBeAddedAndTheMainOneChangedInSettings() {
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Regions").performScrollTo().performClick()
+        screen.onNodeWithText("Add a country").performTextInput("+91")
+        press(Regions.label("91"))
+        press(Regions.label("91"))
+        press("Save regions")
+        assertEquals(listOf("91", "44"), state.regions)
+    }
+
+    @Test fun withTwoRegionsANewRuleMustSayWhichOneItMeans() {
+        state = state.copy(regions = listOf("44", "91"))
+        show()
+        screen.onNodeWithContentDescription("Add rule").performClick()
+        screen.onNodeWithText("Phone number").performTextInput("9876543210")
+        press("Save rule")
+        screen.onNodeWithText("Choose the region of this number").assertExists()
+        press(Regions.label("91"))
+        press("Save rule")
+        assertEquals(listOf(Rule(RuleType.EXACT, "9876543210", region = "91")), state.rules)
+        screen.onNodeWithText("Fixed number · Block · ${Regions.label("91")}").assertIsDisplayed()
+    }
+
+    @Test fun aNumberWithACountryCodeDoesNotAskForARegion() {
+        state = state.copy(regions = listOf("44", "91"))
+        show()
+        screen.onNodeWithContentDescription("Add rule").performClick()
+        screen.onNodeWithText("Phone number").performTextInput("+919876543210")
+        screen.onNodeWithText("Region").assertDoesNotExist()
+        press("Save rule")
+        assertEquals(listOf(Rule(RuleType.EXACT, "+919876543210")), state.rules)
     }
 
     @Test fun android10IsAskedForContactsAccess() {

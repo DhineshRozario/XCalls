@@ -27,7 +27,7 @@ class AddRuleTest {
     @get:TestRule(order = 0)
     val clean = object : ExternalResource() {
         override fun before() {
-            context.getSharedPreferences("rules", Context.MODE_PRIVATE).edit().clear().commit()
+            context.getSharedPreferences("rules", Context.MODE_PRIVATE).edit().clear().putString("cc", "44").commit()
         }
     }
 

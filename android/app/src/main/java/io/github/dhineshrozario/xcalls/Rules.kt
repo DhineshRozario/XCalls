@@ -11,9 +11,23 @@ data class Rule(
     val active: Boolean = true,
     /** RING means always: it beats every other rule and setting. */
     val action: CallAction = CallAction.BLOCK,
-)
+    /** Calling code for numbers in this rule that have none. Null means the main region. */
+    val region: String? = null,
+) {
+    /** False if every number in the rule already says which country it belongs to. */
+    val needsRegion get() =
+        if (type == RuleType.REGEX) !value.startsWith("\\+")
+        else listOf(value, end).any { it.isNotBlank() && !it.trim().startsWith("+") && !it.trim().startsWith("00") }
+}
 
 object Numbers {
+    /** Where people write numbers without a leading 0: how many digits those have. */
+    private val WITHOUT_ZERO = mapOf("1" to 10, "7" to 10, "30" to 10, "34" to 9, "39" to 10, "45" to 8, "47" to 8, "48" to 9,
+        "52" to 10, "65" to 8, "91" to 10, "351" to 9, "420" to 9, "852" to 8)
+
+    /** Italian numbers keep their 0 after the country code. */
+    private const val KEEPS_ZERO = "39"
+
     /** Returns "+<country><number>", or null if the input is not a phone number. */
     fun normalise(raw: String, countryCode: String = "44"): String? = digits(raw, countryCode, 3)
 
@@ -29,21 +43,27 @@ object Numbers {
         s = when {
             s.startsWith("+") -> s.drop(1)
             s.startsWith("00") -> s.drop(2)
-            s.startsWith("0") -> countryCode + s.drop(1)
+            s.startsWith("0") -> countryCode + if (countryCode == KEEPS_ZERO) s else s.drop(1)
+            s.length == WITHOUT_ZERO[countryCode] -> countryCode + s
             else -> s
         }
         if (s.length !in atLeast..15 || s.any { it !in '0'..'9' }) return null
         return "+$s"
     }
 
-    /** The way the number is dialled at home, e.g. "07700900123", or null if it is foreign. */
-    fun national(normalised: String, countryCode: String): String? =
-        if (normalised.startsWith("+$countryCode")) "0" + normalised.drop(countryCode.length + 1) else null
+    /** The ways the number can be dialled at home, e.g. "07700900123". Empty if it is foreign. */
+    fun national(normalised: String, countryCode: String): List<String> {
+        if (!normalised.startsWith("+$countryCode")) return emptyList()
+        val rest = normalised.drop(countryCode.length + 1)
+        return if (countryCode in WITHOUT_ZERO) listOf("0$rest", rest) else listOf("0$rest")
+    }
 }
 
 object Matcher {
-    /** Returns a message the user can act on, or null if the rule is valid. */
-    fun validate(rule: Rule, countryCode: String = "44"): String? = when (rule.type) {
+    /** Returns a message the user can act on, or null if the rule is valid. [mainRegion] is for rules without their own. */
+    fun validate(rule: Rule, mainRegion: String = "44"): String? = check(rule, rule.region ?: mainRegion)
+
+    private fun check(rule: Rule, countryCode: String): String? = when (rule.type) {
         RuleType.EXACT ->
             if (Numbers.normalise(rule.value, countryCode) == null) "Enter a valid phone number" else null
         RuleType.RANGE -> {
@@ -62,9 +82,11 @@ object Matcher {
             if (rule.value.isBlank() || runCatching { Regex(rule.value) }.isFailure) "Enter a valid pattern" else null
     }
 
-    fun matches(rule: Rule, number: String, countryCode: String = "44"): Boolean {
-        if (validate(rule, countryCode) != null) return false
-        val n = Numbers.normalise(number, countryCode) ?: return false
+    fun matches(rule: Rule, number: String, mainRegion: String = "44"): Boolean {
+        // The rule has its own region, but a call without a country code always belongs to the main one.
+        val countryCode = rule.region ?: mainRegion
+        if (check(rule, countryCode) != null) return false
+        val n = Numbers.normalise(number, mainRegion) ?: return false
         return when (rule.type) {
             RuleType.EXACT -> n == Numbers.normalise(rule.value, countryCode)
             RuleType.RANGE -> {
@@ -76,7 +98,7 @@ object Matcher {
             RuleType.PREFIX -> n.startsWith(Numbers.prefix(rule.value, countryCode)!!)
             // A pattern may be written either way: +447700... or 07700...
             RuleType.REGEX -> Regex(rule.value).let { regex ->
-                regex.matches(n) || Numbers.national(n, countryCode)?.let(regex::matches) == true
+                regex.matches(n) || Numbers.national(n, countryCode).any(regex::matches)
             }
         }
     }

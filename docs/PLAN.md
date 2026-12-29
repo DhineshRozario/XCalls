@@ -66,7 +66,9 @@ App updates during the test do not restart the 14 days.
 - [x] Automated tests pass, [pull request 8](https://github.com/DhineshRozario/XCalls/pull/8) merged
 
 ### Step 6: regions
-- [ ] REGION-01: choose one or more regions, and a region per rule
+- [x] REGION-01: choose one or more regions, and a region per rule
+- [x] Indian mobile numbers written as 10 digits, without a 0, match calls from +91
+- [ ] Automated tests pass, pull request merged
 
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the
@@ -107,4 +109,6 @@ App updates during the test do not restart the 14 days.
 | 28 December 2026 | The number test is a tool in Settings, not a main tab |
 | 28 December 2026 | Each rule blocks or silences; block wins when several rules match |
 | 28 December 2026 | "Always allow" is a third action of a rule, not a separate list. It wins over block and silence |
+| 29 December 2026 | One region is the main one. Calls that arrive without a country code belong to it |
+| 29 December 2026 | Changing regions never changes what a saved rule means |
 | 28 December 2026 | iOS builds are paused. Turn them on again with `gh workflow enable ios.yml` |

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.telephony.TelephonyManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.Locale
 
 data class UiState(
     /** Android sends calls to Solace. Separate from the user's own protection switch in [settings]. */
@@ -27,11 +29,17 @@ data class UiState(
     /** The saved data cannot be opened, so nothing else here is known. */
     val locked: Boolean = false,
     val settings: AppSettings = AppSettings(),
-    val countryCode: String = "44",
+    /** Calling codes, the main region first. */
+    val regions: List<String> = listOf(Regions.DEFAULT),
+    /** The user has not chosen a region yet. */
+    val askForRegion: Boolean = false,
+    /** Offered on first start. The user confirms or changes it. */
+    val suggestedRegion: String? = null,
     val rules: List<Rule> = emptyList(),
     val calls: List<CallEntry> = emptyList(),
 ) {
     val protected get() = roleHeld && settings.protection
+    val countryCode get() = regions.first()
 }
 
 /** The kinds of access listed in Settings. */
@@ -47,6 +55,12 @@ class MainActivity : ComponentActivity() {
         refresh()
         // Android stops showing the prompt after repeated refusals, so offer the settings screen.
         if (!state.roleHeld) openDefaultApps()
+    }
+
+    /** The SIM card's country, or else the phone's language setting. Neither needs a permission. */
+    private val suggestedRegion by lazy {
+        val sim = runCatching { getSystemService(TelephonyManager::class.java).simCountryIso }.getOrNull().orEmpty()
+        Regions.codeOf(sim) ?: Regions.codeOf(Locale.getDefault().country)
     }
 
     /** Settings that wait for Contacts access. */
@@ -78,7 +92,7 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onProtection = ::changeProtection,
                     onRules = { save { save(it) } },
-                    onCountryCode = { save { countryCode = it } },
+                    onRegions = { save { regions = it } },
                     onClearCalls = { save { saveCalls(emptyList()) } },
                     onSettings = ::changeSettings,
                     onAccess = ::changeAccess,
@@ -134,7 +148,9 @@ class MainActivity : ComponentActivity() {
             notificationsAllowed = notificationsAllowed,
             // Access can be taken away in Android's settings at any time.
             settings = store.settings.limitedTo(contactsAllowed, contactsNeeded, notificationsAllowed),
-            countryCode = store.countryCode,
+            regions = store.regions,
+            askForRegion = !store.regionChosen,
+            suggestedRegion = suggestedRegion,
             rules = store.load(),
             calls = store.calls(),
         )
