@@ -1,121 +1,49 @@
-import CallKit
 import SwiftUI
 
 @main
 struct XCallsApp: App {
-    var body: some Scene { WindowGroup { ContentView() } }
+    @StateObject private var model = AppModel()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            Group {
+                if let data = model.data { MainView(data: data) } else { LockedView() }
+            }
+            .environmentObject(model)
+            .tint(Theme.primary)
+            .alert("Solace", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(model.message ?? "") }
+            // Blocking can be turned on or off in Settings while the app is in the background.
+            .onChange(of: phase) { if $0 == .active { model.reload() } }
+        }
+    }
 }
 
-struct ContentView: View {
-    private let extensionID = "io.github.dhineshrozario.xcalls.CallDirectory"
-
-    @State private var rules = RuleStore.load()
-    @State private var countryCode = RuleStore.countryCode
-    @State private var draft = Rule(type: .exact)
-    @State private var testNumber = ""
-    @State private var status = ""
+struct MainView: View {
+    let data: AppData
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Status") {
-                    Text(status)
-                    Button("Open call blocking settings") {
-                        CXCallDirectoryManager.sharedInstance.openSettings { error in
-                            if let error {
-                                DispatchQueue.main.async {
-                                    status = "Could not open call blocking settings: \(error.localizedDescription)"
-                                }
-                            }
-                        }
-                    }
-                    Button("Reload block list") { reload() }
-                }
-                Section("New rule") {
-                    TextField("Default country code", text: $countryCode)
-                    Picker("Type", selection: $draft.type) {
-                        ForEach(RuleType.allCases, id: \.self) { Text($0.rawValue) }
-                    }
-                    if draft.type != .range {
-                        TextField(draft.type == .regex ? "Regex, e.g. \\+44845\\d{3}000" : "Number",
-                                  text: $draft.value)
-                    }
-                    if draft.type != .exact {
-                        TextField(draft.type == .regex ? "Apply from number" : "Start of range",
-                                  text: $draft.start)
-                        TextField(draft.type == .regex ? "Apply up to number" : "End of range",
-                                  text: $draft.end)
-                    }
-                    Button("Add rule") { add() }
-                }
-                Section("Test") {
-                    TextField("Number", text: $testNumber)
-                    Text(testResult)
-                }
-                Section("Rules (swipe to delete)") {
-                    ForEach(rules) { Text(describe($0)) }
-                        .onDelete { rules.remove(atOffsets: $0); persist() }
-                }
-            }
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
-            .navigationTitle("Solace")
-            .onAppear { reload() }
+        TabView {
+            RulesView(data: data).tabItem { Label("Rules", systemImage: "list.bullet") }
+            SettingsView(data: data).tabItem { Label("Settings", systemImage: "gearshape.fill") }
         }
     }
+}
 
-    private var testResult: String {
-        guard let n = Numbers.normalise(testNumber, countryCode: countryCode),
-              let intervals = try? BlockList.intervals(for: rules, countryCode: countryCode)
-        else { return "" }
-        return intervals.contains { $0.matches(n) } ? "Blocked" : "Allowed"
-    }
+/// Shown instead of the app when the saved data cannot be decrypted.
+struct LockedView: View {
+    @EnvironmentObject private var model: AppModel
 
-    private func describe(_ r: Rule) -> String {
-        switch r.type {
-        case .exact: return r.value
-        case .range: return "\(r.start) to \(r.end)"
-        case .regex: return "\(r.value) in \(r.start) to \(r.end)"
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Your saved rules can't be opened").font(.title2)
+            Text("They are encrypted with a key that only this iPhone has, and iOS could not provide that key. "
+                + "Try again, or restart your iPhone first.")
+            Button("Try again") { model.open() }.buttonStyle(MainButtonStyle())
+            Button("Delete my rules, and start again", role: .destructive) { model.startAgain() }
         }
-    }
-
-    private func add() {
-        do {
-            let updated = rules + [draft]
-            _ = try BlockList.intervals(for: updated, countryCode: countryCode)
-            rules = updated
-            draft = Rule(type: draft.type)
-            persist()
-        } catch {
-            status = error.localizedDescription
-        }
-    }
-
-    private func persist() {
-        RuleStore.countryCode = countryCode
-        RuleStore.save(rules)
-        reload()
-    }
-
-    private func reload() {
-        RuleStore.countryCode = countryCode
-        let manager = CXCallDirectoryManager.sharedInstance
-        status = "Updating..."
-        manager.reloadExtension(withIdentifier: extensionID) { error in
-            let reloadError = error
-            manager.getEnabledStatusForExtension(withIdentifier: extensionID) { state, statusError in
-                DispatchQueue.main.async {
-                    if let statusError {
-                        status = "Could not check call blocking status: \(statusError.localizedDescription)"
-                    } else if state != .enabled {
-                        status = "Not enabled. Turn it on in Settings."
-                    } else if let reloadError {
-                        status = "Reload failed: \(reloadError.localizedDescription)"
-                    } else {
-                        status = "Active"
-                    }
-                }
-            }
-        }
+        .padding(24)
     }
 }

@@ -51,4 +51,40 @@ final class BlockListTests: XCTestCase {
         )
         XCTAssertThrowsError(try BlockList.intervals(for: [rule], countryCode: "91"))
     }
+
+    func testStartsWithCoversExactlyTheNumbersOfThatLength() throws {
+        for written in ["084512345", "+4484512345"] {
+            let digits = written.hasPrefix("+") ? 12 : 11
+            let list = try blocked([Rule(type: .prefix, value: written, digits: digits)])
+            XCTAssertEqual(list, Array(448451234500...448451234599), written)
+        }
+    }
+
+    func testStartsWithRejectsUnclearOrTooWideInput() {
+        for value in ["", "845", "+", "00", "0a"] {
+            XCTAssertThrowsError(try blocked([Rule(type: .prefix, value: value)]), value)
+        }
+        // 0845 leaves 7 digits open: 10 million numbers.
+        XCTAssertThrowsError(try blocked([Rule(type: .prefix, value: "0845")]))
+        XCTAssertNoThrow(try BlockList.intervals(for: [Rule(type: .prefix, value: "08451")], countryCode: "44"))
+    }
+
+    func testRulesThatAreOffAndProtectionOffBlockNothing() throws {
+        let rule = Rule(type: .exact, value: "07700900123")
+        var off = rule
+        off.active = false
+        XCTAssertEqual(try blocked([off]), [])
+        XCTAssertEqual(try BlockList.intervals(for: AppData(rules: [rule])).count, 1)
+        XCTAssertEqual(try BlockList.intervals(for: AppData(rules: [rule], protection: false)).count, 0)
+    }
+
+    func testDescribeNamesTheReason() {
+        var data = AppData(rules: [Rule(type: .exact, value: "07700900123"), Rule(type: .prefix, value: "08451")])
+        XCTAssertEqual(BlockList.describe("07700900123", data: data), "Blocked by fixed number 07700900123")
+        XCTAssertEqual(BlockList.describe("+448451234567", data: data), "Blocked: starts with 08451")
+        XCTAssertEqual(BlockList.describe("07700900999", data: data), "Rings: no rule matches")
+        XCTAssertEqual(BlockList.describe("12", data: data), "Not a complete phone number")
+        data.protection = false
+        XCTAssertEqual(BlockList.describe("07700900123", data: data), "Rings: protection is off")
+    }
 }

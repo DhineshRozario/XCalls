@@ -1,0 +1,172 @@
+diff --git a/PRODUCT_REQUIREMENTS.md b/PRODUCT_REQUIREMENTS.md
+index 32ba085..2c17ce9 100644
+--- a/PRODUCT_REQUIREMENTS.md
++++ b/PRODUCT_REQUIREMENTS.md
+@@ -48,7 +48,7 @@ checks.
+ | RULE-02 | r2.0 | Simple "starts with" rule | **Built** | Merge, then check on real devices |
+ | ALLOW-01 | r2.0 | Always-allow list | **Pending** | Implement on a feature branch and submit a PR |
+ | REGION-01 | r2.0 | Select one or more default regions | **Pending** | Scope decided: the user chooses the region per rule |
+-| PRIV-01 | r2.0 | Keep app data local; encrypt it at rest | **Built** | Android: merge, then check on real devices. iOS: later |
++| PRIV-01 | r2.0 | Keep app data local; encrypt it at rest | **Built** | Merge, then check on real devices |
+ | NOTIFY-01 | r2.0 | Optional notification when a call is blocked or silenced | **Built** | Merge, then check on real devices |
+ | PRIV-02 | V1 | Solace does not upload or automatically sync app data | **In progress** | Finish the privacy/data-flow audit before production declarations |
+ | BACKUP-01 | Later | Encrypted backup and restore tied to the user's Google account | **Needs planning** | Resolve the account, key, and storage decisions |
+diff --git a/README.md b/README.md
+index 376984f..82d5cdd 100644
+--- a/README.md
++++ b/README.md
+@@ -149,11 +149,12 @@
+ | | Android | iPhone |
+ |---|:---:|:---:|
+ | Block a number, a range or a pattern | ✅ | ✅ |
+-| "Starts with" rules | ✅ | Use a range |
+-| Turn single rules on or off, edit rules | ✅ | – |
+-| Silence or block unknown and hidden callers | ✅ | – |
++| "Starts with" rules | ✅ | ✅ Up to 6 digits left open |
++| Turn protection or single rules on or off, edit rules | ✅ | ✅ |
++| Test a number | ✅ | ✅ |
++| Silence or block unknown and hidden callers | ✅ | Use the iPhone's own setting |
+ | Call history and notifications | ✅ | Not offered by iOS |
+-| Encrypted saved data | ✅ | – |
++| Encrypted saved data | ✅ | ✅ |
+ | Very large ranges | ✅ | Up to 2,000,000 numbers |
+ | When rules are checked | As each call arrives | From a list loaded earlier |
+ 
+@@ -172,7 +173,7 @@ it in Settings.
+ |---|---|---|
+ | Number | `07700900123` | |
+ | Range | `02079460000` to `02079460999` | Both ends included; same number of digits |
+-| Starts with | `0845` or `+44845` | Android only; begin with 0 or + |
++| Starts with | `0845` or `+44845` | Begin with 0 or +. iPhone needs more digits, such as `08451` |
+ | Pattern | `\+44845\d{7}` or `0845\d{7}` | Must match the whole number; iPhone also needs a range |
+ 
+ </details>
+@@ -202,7 +203,7 @@ Outgoing calls are never touched.
+ 
+ - **No internet permission on Android.** Solace cannot go online by itself.
+ - **No account, ads, analytics or tracking.**
+-- **Encrypted storage on Android** <sub>r2.0</sub>, with a key that cannot leave the phone.
++- **Encrypted storage** <sub>r2.0</sub>, with a key that stays on the phone.
+ - **Contacts access is optional**, and contacts are only looked up on the phone.
+ - The Google Play Store app does the update check. Your rules, numbers and history are not part of it.
+ 
+diff --git a/docs/LOW_LEVEL_DESIGN.md b/docs/LOW_LEVEL_DESIGN.md
+index 7498e20..998afd0 100644
+--- a/docs/LOW_LEVEL_DESIGN.md
++++ b/docs/LOW_LEVEL_DESIGN.md
+@@ -168,8 +168,10 @@ encrypted, checked by decrypting, and only then removed. The object contains:
+ | `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
+ | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
+ 
+-iOS, `UserDefaults` in `group.io.github.dhineshrozario.xcalls`: `rules` (JSON-encoded `[Rule]` with
+-`id`, `type`, `value`, `start`, `end`) and `cc`.
++iOS keeps one entry, `sealed`, in the App Group's `UserDefaults`: rules, country code and the protection
++switch as JSON, encrypted with AES-256-GCM. The key is in the Keychain, shared by the app and its extension
++through the App Group, readable after the first unlock, and marked "this device only". Data from the first
++version is encrypted on the first read, in the same way as on Android.
+ 
+ Android system backup and device transfer of this data are disabled. iOS allows system backup.
+ 
+@@ -186,7 +188,7 @@ Android system backup and device transfer of this data are disabled. iOS allows
+ |---|---|---|
+ | Fixed | Normalised numbers are equal | Valid number |
+ | Range | Same length and `first <= n <= last` | Both valid, same length, in order |
+-| Starts with (Android) | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
++| Starts with | Normalised number begins with the normalised digits. iOS also needs the length of the whole number | Starts with 0 or +, up to 15 digits |
+ | Regex | The **whole** number matches | Compiles and is not blank |
+ 
+ Rules that are off are skipped. The others are checked in the order they were added and the first
+@@ -226,16 +228,22 @@ the platform limitation and require a narrower range; the Android rule remains u
+ ### 6.1 Files
+ | File | Responsibility |
+ |---|---|
+-| `Shared/Rules.swift` | `Rule`, `Numbers`, `Interval`, `BlockList` |
+-| `Shared/RuleStore.swift` | App Group persistence |
++| `Shared/Rules.swift` | `Rule`, `Numbers`, `Interval`, `BlockList`, and the wording of the number test |
++| `Shared/Vault.swift` | Encrypts and decrypts with a Keychain key |
++| `Shared/RuleStore.swift` | Encrypted App Group persistence of `AppData` |
+ | `Extension/CallDirectoryHandler.swift` | Loads blocked numbers into CallKit |
+-| `App/XCallsApp.swift` | Solace app and single-screen SwiftUI UI |
++| `App/AppModel.swift` | State, saving changes, reloading the extension |
++| `App/XCallsApp.swift` | App, tabs, screen for data that cannot be opened |
++| `App/RulesView.swift`, `App/SettingsView.swift` | The two tabs and their sheets |
++| `App/Theme.swift` | The Android app's colours |
+ 
+ ### 6.2 Loading the list
+ iOS runs no app code when a call arrives, so the extension lists every blocked number.
+ 
+ 1. Turn each rule into an interval `[low, high]`, with an optional regex filter. A regex rule
+-   therefore needs a from and to number.
++   therefore needs a from and to number. A "starts with" rule becomes the range of all numbers of the
++   chosen length with those first digits. Rules that are off are left out, and nothing is listed while
++   protection is off.
+ 2. Reject the set if the intervals cover more than 2,000,000 candidates.
+ 3. Split all intervals at their edges and walk the segments in order, which gives ascending numbers
+    without duplicates and without building a large array.
+@@ -268,6 +276,7 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
+ | Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt`, `BlockListTests.swift` |
+ | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt` |
+ | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
++| iOS storage | Encryption, upgrade, wrong key; not the Keychain, which needs a signed app | `RuleStoreTests.swift` |
+ | End to end | Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
+ | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
+ 
+@@ -285,4 +294,5 @@ See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declarati
+ - No allow list or schedules.
+ - Patterns are not checked for catastrophic backtracking.
+ - Debug APKs from CI are signed with a new key each time, so uninstall before reinstalling.
+-- iOS UI has not had the redesign that Android has.
++- iOS has no call history, notifications, or unknown and hidden caller settings, because iOS does not tell
++  apps about calls.
+diff --git a/docs/PLAN.md b/docs/PLAN.md
+index b472cda..bc3a37f 100644
+--- a/docs/PLAN.md
++++ b/docs/PLAN.md
+@@ -49,6 +49,16 @@ App updates during the test do not restart the 14 days.
+ - [x] Number test moved from its own tab into Settings
+ - [ ] Automated tests pass, pull request merged
+ 
++### iOS: match Android
++- [x] Same layout and colours, protection switch, rule on/off and edit, "starts with", number test in Settings
++- [x] Saved data encrypted with a key that stays on the iPhone
++- [ ] iOS tests pass, pull request merged
++- [ ] Check on a real iPhone: blocking, turning protection off, updating from the first version, and that the
++      app and its call blocking extension share the encryption key
++
++Apple does not tell apps about incoming calls. Call history, notifications, and handling of unknown and
++hidden callers are therefore not possible in the iOS app.
++
+ ### Step 4: always-allow list
+ - [ ] ALLOW-01: numbers that always ring, also added from Activity
+ 
+@@ -67,8 +77,6 @@ App updates during the test do not restart the 14 days.
+ 
+ ## Later
+ 
+-- [ ] Bring the r2.0 features to iOS where iOS allows it. "Starts with" needs a from and to number there,
+-      because iOS wants every blocked number listed in advance
+ - [ ] Last of all, BACKUP-01 to 03: encrypted backup tied to a Google account, so the same user can open it
+       on another phone
+ 
+@@ -83,7 +91,7 @@ App updates during the test do not restart the 14 days.
+ 
+ | Date | Decision |
+ |---|---|
+-| 28 December 2026 | r2.0 is Android first |
++| 28 December 2026 | r2.0 is built for Android first, and iOS follows with the same logic and look where Apple allows it |
+ | 28 December 2026 | Unknown callers can be blocked as well as silenced |
+ | 28 December 2026 | The update reminder never stops the user from using the app |
+ | 28 December 2026 | "Update" opens Solace's Google Play page; Solace does not install updates itself |
+diff --git a/store/PRIVACY.md b/store/PRIVACY.md
+index 8deaacc..ce2cc1f 100644
+--- a/store/PRIVACY.md
++++ b/store/PRIVACY.md
+@@ -19,7 +19,7 @@ Solace blocks incoming calls that match rules you create.
+   You can turn off update reminders in the app, which stops the automatic check.
+ - Call numbers and activity history are not sent to the developer or anyone else by Solace.
+ - From version r2.0, your rules, settings and activity history are encrypted on the device with a key
+-  held by Android. They can only be opened by Solace on the same device.
++  held by the phone's system. They can only be opened by Solace on the same device.
+ - From version r2.0, Solace can show a notification on the device when it blocks or silences a call.
+   This is off unless you turn it on, and can include the caller's number.
+ - Android cloud backup and device-to-device transfer are disabled for Solace app data.

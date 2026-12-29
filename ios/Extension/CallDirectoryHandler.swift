@@ -4,8 +4,7 @@ import Foundation
 final class CallDirectoryHandler: CXCallDirectoryProvider {
     override func beginRequest(with context: CXCallDirectoryExtensionContext) {
         do {
-            let intervals = try BlockList.intervals(for: RuleStore.load(),
-                                                    countryCode: RuleStore.countryCode)
+            let intervals = try BlockList.intervals(for: RuleStore().load())
             if context.isIncremental { context.removeAllBlockingEntries() }
             BlockList.forEachBlocked(intervals) {
                 context.addBlockingEntry(withNextSequentialPhoneNumber: $0)
