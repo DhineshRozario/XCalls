@@ -1,16 +1,16 @@
 # Solace: Low-Level Design
 
-Version 2.0 in progress (Android), 1.0 (iOS). See [PLAN.md](PLAN.md) for what is still to come.
+Describes version r2.0 for Android.
 
 ## 1. Scope
 Solace rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
-number range, or a regular expression. On Android it can also silence or block unknown callers and
+number range, or a regular expression. It can also silence or block unknown callers and
 hidden numbers. Outgoing calls are never changed.
 
 Not in scope: SMS, VoIP calls (WhatsApp, Teams and similar), online spam lists, accounts, sync.
 
 ## 2. Architecture
-There is no server. Each platform is a native app with on-device storage.
+There is no server. Solace is a native app with on-device storage.
 
 ```mermaid
 flowchart LR
@@ -21,21 +21,14 @@ flowchart LR
     Svc <--> Store
     UI --> Matcher
   end
-  subgraph iOS
-    App[SwiftUI app] <--> Group[(App Group UserDefaults)]
-    App -->|reloadExtension| Ext[Call Directory extension]
-    Ext --> Group
-    Ext -->|sorted number list| CallKit
-  end
 ```
 
-| | Android | iOS |
-|---|---|---|
-| Minimum OS | 10 (API 29), targets API 36 | 16 |
-| Language / UI | Kotlin, Jetpack Compose, Material 3 | Swift, SwiftUI |
-| Blocking API | `CallScreeningService` + `ROLE_CALL_SCREENING` | CallKit `CXCallDirectoryProvider` |
-| When rules run | As each call arrives | In advance, when the list is loaded |
-| App display name | Solace | Solace |
+| | |
+|---|---|
+| Minimum OS | 10 (API 29), targets API 36 |
+| Language / UI | Kotlin, Jetpack Compose, Material 3 |
+| Blocking API | `CallScreeningService` + `ROLE_CALL_SCREENING` |
+| When rules run | As each call arrives |
 
 ## 3. Android
 
@@ -173,21 +166,18 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 | `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 
-iOS, `UserDefaults` in `group.io.github.dhineshrozario.xcalls`: `rules` (JSON-encoded `[Rule]` with
-`id`, `type`, `value`, `start`, `end`) and `cc`.
-
-Android system backup and device transfer of this data are disabled. iOS allows system backup.
+Android system backup and device transfer of this data are disabled.
 
 ## 5. Matching
 
 ### 5.1 Normalisation
 1. Remove spaces and `- ( ) .`
 2. `+x` becomes `x`; `00x` becomes `x`; `0x` becomes country code + `x`. Italy keeps the 0
-   - Android: in countries that leave out the 0, such as India (10 digits), a number of that length gets the country code
+   - In countries that leave out the 0, such as India (10 digits), a number of that length gets the country code
 3. Require 3 to 15 digits
-4. Android keeps `+digits` as text. iOS keeps an `Int64`.
+4. Keep `+digits` as text
 
-**Regions (Android).** The country code comes from the rule's own `region`, or else from the main region. A call
+**Regions.** The country code comes from the rule's own `region`, or else from the main region. A call
 without a country code always belongs to the main region. The main region is saved as `cc`, as in r1.0, and all of
 them as `regions`. When the main region changes, rules without their own region first get the old one, so their
 meaning stays the same. The first choice is different: r1.0 saved `cc` only if the user changed it, so without it
@@ -198,17 +188,16 @@ the 44 was just a default. Saved rules then follow the chosen region, and the sc
 |---|---|---|
 | Fixed | Normalised numbers are equal | Valid number |
 | Range | Same length and `first <= n <= last` | Both valid, same length, in order |
-| Starts with (Android) | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
+| Starts with | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
 | Regex | The **whole** number matches | Compiles and is not blank |
 
 Rules that are off are skipped. If several others match, ring wins over block and block over silence, so their
 order does not matter.
 
-**Platform behavior:** Android and iOS try a pattern against both the international form (for
-example `+447700900123`) and the configured country's national form (for example `07700900123`).
-iOS still requires a from/to range and expands matching candidates into CallKit entries.
+A pattern is tried against both the international form (for example `+447700900123`) and the national form
+(for example `07700900123`).
 
-Complexity on Android is O(number of rules) per call.
+Complexity is O(number of rules) per call.
 
 ### 5.3 Very large ranges
 
@@ -219,44 +208,13 @@ The inclusive Indian mobile range `+91 70000 00000` through `+91 79999 99999` co
 7,999,999,999 - 7,000,000,000 + 1 = 1,000,000,000
 ```
 
-- **Android:** store this as one `RANGE` rule with its two endpoints. The call-screening service
-  normalizes the incoming number and compares it to the endpoints; it does not generate the
-  numbers in between. The cost is per rule and number length, not per number covered. A regex such
-  as `\+917\d{9}` is also evaluated once per incoming call, but an inclusive range is the clearer
-  rule for this use case.
-- **iOS:** CallKit's directory extension must submit individual blocking entries before calls
-  arrive. Solace currently limits the combined ranges to 2,000,000 candidate numbers and rejects
-  larger rules before expansion. One billion is 500 times that app-imposed limit. Adding a regex
-  over the same billion-number bounds does not avoid the candidate check or expansion.
+Store this as one `RANGE` rule with its two endpoints. The call-screening service
+normalizes the incoming number and compares it to the endpoints; it does not generate the
+numbers in between. The cost is per rule and number length, not per number covered. A regex such
+as `\+917\d{9}` is also evaluated once per incoming call, but an inclusive range is the clearer
+rule for this use case.
 
-Therefore the example works as a single efficient range rule on Android, but is rejected on iOS.
-Do not enumerate a billion numbers or raise the iOS limit to that size. The iOS UI should explain
-the platform limitation and require a narrower range; the Android rule remains usable.
-
-## 6. iOS
-
-### 6.1 Files
-| File | Responsibility |
-|---|---|
-| `Shared/Rules.swift` | `Rule`, `Numbers`, `Interval`, `BlockList` |
-| `Shared/RuleStore.swift` | App Group persistence |
-| `Extension/CallDirectoryHandler.swift` | Loads blocked numbers into CallKit |
-| `App/XCallsApp.swift` | Solace app and single-screen SwiftUI UI |
-
-### 6.2 Loading the list
-iOS runs no app code when a call arrives, so the extension lists every blocked number.
-
-1. Turn each rule into an interval `[low, high]`, with an optional regex filter. A regex rule
-   therefore needs a from and to number.
-2. Reject the set if the intervals cover more than 2,000,000 candidates.
-3. Split all intervals at their edges and walk the segments in order, which gives ascending numbers
-   without duplicates and without building a large array.
-4. Call `addBlockingEntry` for each, replacing earlier entries on an incremental load.
-
-CallKit does not tell the app about blocked calls, so iOS has no Activity tab. The user enables the
-extension under Settings > Apps > Phone > Call Blocking & Identification.
-
-## 7. Error handling
+## 6. Error handling
 | Case | Behaviour |
 |---|---|
 | Invalid rule input | Message under the fields; nothing saved |
@@ -265,19 +223,18 @@ extension under Settings > Apps > Phone > Call Blocking & Identification.
 | Contact lookup fails | Call rings, unless rules apply to contacts and one matches |
 | Hidden number | Follows its setting, listed as "Hidden number" if Android sends it |
 | Google Play cannot answer the update check | Nothing is shown, unless the user asked for the check |
-| iOS extension load failure | Error shown in the app's status section |
 
-## 8. Privacy and security
-- No network permission on Android and no network code of our own on either platform. The Play Store
+## 7. Privacy and security
+- No network permission and no network code of our own. The Play Store
   app does the update check.
 - Numbers are not written to the system log.
 - The only exported Android components are the launcher activity and the service, which needs a
   system permission to bind.
 
-## 9. Testing
+## 8. Testing
 | Level | What | Where |
 |---|---|---|
-| Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt`, `BlockListTests.swift` |
+| Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt` |
 | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt` |
 | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
 | End to end | Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
@@ -291,18 +248,16 @@ split it and keep every check.
 If the emulator itself crashes or hangs, `tools/e2e.sh` stops within 5 minutes with `STOPPED`. That says nothing
 about the app; run the job again.
 
-## 10. Build and release
+## 9. Build and release
 | Workflow | Trigger | Output |
 |---|---|---|
 | `android.yml` | Pull requests and `main` with Android changes, or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
-| `ios.yml` | Paused. Pull requests and `main` with iOS changes, or manual | Simulator build and unit tests |
-| `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload, or TestFlight upload. Needs signing secrets |
+| `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload. Needs signing secrets |
 
-See [PUBLISHING.md](../store/PUBLISHING.md). Google Play may require a declaration to justify
+Google Play may require a declaration to justify
 `READ_CONTACTS`.
 
-## 11. Limitations and next steps
+## 10. Limitations
 - No schedules.
 - Patterns are not checked for catastrophic backtracking.
 - Debug APKs from CI are signed with a new key each time, so uninstall before reinstalling.
-- iOS UI has not had the redesign that Android has.

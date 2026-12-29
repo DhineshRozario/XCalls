@@ -10,7 +10,7 @@ Please do not open a public issue. Email **contactdrexpo@gmail.com** with:
 
 - what an attacker could do
 - the steps to reproduce it
-- the app version, phone model and Android or iOS version
+- the app version, phone model and Android version
 
 Leave out real phone numbers. You will hear back once the report has been looked at, and again when a fix is
 released. You will be credited if you want to be.

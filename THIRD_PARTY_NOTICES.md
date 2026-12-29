@@ -10,6 +10,4 @@ keep their own licences.
 | Kotlin standard library and coroutines | JetBrains and contributors | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | Google Play In-App Updates | Google | [Play Core SDK terms](https://developer.android.com/guide/playcore#license) |
 
-The iPhone app uses only Apple's system frameworks.
-
 The Solace icon and images are drawn for this project. Screenshots show the app itself, with made-up numbers.

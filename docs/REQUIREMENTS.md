@@ -1,22 +1,10 @@
 # Solace requirements
 
-What Solace must do, and how to check it. [PLAN.md](PLAN.md) shows what is done and what comes next, and
-[LOW_LEVEL_DESIGN.md](LOW_LEVEL_DESIGN.md) explains how it works. The IDs are used in all three. V1 means
+What Solace must do, and how to check it. [LOW_LEVEL_DESIGN.md](LOW_LEVEL_DESIGN.md)
+explains how it works. V1 means
 release r1.0.
 
 ## Functional requirements
-
-### BRAND-01 — Product brand and discoverability wording
-
-- Use **Solace** as the user-facing brand and retain lowercase `xcalls` in Android package and iOS
-  bundle identifiers.
-- Describe the core use case with phrases such as "block calls by number, range, or pattern" in
-  store metadata. Use only tag/category options the relevant store actually provides.
-- Use `DhineshRozario/XCalls` as the GitHub repository name and URL.
-- Complete identifier changes before creating the first Play Store or App Store release; changing
-  identifiers after publication creates a different app and cannot update the existing listing.
-- Make clear that current NoRing installs are separate apps and their rules/settings are not
-  automatically migrated.
 
 ### CTRL-01 — Turn protection on or off (r2.0)
 
@@ -46,14 +34,6 @@ release r1.0.
 
 - Settings shows the installed version, its build number, and the date Solace was installed or last updated on this
   phone. All three come from Android, so they need no internet access and cannot be out of date.
-
-### THEME-01 — Appearance (r2.1)
-
-- Settings has an Appearance choice: Same as phone, Light or Dark.
-- Same as phone is the default, also after an update from r2.0. It follows the phone's setting, including when the
-  phone changes mode while Solace is open.
-- Light and Dark win over the phone's setting inside Solace. They do not change the phone or other apps.
-- The choice applies at once to every screen and is kept after a restart.
 
 ### CALL-01 — Unknown callers (r2.0)
 
@@ -123,13 +103,11 @@ The number tester uses the same order and names the step that decided the result
 - If several rules match a call, Ring wins over Block, and Block over Silence. A matching rule always wins over the choice for
   unknown callers.
 - **Block** in Activity makes the number's rule block, also if that rule silenced it.
-- iOS rules can only block, because iOS does not let apps silence chosen numbers.
 
 ### RULE-02 — "Starts with" rule (r2.0)
 
 - The user can block numbers that start with given digits without writing a regular expression.
-- Match prefixes directly; never expand them into a list of numbers. State clearly if iOS cannot
-  support a prefix.
+- Match prefixes directly; never expand them into a list of numbers.
 
 ### ALLOW-01 — Always-allow list (r2.0)
 
@@ -139,7 +117,6 @@ The number tester uses the same order and names the step that decided the result
   silenced or blocked.
 - A blocked or silenced call in Activity offers **Always ring**; a call that rang offers **Block**. The button
   is shown only if it would change something.
-- iOS has no such rule yet.
 
 ### REGION-01 — Select one or more default regions (r2.0)
 
@@ -188,56 +165,19 @@ The number tester uses the same order and names the step that decided the result
 - If the data cannot be opened, let calls ring, say so in the app, and never overwrite it unless the
   user chooses to start again.
 - Do not put the at-rest encryption key in exported files, app backups, cloud storage, or
-  Solace-operated services. Backups use a separate key; see BACKUP-01.
+  Solace-operated services.
 - Android automatic cloud backup and device-to-device app-data transfer for Solace data are
-  disabled in V1. User-controlled backup is planned under BACKUP-01.
+  disabled in V1.
 
 ### PRIV-02 — Solace does not upload or automatically sync app data
 
 - **V1:** Solace must not send rules, selected regions, call numbers, call activity, or contacts to
   a Solace server or any analytics, advertising, crash-reporting, or synchronization service.
 - Do not add network-capable third-party SDKs that collect app or call data.
-- **Backup (later):** An optional backup the user turns on is the only planned exception. Until it is
-  designed, reviewed, and disclosed, Solace has no sign-in and sends no app data anywhere.
-- **Backup (later):** Never back up without the user's choice, and never require sign-in for call
-  blocking.
-- **Backup (later):** A backup contains configuration only: rules, active states, settings, selected regions, and format metadata. Exclude call activity, contacts, device
-  identifiers, and Android permission state.
-
-### BACKUP-01 — Encrypted backup tied to a Google account (later, needs planning)
-
-- The user can back up and restore their configuration after signing in with Google. Sign-in is
-  optional and used only for backup.
-- Encrypt and integrity-protect the whole backup, including every phone number, before it leaves the
-  app.
-- A backup can only be restored by the same Google account that created it, including on a new phone
-  or after reinstalling. This replaces the earlier same-device-only requirement, which conflicts
-  with Android deleting an app's Keystore keys when it is uninstalled.
-- Signing in proves who the user is; it does not provide an encryption key. The key design must be
-  decided before implementation.
-- Let the user sign out and delete their backups from inside the app.
-- Request only the minimum Google access needed.
-
-### BACKUP-02 — Preview and safe restore (later)
-
-- Before changing current configuration, show a preview of the selected backup, including its
-  creation time, format version, selected regions, and the rules that would be restored.
-- The user can cancel from the preview without changing anything.
-- Verify the account, integrity, and supported format version before offering confirmation.
-- Confirming restore replaces configuration as one atomic operation. On an invalid, corrupt,
-  incompatible, or wrong-account backup, show an actionable error and leave current data unchanged.
-- Preserve a recoverable pre-restore version before applying a confirmed restore.
-
-### BACKUP-03 — Version retention (later)
-
-- Show the available backups with their creation time and format version.
-- Keep at most the five most recent backups. Before removing the oldest, explain what will be
-  removed and ask the user to confirm. Canceling leaves existing backups unchanged.
 
 ### PERF-01 — Optimized release build (r2.0)
 
-- Enable code and resource optimization (R8) for the Android release build. Google Play currently
-  rates the app's code optimization as Low.
+- Enable code and resource optimization (R8) for the Android release build.
 - Test the optimized build itself, including blocking a call and loading rules saved by the previous
   version, before releasing it.
 
@@ -245,34 +185,8 @@ The number tester uses the same order and names the step that decided the result
 
 - Android must match inclusive numeric ranges directly from their endpoints and must never expand
   the covered numbers into a list.
-- iOS must reject ranges exceeding its supported CallKit expansion limit before saving or loading
-  them, with a clear explanation that the user must narrow the range.
-- A regex over a broad interval must not be presented as a workaround when the platform still
-  requires the interval's candidate numbers to be expanded.
-
-### RELEASE-01 — V1 tag and Play upload
-
-- A Git tag such as `r1.0` triggers a signed Android App Bundle build with the same `versionName`.
-- Keep Play's `versionCode` as a monotonically increasing integer.
-- The workflow produces an AAB artifact only; a person reviews and uploads it to Play Console.
-  Pushing a tag must never automatically publish a Play release.
-- Reject malformed tags and labels outside the supported `rX.Y` form, where each numeric component
-  is from 0 through 99.
-
-### STORE-01 — Accurate store disclosures
-
-- Before release, verify the implementation and make the Play Store privacy policy and Data safety
-  answers match actual V1 behavior, including contacts access, local call screening, call history,
-  automatic-backup exclusions, and actual storage protections. Do not claim encryption or backup
-  features before they are implemented.
-- Before releasing account-based backup, update the privacy policy, Data safety answers, store
-  description, and rating answers. The current "no account" and "data stays on your phone" wording
-  will no longer be accurate for users who turn backup on.
 
 ## User acceptance scenarios
-
-Scenarios 1–7 and 19–24 define r2.0 behavior, and 9–14 define the later backup feature. None of them
-are V1 `r1.0` release gates.
 
 1. **Pause protection:** Given protection is on and an incoming number matches an active rule, when
    the user turns protection off, that call is allowed. Rules remain present. Turning
@@ -296,58 +210,18 @@ are V1 `r1.0` release gates.
 8. **No automatic upload:** Given rules and call activity exist, using Solace normally produces no
    network request containing that data. Android automatic backup/device transfer does not copy
    Solace's private data to another device.
-9. **Optional sign-in:** Given a user who never signs in, every call-blocking feature works and no
-   backup is created or uploaded.
-10. **Restore preview and cancel:** Given a valid selected backup, the app previews its metadata and
-    configuration. Canceling leaves current configuration unchanged.
-11. **Restore valid backup:** Given a valid, supported backup for this account, after preview and
-    confirmation the selected configuration is restored atomically and the prior configuration is
-    recoverable.
-12. **Reject unsafe restore:** Given a corrupt, unsupported, tampered, or different-account backup,
-    the app explains the failure and leaves current configuration unchanged.
-13. **Same-account recovery:** Given a new phone or a reinstall, signing in with the same Google
-    account lets the user restore their backup. A different account cannot read it.
-14. **Five-version limit:** Given five backups exist, creating another prompts the user that the
-    oldest will be removed. Confirming retains the five newest; canceling preserves all five.
-15. **Store disclosures:** Before production release, the privacy policy and Play Console
-    declarations accurately describe the implemented behavior and do not promise unverified
-    protections.
-16. **Billion-number range:** The rule `+91 70000 00000` through `+91 79999 99999` matches its
-    endpoints and an interior number on Android without enumerating candidates. iOS rejects the
-    same range before expansion and explains that it exceeds the supported range size.
-17. **Tagged Play bundle:** Pushing `r1.0` builds a signed AAB whose Android version name is `r1.0`
-    and whose integer version code increases. The user manually uploads the artifact in Play
-    Console; malformed tags do not produce a release bundle.
-18. **New personal Play account:** Given the account has not yet received production access, when
-    Solace is uploaded, it is released to Closed testing first. At least 12 testers stay opted in
-    continuously for 14 days before the developer applies for production access.
-19. **Settings can be changed:** Given any setting was chosen earlier, the user can open settings and
+9. **Billion-number range:** The rule `+91 70000 00000` through `+91 79999 99999` matches its
+    endpoints and an interior number on Android without enumerating candidates.
+10. **Settings can be changed:** Given any setting was chosen earlier, the user can open settings and
     change it, and the next incoming call follows the new value.
-20. **Silence unknown callers:** Given the option is on, a call from a number that is not in contacts
+11. **Silence unknown callers:** Given the option is on, a call from a number that is not in contacts
     and matches no rule does not ring, stays in the phone's call log, and shows as silenced in
     activity. A saved contact still rings.
-21. **Always allow:** Given a number with a rule that always rings, and another active rule that blocks it, the
+12. **Always allow:** Given a number with a rule that always rings, and another active rule that blocks it, the
     call rings.
-22. **Hidden number:** Given hidden numbers are set to block, a call with no visible number is
+13. **Hidden number:** Given hidden numbers are set to block, a call with no visible number is
     rejected. Set to ring, it rings.
-23. **Edit a rule:** Given a saved rule, editing and saving it changes which numbers it matches.
+14. **Edit a rule:** Given a saved rule, editing and saving it changes which numbers it matches.
     Canceling leaves it unchanged.
-24. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
+15. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
     `0846 123 4567` is not.
-
-## Decisions and verification still required
-
-- **Backup location:** Compare the user's own Google Drive app-data folder, which needs no Solace
-  server, with a Solace-operated service, which would bring running costs, security duties, and
-  account-deletion obligations.
-- **Backup key:** Decide how the encryption key is created and recovered so that only the same account
-  can restore. State honestly who could technically read a backup under the chosen design. Consider
-  an optional password for stronger protection.
-- **Google sign-in setup:** Confirm the required Google Cloud project, consent screen, minimum
-  permissions, and any Google verification.
-- **Policy impact:** Confirm the Google Play account-deletion, Data safety, and privacy policy
-  requirements, and the effect of adding internet access to an app that has none today.
-- **Lost account:** Decide what the user is told if they lose access to their Google account.
-- **iPhone:** Decide whether Google-account backup is also needed on iOS.
-- **Security verification:** Review encryption, key lifecycle, backup format, sign-in handling, and
-  rejection of other-account restores before marking PRIV/BACKUP requirements complete.
