@@ -1,0 +1,23 @@
+Solace r2.0 is ready to test
+Hi!
+
+A big update to Solace, version r2.0, is ready. Please update it in Google Play:
+https://play.google.com/store/apps/details?id=io.github.dhineshrozario.xcalls
+
+Not joined yet? Join here first, with the Google account you gave me:
+https://play.google.com/apps/testing/io.github.dhineshrozario.xcalls
+
+What's new:
+- Block, silence or always allow a number
+- Silence or block unknown callers and hidden numbers
+- Edit rules, or turn them off for a while
+- Your saved data is now encrypted
+- Settings shows the version and when it was last updated
+
+After updating, open Solace once, confirm your country if asked, and check that your rules are still there. If anything is missing, reply with a screenshot.
+
+Please don't uninstall Solace or leave the test. We need 12 testers for 14 days in a row. No Update button yet? Try again in a few hours.
+
+Don't want these emails? Just reply and tell me.
+
+Thank you!

@@ -140,6 +140,20 @@ required before production access:
 Google's current requirement for new personal accounts is documented at
 [App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465).
 
+### Tell the testers by email
+
+Only after the release is live. Put the addresses in `lld/testers.txt`, one per line. Git ignores that folder; never
+commit tester addresses. The message is in [TESTER_EMAIL.txt](TESTER_EMAIL.txt).
+
+```powershell
+python tools/email_testers.py          # shows the message and the number of testers, sends nothing
+python tools/email_testers.py --test   # sends one copy to yourself
+python tools/email_testers.py --send   # asks first, then sends one separate email to each tester
+```
+
+It asks for a Gmail [app password](https://support.google.com/accounts/answer/185833), which is never saved. Running it
+again skips everyone who already got the same message.
+
 ## 5. Apply for production access and release
 
 After the closed test meets the tester and duration requirements, use the Play Console Dashboard

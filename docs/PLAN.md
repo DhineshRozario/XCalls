@@ -76,7 +76,7 @@ App updates during the test do not restart the 14 days.
 
 ### Version details
 - [x] ABOUT-01: Settings shows the version, build number and date of the last update on this phone
-- [ ] Automated tests pass, pull request merged
+- [x] Automated tests pass, [pull request 13](https://github.com/DhineshRozario/XCalls/pull/13) merged
 
 ### Before releasing r2.0
 - [ ] Block at least 20 calls in a row on a real Android 10 phone. One blocked call rang once in an emulator test; the
@@ -85,7 +85,9 @@ App updates during the test do not restart the 14 days.
 - [ ] Check on real phones that encrypted data still opens after a restart and an app update
 - [x] Update one real phone from r1.0 through Google Play first, before all testers get r2.0. On the first try no rules
       were shown, cause not found. The owner checked the update again on 29 December 2026 and found it fine
-- [ ] Release the build with the version details to the closed testers, and tell them by email or WhatsApp
+- [x] Signed build 5, with the version details, built and checked: same upload key, no new permissions
+- [ ] Release build 5 to the closed testers
+- [ ] Tell them on WhatsApp and with `tools/email_testers.py`, once build 5 is live
 - [ ] Check the update reminder with a build installed from Google Play
 - [ ] Review the Data safety answers in Play Console for the Google Play update check
 - [ ] Go through [COMPLIANCE.md](COMPLIANCE.md), including TalkBack, the largest text size and a keyboard
