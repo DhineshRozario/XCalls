@@ -47,7 +47,7 @@ flowchart LR
 | `MainActivity.kt` | `UiState`, role and permission requests, wiring |
 | `Screens.kt` | Rules and Activity tabs, rule sheet, number test |
 | `SettingsScreen.kt` | Settings tab, update dialog, screen for data that cannot be opened |
-| `Theme.kt` | Light and dark colour schemes |
+| `Theme.kt` | Light and dark colour schemes, and which one applies |
 
 ### 3.2 Classes
 ```mermaid
@@ -141,7 +141,7 @@ is shown. The call still appears in the phone's call log.
 | Add or edit rule (bottom sheet) | Number, Range, Starts with or Pattern; Block or Silence; example chips; validation on save |
 | Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
 | Test a number (from Settings) | What would happen to a typed number, and why |
-| Settings | Protection, contacts, notifications, regions, number test, history, permissions, updates, links |
+| Settings | Protection, contacts, notifications, regions, number test, history, permissions, appearance, updates, links |
 
 State is one immutable `UiState`, re-read from `RuleStore` on start, on resume, on window focus and
 after every change.
@@ -164,6 +164,7 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 | `protection`, `history`, `updateReminders` | Boolean, default true | `true` |
 | `unknown`, `hidden` | `RING` (default), `SILENCE` or `BLOCK` | `SILENCE` |
 | `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
+| `appearance` | `PHONE` (default), `LIGHT` or `DARK` | `DARK` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
 
 Android system backup and device transfer of this data are disabled.
@@ -235,7 +236,7 @@ rule for this use case.
 | Level | What | Where |
 |---|---|---|
 | Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt` |
-| Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt` |
+| Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt`, `ThemeTest.kt` |
 | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
 | End to end | Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
 | Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |

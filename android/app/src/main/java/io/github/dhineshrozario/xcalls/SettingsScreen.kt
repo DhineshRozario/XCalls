@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package io.github.dhineshrozario.xcalls
 
 import androidx.compose.foundation.clickable
@@ -10,8 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -89,6 +95,7 @@ internal fun SettingsPanel(
         HorizontalDivider()
         Heading("App")
         VersionDetails()
+        AppearanceChoice(settings.appearance) { onSettings(settings.copy(appearance = it)) }
         SwitchRow("Update reminders", "Ask once a day when a new version is on Google Play.",
             settings.updateReminders) { onSettings(settings.copy(updateReminders = it)) }
         Column {
@@ -117,6 +124,27 @@ private fun VersionDetails() {
         Text("Version ${app.versionName} (build ${app.longVersionCode})")
         Hint("Last updated on this phone: " + DateFormat.getDateInstance().format(Date(app.lastUpdateTime)))
     }
+}
+
+@Composable
+private fun AppearanceChoice(value: Appearance, onPick: (Appearance) -> Unit) = Column {
+    Text("Appearance")
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        Appearance.entries.forEachIndexed { i, choice ->
+            SegmentedButton(value == choice, { onPick(choice) }, SegmentedButtonDefaults.itemShape(i, Appearance.entries.size)) {
+                Text(when (choice) {
+                    Appearance.PHONE -> "Phone"
+                    Appearance.LIGHT -> "Light"
+                    Appearance.DARK -> "Dark"
+                })
+            }
+        }
+    }
+    Hint(when (value) {
+        Appearance.PHONE -> "Same as your phone's light or dark mode."
+        Appearance.LIGHT -> "Always light, only in Solace."
+        Appearance.DARK -> "Always dark, only in Solace."
+    })
 }
 
 @Composable

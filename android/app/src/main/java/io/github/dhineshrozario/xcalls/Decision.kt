@@ -3,6 +3,9 @@ package io.github.dhineshrozario.xcalls
 /** What happens to an incoming call, mildest first. A silenced call is not rejected, it just does not ring. */
 enum class CallAction { RING, SILENCE, BLOCK }
 
+/** Light or dark screens. PHONE follows the phone's own setting. */
+enum class Appearance { PHONE, LIGHT, DARK }
+
 data class AppSettings(
     val protection: Boolean = true,
     val unknownCallers: CallAction = CallAction.RING,
@@ -11,6 +14,7 @@ data class AppSettings(
     val keepHistory: Boolean = true,
     val updateReminders: Boolean = true,
     val notifyCalls: Boolean = false,
+    val appearance: Appearance = Appearance.PHONE,
 ) {
     /** What can work with the access Android gives right now. Only for showing; the user's choices stay saved. */
     fun limitedTo(contacts: Boolean, contactsNeeded: Boolean, notifications: Boolean) = copy(

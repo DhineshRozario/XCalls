@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -11,9 +12,11 @@ import android.provider.Settings
 import android.telephony.TelephonyManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -86,7 +89,9 @@ class MainActivity : ComponentActivity() {
         store = RuleStore(this)
         refresh()
         setContent {
-            XCallsTheme {
+            val dark = state.settings.appearance.isDark()
+            LaunchedEffect(dark) { matchSystemBars(dark) }
+            XCallsTheme(dark) {
                 if (state.locked) LockedScreen(onRetry = ::refresh, onReset = { store.reset(); refresh() })
                 else XCallsApp(
                     state = state,
@@ -107,6 +112,12 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Keeps the clock and navigation buttons readable when Solace and the phone differ. The colours are Android's own. */
+    private fun matchSystemBars(dark: Boolean) = enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+        navigationBarStyle = SystemBarStyle.auto(Color.argb(0xE6, 0xFF, 0xFF, 0xFF), Color.argb(0x80, 0x1B, 0x1B, 0x1B)) { dark },
+    )
 
     override fun onStart() {
         super.onStart()

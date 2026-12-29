@@ -1,11 +1,15 @@
 package io.github.dhineshrozario.xcalls
 
+import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 
 private val Navy = Color(0xFF1F2A5C)
 private val Coral = Color(0xFFFF6B57)
@@ -30,5 +34,23 @@ private val Dark = darkColorScheme(
 )
 
 @Composable
-fun XCallsTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+fun Appearance.isDark() = when (this) {
+    Appearance.PHONE -> isSystemInDarkTheme()
+    Appearance.LIGHT -> false
+    Appearance.DARK -> true
+}
+
+@Composable
+fun XCallsTheme(dark: Boolean, content: @Composable () -> Unit) {
+    // Bottom sheets ask the system for light or dark when they colour the bars around them, so tell them our choice.
+    val phone = LocalConfiguration.current
+    val config = remember(phone, dark) {
+        Configuration(phone).apply {
+            val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        }
+    }
+    CompositionLocalProvider(LocalConfiguration provides config) {
+        MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    }
+}

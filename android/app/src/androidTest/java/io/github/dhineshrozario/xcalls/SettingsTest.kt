@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.core.view.WindowCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -92,6 +93,24 @@ class SettingsTest {
         val date = DateFormat.getDateInstance().format(Date(app.lastUpdateTime))
         screen.onNodeWithText("Version ${app.versionName} (build ${app.longVersionCode})").performScrollTo().assertIsDisplayed()
         screen.onNodeWithText("Last updated on this phone: $date").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun theChosenAppearanceAppliesAtOnceAndIsKept() {
+        // The clock and icons at the top are dark on a light screen, and the other way round.
+        fun lightScreen() = screen.runOnIdle {
+            screen.activity.window.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars }
+        }
+        assertEquals(Appearance.PHONE, settings.appearance)
+        openSettings()
+        listOf("Dark" to Appearance.DARK, "Light" to Appearance.LIGHT).forEach { (name, choice) ->
+            tap(name)
+            assertEquals(choice, settings.appearance)
+            assertEquals(choice == Appearance.LIGHT, lightScreen())
+            screen.activityRule.scenario.recreate()
+            assertEquals("after a restart", choice == Appearance.LIGHT, lightScreen())
+        }
+        tap("Phone")
+        assertEquals(Appearance.PHONE, settings.appearance)
     }
 
     @Test fun updateRemindersCanBeTurnedOffAndOn() {
