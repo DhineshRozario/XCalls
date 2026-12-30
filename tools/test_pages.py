@@ -11,7 +11,7 @@ import argparse, concurrent.futures, html, itertools, json, pathlib, re, shutil,
 
 REPO = "DhineshRozario/solace"
 WEB = f"https://github.com/{REPO}"
-PUBLIC = ("pictures", "rules", "update")  # groups with example numbers only; older runs have other groups
+PUBLIC = ("pictures", "rules", "update", "screens")  # groups with example numbers only; older runs have other groups
 ANDROID = {"29": "10", "34": "14"}  # Android's own number for each version
 PARTS = "rules exceptions photos store groups settings access alerts upgrade first-region".split()  # of tools/e2e.sh
 TOPICS = [  # title, what the tests check, then each picture: name, title, what to look at
@@ -111,6 +111,9 @@ def fetch(out, pr, run, title, apps):
         try:
             gh("run", "download", str(run), "-R", REPO, "-D", str(new), "-n", name)
             (new / "r1.apk").unlink(missing_ok=True)
+            if not apps:  # the website has the widget on a real home screen
+                for i in new.glob("widget-*.png"):
+                    i.unlink()
             if (new / "solace.apk").exists():
                 (new / "solace.apk").rename(new / f"solace-pr{pr}.apk")
             (new / "about.txt").write_text(f"Pull request {pr}: {title}\nJob: {job['name']}\n{WEB}/actions/runs/{run}/job/{job['databaseId']}\n", encoding="utf-8")
