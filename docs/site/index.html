@@ -19,8 +19,10 @@ h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;letter-spacing:-.015em}h2{f
 p{margin:0 0 16px;max-width:66ch}a{color:var(--link)}img{max-width:100%;display:block}:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:6px}
 .band{padding:clamp(52px,6.5vw,88px) max(20px,calc((100vw - 1180px)/2))}.tint{background:var(--tint)}.lead{font-size:1.15rem;color:var(--soft)}
 .night{background:#1f2a5c;color:#fff;--soft:#ccd3f3;--link:#fff;--line:#45518c}
-nav{position:sticky;top:0;z-index:5;background:#1f2a5c;color:#fff}nav div{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:4px 24px}@media(min-width:1220px){nav div{padding-inline:0}}
-nav a{color:#dfe4fb;text-decoration:none;font-size:.98rem;padding:8px 0}nav a:hover{color:#fff;text-decoration:underline}nav .brand{display:flex;gap:10px;align-items:center;margin-right:auto;font-weight:700;font-size:1.2rem;color:#fff}nav img{border-radius:9px}
+nav{position:sticky;top:0;z-index:5;background:#1f2a5c;color:#fff}nav>div{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:4px 24px}@media(min-width:1220px){nav>div{padding-inline:0}}
+nav a{color:#dfe4fb;text-decoration:none;font-size:.98rem;padding:8px 0}nav a:hover{color:#fff;text-decoration:underline}nav .brand{display:flex;gap:10px;align-items:center;margin-right:auto;font-weight:700;font-size:1.2rem;color:#fff}nav img{border-radius:9px}#links{display:flex;gap:4px 24px}
+#menu{display:none;align-items:center;gap:8px;font:inherit;font-weight:650;color:#fff;background:#33407f;border:0;border-radius:99px;padding:9px 18px 9px 14px;cursor:pointer}
+#up{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:6px;padding:12px 18px 12px 14px;border-radius:99px;background:#1f2a5c;color:#fff;font-weight:650;text-decoration:none;border:2px solid #8f9ddb;box-shadow:0 8px 22px -6px #060a2099}#up[hidden]{display:none}
 .button{display:inline-block;background:var(--coral);color:#1b1230;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:99px;margin:0 10px 12px 0}.button.line{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}.button:hover{filter:brightness(1.08)}
 .phone{width:100%;max-width:268px;height:auto;border-radius:32px;border:7px solid #0b0f24;box-shadow:0 0 0 1.5px #56619a,0 24px 50px -18px #060a2099;background:#0b0f24}
 
@@ -57,14 +59,16 @@ sub{background:var(--coral);color:#1b1230;border-radius:6px;padding:1px 7px;font
 .ask{display:grid;grid-template-columns:1fr 1.7fr;gap:clamp(28px,5vw,64px)}details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font-weight:650;font-size:1.08rem}details p{margin:12px 0 0;color:var(--soft)}
 footer{padding-block:56px!important}footer .cols{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:20px}footer h2{margin-bottom:20px}
 @media(max-width:1100px){.moon{display:none}}
-@media(max-width:940px){.ways{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 14px}.ways li{flex:0 0 218px;scroll-snap-align:center}.facts{grid-template-columns:repeat(2,1fr)}.start ol{grid-template-columns:1fr 1fr}nav .opt{display:none}.ask{grid-template-columns:1fr}}
-@media(max-width:760px){.hero .in,.two,.two.flip,.demo,.zero{grid-template-columns:1fr}.two.flip>:first-child{order:0}.hero .in{padding-block:44px 0;gap:36px}.scene{height:430px;padding:0}.call.a{left:0;top:45%}.call.b{top:67%}.three{grid-template-columns:1fr}.three .phone{aspect-ratio:9/12;object-fit:cover;object-position:top}.three .low{object-position:bottom}nav div{gap:4px 16px}}
-@media(max-width:480px){.start ol,.pair{grid-template-columns:1fr}nav .brand span{display:none}.day div{font-size:.82rem}}
+@media(max-width:940px){.ways{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 14px}.ways li{flex:0 0 218px;scroll-snap-align:center}.facts{grid-template-columns:repeat(2,1fr)}.start ol{grid-template-columns:1fr 1fr}#menu{display:flex}#links{display:none;position:absolute;inset:100% 0 auto;flex-direction:column;gap:0;background:#1f2a5c;border-top:1px solid #45518c;padding:6px 20px 14px;box-shadow:0 18px 30px -12px #060a2099}#links.open{display:flex}#links a{padding:13px 0;font-size:1.1rem;border-bottom:1px solid #33407f}#links a:last-child{border:0}.ask{grid-template-columns:1fr}}
+@media(max-width:760px){.hero .in,.two,.two.flip,.demo,.zero{grid-template-columns:1fr}.two.flip>:first-child{order:0}.hero .in{padding-block:44px 0;gap:36px}.scene{height:430px;padding:0}.call.a{left:0;top:45%}.call.b{top:67%}.three{grid-template-columns:1fr}.three .phone{aspect-ratio:9/12;object-fit:cover;object-position:top}.three .low{object-position:bottom}}
+@media(max-width:480px){.start ol,.pair{grid-template-columns:1fr}.day div{font-size:.82rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#sky use{animation:none}}
 </style>
 
-<nav><div><a class="brand" href="#top"><img src="icon.png" width="36" height="36" alt="Solace"><span>Solace</span></a>
-<a class="opt" href="#rules">Rules</a><a class="opt" href="#how-a-call-is-decided">How it works</a><a class="opt" href="#privacy">Privacy</a><a href="#features">Features</a><a href="#get-started">Get started</a><a href="help/">Help</a></div></nav>
+<nav><div><a class="brand" href="#top"><img src="icon.png" width="36" height="36" alt="">Solace</a>
+<button id="menu" type="button" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+<div id="links"><a href="#rules">Rules</a><a href="#how-a-call-is-decided">How it works</a><a href="#privacy">Privacy</a><a href="#features">Features</a><a href="#get-started">Get started</a><a href="help/">Help</a></div></div></nav>
+<a id="up" href="#top" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Top</a>
 
 <main id="top">
 <section class="band night hero">
@@ -192,5 +196,12 @@ const drawStars = () => {
   }).join("");
 };
 drawStars(); addEventListener("resize", drawStars);
+// The menu on small screens, and the way back to the top.
+const menu = document.getElementById("menu"), links = document.getElementById("links"), up = document.getElementById("up");
+const showMenu = open => { links.classList.toggle("open", open); menu.setAttribute("aria-expanded", open); };
+menu.onclick = () => showMenu(!links.classList.contains("open"));
+document.addEventListener("click", e => { if (!menu.contains(e.target)) showMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") showMenu(false); });
+const scrolled = () => { up.hidden = scrollY < 500; }; scrolled(); addEventListener("scroll", scrolled, { passive: true });
 }</script>
 </html>
