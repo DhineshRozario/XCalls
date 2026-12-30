@@ -35,11 +35,11 @@ import java.time.format.DateTimeFormatter
 
 /** For example "22:00–09:00", or "10:00 PM–9:00 AM" if the phone shows times that way. */
 @Composable
-internal fun hoursText(hours: Hours) = "${timeText(hours.from)}–${timeText(hours.to)}"
+internal fun hoursText(hours: Hours) = "${timeText(hours.from)}–\u2060${timeText(hours.to)}" // no line break after the dash
 
 @Composable
 private fun timeText(minute: Int): String {
-    val pattern = if (DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm a"
+    val pattern = if (DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm\u00A0a" // no line break before AM
     return LocalTime.of(minute / 60, minute % 60).format(DateTimeFormatter.ofPattern(pattern))
 }
 

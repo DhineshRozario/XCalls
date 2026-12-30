@@ -69,7 +69,7 @@ HEAD = """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport c
 details{border:1px solid #8886;border-radius:10px;margin:12px 0;padding:0 16px}details details{margin:10px 0}
 summary{cursor:pointer;padding:12px 0;font-weight:600}summary small,li small{font-weight:400;opacity:.75}.links a{margin-right:18px}
 figure{display:inline-block;margin:8px;vertical-align:top;width:220px}img{width:220px;border:1px solid #8886}figcaption{font-size:13px}</style>
-<h1>Solace test pictures</h1><p>Taken by the automatic tests on simulated phones, with sample numbers. <a href="%s">Project on GitHub</a></p>""" % WEB
+<h1>Solace test pictures</h1><p>Taken by the automatic tests on simulated phones, with sample numbers. <a href="https://dhineshrozario.github.io/XCalls/help/">Solace help</a> · <a href="%s">Project on GitHub</a></p>""" % WEB
 
 # The list comes from GitHub when the page is opened. Pictures cannot: GitHub gives them only to people who are signed in.
 LIVE = """<section id=live hidden><h2>Newest builds of the main version, live from GitHub</h2><ul></ul></section><script>

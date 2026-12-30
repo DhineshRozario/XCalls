@@ -19,6 +19,7 @@
   <a href="#how-a-call-is-decided">How it works</a> &nbsp;·&nbsp;
   <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
+  <a href="https://dhineshrozario.github.io/XCalls/help/">Help</a> &nbsp;·&nbsp;
   <a href="docs/BUILDING.md">Build it</a>
 </p>
 

@@ -71,6 +71,13 @@ class AppScreenTest {
         assertEquals(listOf(PRIVACY_POLICY_URL), opened)
     }
 
+    @Test fun settingsOpensTheHelpPage() {
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Help").performScrollTo().performClick()
+        assertEquals(listOf(HELP_URL), opened)
+    }
+
     @Test fun protectionCanBeTurnedOffAndOnAgain() {
         state = state.copy(rules = listOf(Rule(RuleType.EXACT, "07700900123")))
         show()

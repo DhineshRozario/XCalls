@@ -1,17 +1,20 @@
-name: Test pictures
-# After each passed build of main: a public page with the pictures of its newest runs. They go from the runs straight to
+name: Pages
+# The help page, and after each passed build of main: a public page with the pictures of its newest runs. They go from the runs straight to
 # GitHub Pages; nothing is stored in the repository.
 on:
   workflow_run:
     workflows: [Android]
     types: [completed]
     branches: [main]
+  push:
+    branches: [main]
+    paths: ["docs/help/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 concurrency: { group: pages, cancel-in-progress: true }
 permissions: {}
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: read, actions: read, pages: write, id-token: write }
@@ -20,6 +23,12 @@ jobs:
       - uses: actions/checkout@v6
       - run: python3 tools/test_pages.py site --main 5
         env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Add the help page
+        run: |
+          cp -r docs/help site/help
+          for picture in $(grep -o '\.\./latest/[^"]*' docs/help/index.html); do
+            [ -f "site/help/$picture" ] || echo "::warning::The help page leaves out a missing picture: $picture"
+          done
       - uses: actions/upload-pages-artifact@v5
         with: { path: site }
       - uses: actions/deploy-pages@v5
