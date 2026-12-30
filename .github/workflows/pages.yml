@@ -1,6 +1,6 @@
 name: Pages
-# The website: home page, help and, after each passed build of main: a public page with the pictures of its newest runs. They go from the runs straight to
-# GitHub Pages; nothing is stored in the repository.
+# The website: product page, help and the pictures of main's newest test runs. Published when one of the pages changes
+# and after each passed build of main. The pictures go from the runs straight to GitHub Pages, not into the repository.
 on:
   workflow_run:
     workflows: [Android]
