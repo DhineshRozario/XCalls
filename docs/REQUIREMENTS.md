@@ -480,6 +480,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | Few test jobs, similar tests together, each under 10 minutes, every check kept | Earlier limits of 6 and 7 minutes needed too many jobs |
 | 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
 | 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, security and licences. It is made from the files here | Each text exists once |
+| 30 Dec 2026 | Every page of the website has the same bar, look and footer as the home page | Help and contact felt like another website |
 
 ## Open decisions
 

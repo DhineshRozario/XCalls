@@ -272,7 +272,7 @@ about the app; run the job again.
 | Workflow | Trigger | Output |
 |---|---|---|
 | `android.yml` | Pull requests and `main` with Android changes, or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
-| `pages.yml` | A passed build of `main`, or a change of the README or the website there | The website: a home page made from `docs/site` and the README by `tools/home_page.py`, the help page, and `/pictures/` with the pictures of the newest five runs, made by `tools/test_pages.py` with one section per topic and both Android versions side by side. A new picture needs a title and a sentence in `TOPICS` there. The list of runs loads live from GitHub; the pictures go from the runs to GitHub Pages, not into the repository |
+| `pages.yml` | A passed build of `main`, or a change of the README or the website there | The website: every page from `docs/site`, the README and the policy files, made by `tools/home_page.py`, which also gives them all the same bar, links and styles (`bar.html`, `links.html`, `site.css`, `site.js`), and `/pictures/` with the pictures of the newest five runs, made by `tools/test_pages.py` with one section per topic and both Android versions side by side. A new picture needs a title and a sentence in `TOPICS` there. The list of runs loads live from GitHub; the pictures go from the runs to GitHub Pages, not into the repository |
 | `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload. Needs signing secrets |
 
 Google Play may require a declaration to justify

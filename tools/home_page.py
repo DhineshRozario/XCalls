@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Makes the website: the home page, docs/site/index.html with the details filled in from the README, and the contact,
-privacy, security and licences pages, docs/site/page.html with the text of the files in the repository.
+"""Makes the website: the home page, docs/site/index.html with the details filled in from the README, and the help, contact,
+privacy, security and licences pages, docs/site/page.html with the text of the files in the repository. Every page, and the
+pictures page if it is there, gets the same bar at the top and the same links at the end: docs/site/bar.html and links.html.
 
-  python tools/home_page.py FOLDER      writes FOLDER/index.html, the icon, and a folder for each other page
+  python tools/home_page.py FOLDER      writes FOLDER/index.html, what the pages share, and a folder for each other page
 
 Needs the GitHub command line, signed in: GitHub turns the texts into HTML.
 """
@@ -67,11 +68,22 @@ def parts():
     }
 
 
+def shared(page, root, folder=""):
+    """Fills in the bar and the links. root is the way to the home page, folder the page itself, which gets marked."""
+    for mark, file in (("<!--BAR-->", "bar.html"), ("<!--LINKS-->", "links.html")):
+        if page.count(mark) != 1:
+            sys.exit(f"The page {folder or 'home'} needs one {mark}")
+        links = (ROOT / "docs/site" / file).read_text(encoding="utf-8").replace("{root}", root)
+        page = page.replace(mark, links.replace(f'href="../{folder}/"', 'href="./" aria-current="page"') if folder else links)
+    return page
+
+
 def other_pages(out):
     text = lambda file: (ROOT / file).read_text(encoding="utf-8")
     body = lambda file: '<div class="text">' + to_html(re.sub(r"^# .*\n", "", text(file)), "../") + "</div>"
     licence = f'<div class="text wide" id="solace"><h2>Licence of Solace</h2><pre>{html.escape(text("LICENSE"))}</pre></div>'
     for folder, title, about, content in (
+        ("help", "Help", "How to set up Solace, and which rules help with which unwanted calls.", text("docs/site/help.html")),
         ("contact", "Contact us", 'Solace is made by DR Services. Write to <a href="mailto:contactdrexpo@gmail.com">contactdrexpo@gmail.com</a>, or choose what it is about.', text("docs/site/contact.html")),
         ("privacy", "Privacy policy", "What Solace saves, where it stays, and how to delete it.", body("store/PRIVACY.md")),
         ("security", "Security", "How to report a security problem in Solace privately.", body("SECURITY.md")),
@@ -79,7 +91,8 @@ def other_pages(out):
     ):
         page = text("docs/site/page.html").replace("<!--TITLE-->", title).replace('content="<!--ABOUT-->"', f'content="{re.sub("<.*?>", "", about)}"')
         (out / folder).mkdir(exist_ok=True)
-        (out / folder / "index.html").write_text(page.replace("<!--ABOUT-->", about).replace("<!--CONTENT-->", content), encoding="utf-8")
+        page = page.replace("<!--ABOUT-->", about).replace("<!--CONTENT-->", content)
+        (out / folder / "index.html").write_text(shared(page, "../", folder), encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -90,6 +103,10 @@ if __name__ == "__main__":
         if page.count(f"<!--{name}-->") != 1:
             sys.exit(f"docs/site/index.html needs one <!--{name}-->")
         page = page.replace(f"<!--{name}-->", filled)
-    (out / "index.html").write_text(page, encoding="utf-8")
-    shutil.copy(ROOT / "docs/site/icon.png", out)
+    (out / "index.html").write_text(shared(page, ""), encoding="utf-8")
+    for file in ("icon.png", "site.css", "site.js"):
+        shutil.copy(ROOT / "docs/site" / file, out)
+    pictures = out / "pictures/index.html"  # made by tools/test_pages.py, which also works without the website
+    if pictures.exists():
+        pictures.write_text(shared(pictures.read_text(encoding="utf-8"), "../", "pictures"), encoding="utf-8")
     other_pages(out)
