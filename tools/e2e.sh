@@ -494,8 +494,10 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Settings"; tap "Regions"; shot regions
 
 # Outside Solace: a long press on its icon. The pictures depend on the emulator's own home screen, the check does not.
-home; adb shell input swipe 500 1900 500 300; sleep 2; tap "Solace" 1200; shot icon-menu
-tap "Widgets"; shot widget-choice; home
+if [ "$sdk" -ge 31 ]; then # on the Android 10 emulator, this swipe does not open the list of apps
+  home; adb shell input swipe 500 1900 500 300; sleep 2; tap "Solace" 1200; shot icon-menu
+  tap "Widgets"; shot widget-choice; home
+fi
 adb shell am start -W --activity-clear-task -a "$PKG.ADD_RULE" -n "$PKG/.MainActivity" >/dev/null; sleep 1
 check "the Add rule shortcut opens the form" 1 "$(on_screen 'text="Starts with"')"
 check "Android knows the widget" 1 "$(adb shell dumpsys appwidget | grep -c -m1 "$PKG/.*StatusWidget")"
