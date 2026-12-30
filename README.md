@@ -43,10 +43,10 @@
 <br>
 <p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/XCalls/">test pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
 <p>
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/4-protection-on.png" alt="Rules, one of them turned off" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/28-rules-with-hours.png" alt="A country blocked at night" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/22-exceptions.png" alt="Exceptions" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/5-activity.png" alt="Checked calls" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rule-list.png" alt="Rules, one of them turned off" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rules-with-hours.png" alt="A country blocked at night" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/exceptions.png" alt="Exceptions" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/activity.png" alt="Checked calls" width="180">
 </p>
 </details>
 

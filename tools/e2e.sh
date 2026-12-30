@@ -25,7 +25,11 @@ need_android() {
 
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 
-shot() { sleep 2; adb exec-out screencap -p > "$SHOTS/$1.png"; }
+taken=0
+shot() { # pictures are named after the part and their order in it, such as rules-04-form-number.png
+  sleep 2; taken=$((taken+1)); adb exec-out screencap -p > "$SHOTS/$SUITE-$(printf %02d $taken)-$1.png"
+}
+shot_once() { if [ "$SUITE" = rules ]; then shot "$1"; else sleep 2; fi; } # the start is the same in every part
 screen_on() { # taps do nothing while the screen is off
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
   adb shell dumpsys power | grep -q 'mWakefulness=Awake' || echo "NOTE  the screen is off" >&2
@@ -86,7 +90,7 @@ adb shell am force-stop "$home_app" # closes a message that is already there
 adb logcat -b events -c
 adb uninstall "$PKG" >/dev/null 2>&1 # left by an earlier part on the same emulator
 case "$SUITE" in upgrade|first-region) adb install -r "$R1_APK" ;; *) adb install -r "$APK" ;; esac
-open_app; shot 1-first-launch
+open_app; shot_once first-launch
 
 role_holders() {
   if [ "$sdk" -ge 31 ]; then
@@ -119,7 +123,7 @@ if ! give_role; then
   exit 1
 fi
 echo "PASS  role granted ($PKG)"
-open_app; shot 2-protection-on
+open_app; shot_once protection-turned-on
 
 # Replace the app's saved data: one rule of each type, plus one for a number that will be saved as a
 # contact. Extra arguments are settings as raw XML. Without any, it is what r1.0 would have saved.
@@ -154,6 +158,12 @@ END
   open_app
 }
 home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
+dark() { # the Rules tab in dark colours
+  if [ "$sdk" -ge 30 ]; then adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app
+  else # the Android 10 emulator stays light with that command, so use the choice in Solace
+    open_app; tap "Settings"; adb shell input swipe 500 1700 500 600; sleep 1; tap "Dark"; tap "Rules"
+  fi
+}
 logged() { # how many entries in the Activity tab contain this text; saved data itself is encrypted
   open_app >&2; tap "Activity" >&2
   # Count only on the right screen: on another one, "0 calls" would look like a correct answer.
@@ -197,7 +207,7 @@ if [ "$SUITE" = upgrade ]; then
   updated "r1.0 to this version"
   # One blocked call from r1.0 and two since, under both ways of writing the number.
   check "history from r1.0 is kept" 1 "$(logged ' · 3 calls')"
-  open_app; shot 15-after-upgrade; home
+  open_app; shot after-upgrade; home
   check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
   updated "next update"
 
@@ -212,7 +222,7 @@ if [ "$SUITE" = first-region ]; then
   check "update without a country code installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
   incoming "before choosing a region, rules work as in r1.0" +447700900123 blocked
   open_app; check "the screen says what the choice means" 1 "$(on_screen '2 saved rules have no country code')"
-  shot 21-first-choice; tap "Save regions"; home
+  shot first-choice; tap "Save regions"; home
   incoming "after choosing the US, the saved rule works" +12025550123 blocked
   finish
 fi
@@ -221,7 +231,7 @@ check "no internet permission" 0 "$(adb shell dumpsys package "$PKG" | grep -c '
 seed
 check "saved numbers are not readable in the app's file" 0 "$(prefs | grep -c 07700900123)"
 check "saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
-shot 3-rules
+shot_once rules-before-the-test
 adb shell input keyevent KEYCODE_HOME; sleep 2
 
 save_contact() { # a favourite, 07700900555, which also has a rule
@@ -242,20 +252,20 @@ ONLY_EXTRA=1 seed
 field() { tap "$1"; adb shell "input text '$2'"; sleep 1; } # %s is a space
 filled() { adb shell input keyevent KEYCODE_BACK; shot "$1"; } # Back only closes the keyboard here
 save_rule() { adb shell input swipe 500 1700 500 600; sleep 1; tap "Save rule"; }
-tap "Add rule"; field "Phone number" 07700900123; filled 30-form-number; save_rule
-tap "Add rule"; tap "Range"; field "First number" 02079460000; field "Last number" 02079460999; filled 31-form-range; save_rule
-tap "Add rule"; tap "Starts with"; field "First digits" 0333; filled 32-form-starts-with; save_rule
-tap "Add rule"; tap "Country"; field "Find a country" United%sStates; tap "United States, Canada +1"; filled 33-form-country; save_rule
-tap "Add rule"; tap "Pattern"; field "Regular expression" '08451.*'; filled 34-form-pattern; save_rule
+tap "Add rule"; field "Phone number" 07700900123; filled form-number; save_rule
+tap "Add rule"; tap "Range"; field "First number" 02079460000; field "Last number" 02079460999; filled form-range; save_rule
+tap "Add rule"; tap "Starts with"; field "First digits" 0333; filled form-starts-with; save_rule
+tap "Add rule"; tap "Country"; field "Find a country" United%sStates; tap "United States, Canada +1"; filled form-country; save_rule
+tap "Add rule"; tap "Pattern"; field "Regular expression" '08451.*'; filled form-pattern; save_rule
 check "all five rules were saved" 1 "$(on_screen 'Your rules (5)')"
-shot 35-all-types; home
+shot all-types; home
 incoming "fixed number"            07700900123  blocked
 incoming "range"                   02079460500  blocked
 incoming "starts with"             03331234567  blocked
 incoming "country"                 +12025550123 blocked
 incoming "pattern (national form)" 08451234567  blocked
 incoming "number with no rule"     07700900999  rings
-open_app; tap "Activity"; shot 36-calls-of-all-types; home
+open_app; tap "Activity"; shot calls-of-all-types; home
 
 # Outgoing calls must not be touched or logged.
 before=$(logged 07700900123)
@@ -277,11 +287,11 @@ exceptions)
 save_contact
 # Choosing a contact must work without Contacts access. Android's own contact list does the asking.
 adb shell pm revoke "$PKG" android.permission.READ_CONTACTS 2>/dev/null
-seed; tap "Exceptions"; tap "Add exception"; shot 23-new-exception
-tap "Choose from contacts"; sleep 3; shot 24-choose-contact; tap "Test Friend"; sleep 1; shot 25-chosen-contact
+seed; tap "Exceptions"; tap "Add exception"; shot new-exception
+tap "Choose from contacts"; sleep 3; shot choose-contact; tap "Test Friend"; sleep 1; shot chosen-contact
 check "the chosen contact is filled in" 1 "$(on_screen 'From your contacts: Test Friend')"
 tap "Save exception"; check "the exception shows the contact's name" 1 "$(on_screen 'text="Test Friend"')"
-shot 22-exceptions; home
+shot exceptions; home
 
 # Written as r2.0 saved them: a rule with the action Ring, and no exception list.
 EXTRA_RULES='[{"type":"EXACT","value":"08451234599","end":"","active":true,"action":"RING"},
@@ -315,7 +325,7 @@ adb shell content insert --uri content://com.android.contacts/groups --bind titl
 group=$(adb shell content query --uri content://com.android.contacts/groups --projection _id:title | grep 'title=Family' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
 adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:"$id" \
   --bind mimetype:s:vnd.android.cursor.item/group_membership --bind data1:i:"$group"
-seed "$(flag contactRules true)"; tap "Exceptions"; tap "Contact groups"; tap "Family"; shot 26-groups; tap "Save groups"; home
+seed "$(flag contactRules true)"; tap "Exceptions"; tap "Contact groups"; tap "Family"; shot groups; tap "Save groups"; home
 incoming "a member of the chosen group rings although a rule blocks the number" 07700900555 rings
 ;;
 settings)
@@ -332,7 +342,7 @@ else
 fi
 
 # Settings. Each block starts from fresh data, with Contacts access still off.
-seed "$(flag protection false)"; shot 9-protection-off; home
+seed "$(flag protection false)"; shot protection-off; home
 incoming "protection off, number with a rule" 07700900123 rings
 check "protection off, call is not logged" 0 "$(logged ' · ')"
 
@@ -416,7 +426,7 @@ if [ "$sdk" -ge 33 ]; then
 else
   seed; tap "Settings"
 fi
-tap "Notify me"; shot 14-notification-permission
+tap "Notify me"; shot notification-permission
 asked=$(on_screen 'permission_allow_button')
 if [ "$sdk" -ge 33 ]; then
   check "Android $sdk asks before notifications" 1 "$asked"
@@ -440,7 +450,7 @@ check "the notification counts the calls" 1 "$(adb shell dumpsys notification --
 check "the caller is listed once with a count" 1 "$(logged ' · 2 calls')"
 incoming "silenced, notifications on" 07700900999 rings
 check "notification for a silenced call" 1 "$(notices 'Call silenced')"
-adb shell cmd statusbar expand-notifications; shot 13-notification; adb shell cmd statusbar collapse; sleep 1
+adb shell cmd statusbar expand-notifications; shot notification; adb shell cmd statusbar collapse; sleep 1
 
 # With Contacts access, Android sends calls from contacts too.
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
@@ -456,31 +466,32 @@ photos)
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":false},
-  {"type":"PREFIX","value":"0345","end":"","active":true,"action":"SILENCE"}]' seed; shot 4-protection-on
-adb shell input swipe 500 1700 500 600; shot 16-other-callers; tap "Unknown callers"; tap "Silence"; shot 17-unknown-callers
+  {"type":"PREFIX","value":"0345","end":"","active":true,"action":"SILENCE"}]' seed; shot rule-list
+adb shell input swipe 500 1700 500 600; shot other-callers; tap "Unknown callers"; tap "Silence"; shot unknown-callers
 adb shell input keyevent KEYCODE_BACK; sleep 1; home
 incoming "number with a rule, next to a rule that is off" 07700900123 blocked
 open_app
-tap "Activity"; shot 5-activity
-tap "Settings"; shot 10-settings
-tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
-adb shell input swipe 500 1700 500 600; shot 11-settings-end
-tap "Rules"; tap "Add rule"; shot 7-add-rule
-tap "Country"; tap "United Kingdom +44"; tap "Certain hours"; shot 27-country-at-night
-adb shell input swipe 500 1700 500 600; tap "Save rule"; shot 28-rules-with-hours
+tap "Activity"; shot activity
+tap "Settings"; shot settings
+tap "Test a number"; shot test; adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input swipe 500 1700 500 600; shot settings-end
+tap "Rules"; tap "Add rule"; shot add-rule
+tap "Country"; tap "United Kingdom +44"; tap "Certain hours"; shot country-at-night
+adb shell input swipe 500 1700 500 600; tap "Save rule"; shot rules-with-hours
 adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
+dark; shot dark
 adb shell cmd uimode night no
 
 # Two regions: the rule list, the new rule form and the choice itself. These pictures are public, so use only numbers
 # reserved for examples. India has none; the United States has 555 0100 to 0199.
 EXTRA_RULES='[{"type":"EXACT","value":"2025550123","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":true,"region":"44"}]' \
-  ONLY_EXTRA=1 seed "$(setting cc 1)$(setting regions 1,44)"; shot 18-two-regions
+  ONLY_EXTRA=1 seed "$(setting cc 1)$(setting regions 1,44)"; shot two-regions
 tap "Add rule"; tap "Phone number"; adb shell input text 2025550123; sleep 1
-adb shell input keyevent KEYCODE_BACK; shot 19-rule-region # Back only closes the keyboard here
+adb shell input keyevent KEYCODE_BACK; sleep 1 # Back only closes the keyboard here
+tap "United States, Canada +1"; shot number-which-region
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tap "Settings"; tap "Regions"; shot 20-regions
+tap "Settings"; tap "Regions"; shot regions
 ;;
 store)
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS
@@ -505,7 +516,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Rules"; tap "Unknown callers"; shot show-unknown; adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Add rule"; tap "Starts with"; tap "Silence"; shot show-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 1
-adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot show-dark
+dark; shot show-dark
 adb shell cmd uimode night no
 demo exit
 ;;

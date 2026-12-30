@@ -13,6 +13,13 @@ REPO = "DhineshRozario/XCalls"
 WEB = f"https://github.com/{REPO}"
 PUBLIC = ("pictures", "rules")  # groups with example numbers only; older runs have other groups
 ANDROID = {"29": "10", "34": "14"}  # Android's own number for each version
+JOBS = ("rules", "pictures", "settings", "screens", "update", "build", "apks")  # the order on the page
+PARTS = {  # of the tests, in the same order as tools/ci_tests.sh runs them; pictures are named <part>-<number>-<name>.png
+    "rules": "Each type of rule, then calls to test it", "exceptions": "Exceptions: callers who always ring",
+    "photos": "Every screen of the app", "store": "Pictures for the README and Google Play", "groups": "Contact groups",
+    "settings": "Settings", "access": "Permissions taken away and given back", "alerts": "Notifications",
+    "upgrade": "Update from r1.0", "first-region": "First choice of a region",
+}
 
 
 def gh(*args):
@@ -83,8 +90,21 @@ BUTTONS = """<p><button onclick="all_(true)">Expand all</button> <button onclick
 <script>function all_(o){document.querySelectorAll('details').forEach(d=>d.open=o)}</script>"""
 
 
+def place(picture):
+    """Its part of the tests, its number there and its name. Older pictures and those of failed tests have no part."""
+    m = re.match(r"([a-z-]+?)-(\d\d)-(.+)", picture.stem)
+    return (m[1], int(m[2]), m[3]) if m and m[1] in PARTS else ("", int(re.match(r"\d*", picture.name)[0] or 0), picture.stem)
+
+
 def pictures(folder):
-    return sorted(folder.glob("*.png"), key=lambda p: (int(re.match(r"\d*", p.name)[0] or 0), p.name))
+    order = list(PARTS)
+    return sorted(folder.glob("*.png"), key=lambda p: (order.index(place(p)[0]) if place(p)[0] else -1, *place(p)[1:]))
+
+
+def job_order(about):
+    android, _, group = plain(about[1].removeprefix("Job: ")).partition(", ")
+    group = group or android
+    return android, JOBS.index(group) if group in JOBS else len(JOBS), group
 
 
 def write_page(out, public):
@@ -93,13 +113,19 @@ def write_page(out, public):
     page = [HEAD, LIVE, BUTTONS]
     for n, ((pr, run), jobs) in enumerate(itertools.groupby(folders, key=lambda d: tuple(number(d)[:2]))):
         jobs = [(d, (d / "about.txt").read_text(encoding="utf-8").splitlines(), pictures(d)) for d in jobs]
+        jobs.sort(key=lambda job: job_order(job[1]))
         count = sum(len(images) for _, _, images in jobs)
         page.append(f"<details id=run-{run}{' open' if n == 0 else ''}><summary>{html.escape(jobs[0][1][0])} <small>run {run} · {count} pictures{' · newest' if n == 0 else ''}</small></summary>"
                     f"<p class=links><a href='{WEB}/actions/runs/{run}'>Run on GitHub</a><a href='{WEB}/pull/{pr}'>Pull request {pr}</a></p>")
         for d, about, images in jobs:
             page.append(f"<details><summary>{html.escape(plain(about[1].removeprefix('Job: ')))} <small>{f'{len(images)} pictures' if images else 'the app'} · {d.name}</small></summary>"
                         f"<p class=links><a href='{html.escape(about[2])}'>Job on GitHub</a>" + "".join(f"<a href='{d.name}/{a.name}'>{a.name}</a>" for a in d.glob("*.apk")) + "</p>")
-            page += [f"<figure><a href='{d.name}/{i.name}'><img loading=lazy alt='{i.stem}' src='{d.name}/{i.name}'></a><figcaption>{i.stem}</figcaption></figure>" for i in images]
+            for part, group in itertools.groupby(images, key=lambda i: place(i)[0]):
+                page += [f"<h3>{PARTS[part]}</h3>"] if part else []
+                for i in group:
+                    _, number_, name = place(i)
+                    caption = f"{number_}. {name.replace('-', ' ').capitalize()}" if part else name
+                    page.append(f"<figure><a href='{d.name}/{i.name}'><img loading=lazy alt='{name}' src='{d.name}/{i.name}'></a><figcaption>{caption}</figcaption></figure>")
             page.append("</details>")
         page.append("</details>")
         if public and n == 0:  # addresses that never change, for the README
@@ -107,7 +133,7 @@ def write_page(out, public):
                 target = out / "latest" / re.sub(r"Android (\d+), .*", r"android-\1", plain(about[1].removeprefix("Job: ")))
                 target.mkdir(parents=True, exist_ok=True)
                 for i in images:
-                    shutil.copyfile(i, target / i.name)
+                    shutil.copyfile(i, target / f"{place(i)[2]}.png")
     (out / "index.html").write_text("\n".join(page), encoding="utf-8")
     print(f"{len(folders)} jobs in {out / 'index.html'}")
 
