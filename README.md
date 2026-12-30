@@ -253,7 +253,7 @@ To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
 
 | Read this | For |
 |---|---|
-| [Requirements](docs/REQUIREMENTS.md) | Exact behaviour and acceptance checks |
+| [Requirements and plan](docs/REQUIREMENTS.md) | Exact behaviour, what comes next, and the decisions so far |
 | [Design](docs/LOW_LEVEL_DESIGN.md) | How the app works inside |
 | [Build and test](docs/BUILDING.md) | Building online and installing on a phone |
 | [Contributing](CONTRIBUTING.md) | Folder guide and how to propose a change |
