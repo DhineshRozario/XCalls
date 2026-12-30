@@ -158,6 +158,7 @@ END
   open_app
 }
 home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
+in_front() { adb shell dumpsys activity activities | grep -m1 'ResumedActivity' | grep -c "$PKG"; } # 1 while Solace is on screen
 dark() { # the Rules tab in dark colours
   if [ "$sdk" -ge 30 ]; then adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app
   else # the Android 10 emulator stays light with that command, so use the choice in Solace
@@ -497,7 +498,18 @@ tap "Settings"; tap "Regions"; shot regions
 if [ "$sdk" -ge 31 ]; then # on the Android 10 emulator, this swipe does not open the list of apps
   home; adb shell input swipe 500 1900 500 300; sleep 2; tap "Solace" 1200; shot icon-menu
   tap "Widgets"; shot widget-choice
-  adb shell input draganddrop 540 1950 540 900 3000; sleep 3; shot widget; home
+  adb shell input draganddrop 540 1950 540 900 3000; sleep 3
+  adb shell input keyevent KEYCODE_BACK; sleep 1 # the home screen first offers to change the size
+  check "the widget is on the home screen" 1 "$(on_screen 'content-desc="Turn protection off"')"
+  tap "Turn protection off"
+  incoming "protection turned off in the widget" +447700900777 rings
+  home; tap "Turn protection on"
+  incoming "protection turned on in the widget" +447700900777 blocked
+  home; shot widget
+  open_app; home; tap "Protection is on" # the text in the widget
+  check "a touch on the widget opens Solace" 1 "$(in_front)"
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  check "Back then leaves Solace at once" 0 "$(in_front)"
 fi
 adb shell am start -W --activity-clear-task -a "$PKG.ADD_RULE" -n "$PKG/.MainActivity" >/dev/null; sleep 1
 check "the Add rule shortcut opens the form" 1 "$(on_screen 'text="Starts with"')"
