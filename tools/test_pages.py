@@ -137,7 +137,7 @@ button[aria-pressed=true]{background:var(--main);color:var(--card);border-color:
 figcaption{font-size:.8rem;text-align:center;color:var(--soft);margin-top:4px}.only10 [data-v="14"],.only14 [data-v="10"]{display:none}
 .failed{border-color:#c0392b}dialog{border:0;border-radius:14px;padding:14px;background:var(--card);color:inherit;text-align:center}dialog::backdrop{background:#000b}dialog img{max-height:84vh;max-width:88vw;display:block;margin:auto}
 </style>
-<h1>Solace in pictures</h1><p class=soft>Taken by the automatic tests on simulated phones, with sample numbers. <a href="https://dhineshrozario.github.io/XCalls/">Home</a> · <a href="https://dhineshrozario.github.io/XCalls/help/">Help</a> · <a href="%s">Project on GitHub</a></p>""".replace("%s", WEB)
+<h1>Solace in pictures</h1><p class=soft>Taken by the automatic tests on simulated phones, with sample numbers. <a href="https://dhineshrozario.github.io/solace/">Home</a> · <a href="https://dhineshrozario.github.io/solace/help/">Help</a> · <a href="%s">Project on GitHub</a></p>""".replace("%s", WEB)
 
 BAR = """<div class=bar><button data-only="" aria-pressed=true>Both versions</button><button data-only=only10 aria-pressed=false>Android 10</button><button data-only=only14 aria-pressed=false>Android 14</button>
 <span class=gap></span><button data-open=1>Open all</button><button data-open="">Close all</button></div>"""

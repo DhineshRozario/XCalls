@@ -93,7 +93,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /** Installed apps keep this address, so it must go on working. If the page moves, leave a redirect there. */
-internal const val HELP_URL = "https://dhineshrozario.github.io/XCalls/help/"
+internal const val HELP_URL = "https://dhineshrozario.github.io/solace/help/"
 internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md"
 internal const val LICENCES_URL = "https://github.com/DhineshRozario/XCalls/blob/main/THIRD_PARTY_NOTICES.md"
 

@@ -48,7 +48,7 @@ def page():
     body = re.sub(r"<p[^>]*>STEPS-HERE</p>", lambda _: STEPS, body)
     body = re.sub(r"<h2[^>]*>(.*?)</h2>", lambda m: f'<h2 id="{re.sub("[^a-z]+", "-", m[1].lower()).strip("-")}">{m[1]}</h2>', body)
     body = re.sub(r'href="(?!https?:|#|mailto:)', f'href="{FILES}', body)
-    body = body.replace('href="https://dhineshrozario.github.io/XCalls/', 'href="./')
+    body = body.replace('href="https://dhineshrozario.github.io/solace/', 'href="./')
     return body.replace('<h2 id="how-a-call', f'<h2 id="pictures">In pictures</h2><div class=gallery>{GALLERY}</div><p><a class="button light" href="pictures/">All pictures</a></p><h2 id="how-a-call', 1)
 
 

@@ -19,17 +19,17 @@
   <a href="#how-a-call-is-decided">How it works</a> &nbsp;·&nbsp;
   <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
-  <a href="https://dhineshrozario.github.io/XCalls/">Website</a> &nbsp;·&nbsp;
-  <a href="https://dhineshrozario.github.io/XCalls/help/">Help</a> &nbsp;·&nbsp;
+  <a href="https://dhineshrozario.github.io/solace/">Website</a> &nbsp;·&nbsp;
+  <a href="https://dhineshrozario.github.io/solace/help/">Help</a> &nbsp;·&nbsp;
   <a href="docs/BUILDING.md">Build it</a>
 </p>
 
 <table align="center">
   <tr>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-rules.png" alt="Rules tab: each rule silences or blocks and has its own switch" width="200"></td>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-dark.png" alt="Rules tab in dark mode" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-rules.png" alt="Rules tab: each rule silences or blocks and has its own switch" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-dark.png" alt="Rules tab in dark mode" width="200"></td>
   </tr>
   <tr>
     <td align="center"><b>Your rules</b></td>
@@ -42,12 +42,12 @@
 <details>
 <summary><b>Pictures from the latest test run</b></summary>
 <br>
-<p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/XCalls/pictures/">pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
+<p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/solace/pictures/">pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
 <p>
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rule-list.png" alt="Rules, one of them turned off" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rules-with-hours.png" alt="A country blocked at night" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/exceptions.png" alt="Exceptions" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/activity.png" alt="Checked calls" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/rule-list.png" alt="Rules, one of them turned off" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/rules-with-hours.png" alt="A country blocked at night" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/exceptions.png" alt="Exceptions" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/activity.png" alt="Checked calls" width="180">
 </p>
 </details>
 
@@ -173,7 +173,7 @@
       <ul>
         <li>Light, dark, or the same as your phone</li>
         <li>Close the sections you do not need; Solace remembers it</li>
-        <li><a href="https://dhineshrozario.github.io/XCalls/help/">Help</a> with examples, one tap away in Settings</li>
+        <li><a href="https://dhineshrozario.github.io/solace/help/">Help</a> with examples, one tap away in Settings</li>
       </ul>
     </td>
   </tr>
