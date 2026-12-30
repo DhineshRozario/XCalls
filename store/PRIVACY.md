@@ -1,9 +1,9 @@
 # Solace privacy policy
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 Solace is a call blocker for Android and iPhone. It blocks or silences incoming calls that match rules you create.
-This policy covers the Solace app. "The developer" is the person named as developer on its store page.
+This policy covers the Solace app. "The developer" is DR Services, as named on its store page.
 
 - Your rules and settings are stored only on your device.
 - On Android, the number of an incoming call is compared with your rules on the device.

@@ -21,6 +21,7 @@
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="https://dhineshrozario.github.io/solace/">Website</a> &nbsp;·&nbsp;
   <a href="https://dhineshrozario.github.io/solace/help/">Help</a> &nbsp;·&nbsp;
+  <a href="https://dhineshrozario.github.io/solace/contact/">Contact us</a> &nbsp;·&nbsp;
   <a href="docs/BUILDING.md">Build it</a>
 </p>
 
@@ -39,7 +40,7 @@
   </tr>
 </table>
 
-<details>
+<details open>
 <summary><b>Pictures from the latest test run</b></summary>
 <br>
 <p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/solace/pictures/">pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
@@ -117,6 +118,7 @@
         <li>People in your contacts always ring by default. Android 10 needs Contacts access for this</li>
         <li>You can choose to apply your rules to them too. This needs Contacts access; from Android 11, Solace cannot
           block a saved contact without it</li>
+        <li>To stop just one contact, add it as an exception set to <b>Block</b> or <b>Silence</b> <sub>r2.1</sub></li>
         <li>They are never treated as unknown callers</li>
       </ul>
     </td>
@@ -179,7 +181,7 @@
   </tr>
 </table>
 
-<details>
+<details open>
 <summary><b>How to write rules</b></summary>
 <br>
 
@@ -230,7 +232,7 @@ pattern, then ring over block, and block over silence. Outgoing calls are never 
 - **Contacts access is optional**, and contacts are only looked up on the phone. You can choose one contact for an exception without it.
 - The Google Play Store app does the update check. Your rules, numbers and history are not part of it.
 
-Read the full [privacy policy](store/PRIVACY.md).
+Read the full [privacy policy](https://dhineshrozario.github.io/solace/privacy/).
 
 ## Get started
 
@@ -255,8 +257,8 @@ To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
 | [Design](docs/LOW_LEVEL_DESIGN.md) | How the app works inside |
 | [Build and test](docs/BUILDING.md) | Building online and installing on a phone |
 | [Contributing](CONTRIBUTING.md) | Folder guide and how to propose a change |
-| [Security](SECURITY.md) | Reporting a problem privately |
+| [Security](https://dhineshrozario.github.io/solace/security/) | Reporting a problem privately |
 
 Solace is written in Kotlin with Jetpack Compose. Released under the
 [MIT license](LICENSE). Libraries keep
-their own licences, listed in the [third-party notices](THIRD_PARTY_NOTICES.md).
+their own licences, listed in the [third-party notices](https://dhineshrozario.github.io/solace/licences/).
