@@ -21,6 +21,52 @@ PARTS = {  # of the tests, in the same order as tools/ci_tests.sh runs them; pic
     "upgrade": "Update from r1.0", "first-region": "First choice of a region",
 }
 
+DETAILS = {  # what to look at in each picture
+    "first-launch": "First start: protection is off, and Solace asks for your region",
+    "protection-turned-on": "Protection was just turned on. There are no rules yet, and Solace still asks for your region",
+    "rules-before-the-test": "Four sample rules: two numbers, a range and a pattern",
+    "form-number": "New rule for one phone number",
+    "form-range": "New rule for a range, from a first to a last number",
+    "form-starts-with": "New rule for numbers that start with 0333",
+    "form-country": "New rule for a whole country",
+    "form-pattern": "New rule with a pattern",
+    "all-types": "The list with one rule of each type",
+    "calls-of-all-types": "Activity after a test call for each type of rule",
+    "new-exception": "New exception, still empty",
+    "choose-contact": "Android's own list to choose one contact",
+    "chosen-contact": "The chosen contact is filled in and will always ring",
+    "exceptions": "Exceptions tab with that contact",
+    "rule-list": "Protection is on, with seven sample rules. One of them is turned off",
+    "other-callers": "End of the Rules tab: what happens to unknown and hidden callers",
+    "unknown-callers": "Choosing Silence for unknown callers, with a warning",
+    "activity": "Activity with one blocked call",
+    "settings": "Settings, upper part: calls and history",
+    "test": "Testing a number, before typing one",
+    "settings-end": "Settings, lower part: permissions, version and appearance",
+    "add-rule": "New rule, still empty",
+    "country-at-night": "New rule that blocks a whole country, only at certain hours",
+    "rules-with-hours": "That rule in the list, with its hours",
+    "dark": "Rules tab in dark mode",
+    "two-regions": "Two regions in use: each rule says which country it belongs to",
+    "number-which-region": "With two regions, a number without a country code needs one of them",
+    "regions": "Choosing your regions in Settings",
+    "show-rules": "Rules: one blocks, one silences",
+    "show-activity": "Activity: one caller blocked twice, one silenced",
+    "show-settings": "Settings",
+    "show-test": "Testing a number: a rule would silence it",
+    "show-unknown": "Choice for unknown callers",
+    "show-add-rule": "New rule that silences numbers with the same first digits",
+    "show-dark": "Rules in dark mode",
+    "groups": "Choosing contact groups that always ring",
+    "protection-off": "Protection is off: every call rings",
+    "notification-permission": "Android asks before Solace may show notifications",
+    "notification": "The silent notification after a stopped call",
+    "after-upgrade": "Rules from r1.0 after the update",
+    "first-choice": "First choice of a region, with rules from r1.0",
+}
+OLD_NAMES = {"2-protection-on": "protection-turned-on", "3-rules": "rules-before-the-test",  # until 30 December 2026
+             "4-protection-on": "rule-list", "19-rule-region": "number-which-region"}
+
 
 def gh(*args):
     done = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=300)
@@ -75,7 +121,7 @@ HEAD = """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport c
 :root{color-scheme:light dark}body{font-family:system-ui,sans-serif;margin:24px;max-width:1500px}
 details{border:1px solid #8886;border-radius:10px;margin:12px 0;padding:0 16px}details details{margin:10px 0}
 summary{cursor:pointer;padding:12px 0;font-weight:600}summary small,li small{font-weight:400;opacity:.75}.links a{margin-right:18px}
-figure{display:inline-block;margin:8px;vertical-align:top;width:220px}img{width:220px;border:1px solid #8886}figcaption{font-size:13px}</style>
+figure{display:inline-block;margin:8px;vertical-align:top;width:220px}img{width:220px;border:1px solid #8886}figcaption{font-size:14px;line-height:1.35;margin-top:4px}</style>
 <h1>Solace test pictures</h1><p>Taken by the automatic tests on simulated phones, with sample numbers. <a href="https://dhineshrozario.github.io/XCalls/help/">Solace help</a> · <a href="%s">Project on GitHub</a></p>""" % WEB
 
 # The list comes from GitHub when the page is opened. Pictures cannot: GitHub gives them only to people who are signed in.
@@ -124,7 +170,8 @@ def write_page(out, public):
                 page += [f"<h3>{PARTS[part]}</h3>"] if part else []
                 for i in group:
                     _, number_, name = place(i)
-                    caption = f"{number_}. {name.replace('-', ' ').capitalize()}" if part else name
+                    plain_name = OLD_NAMES.get(name) or re.sub(r"^\d+-", "", name)
+                    caption = f"{number_}. " * bool(number_) + DETAILS.get(plain_name, plain_name.replace("-", " ").capitalize())
                     page.append(f"<figure><a href='{d.name}/{i.name}'><img loading=lazy alt='{name}' src='{d.name}/{i.name}'></a><figcaption>{caption}</figcaption></figure>")
             page.append("</details>")
         page.append("</details>")
