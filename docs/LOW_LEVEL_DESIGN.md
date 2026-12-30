@@ -1,6 +1,6 @@
 # Solace: Low-Level Design
 
-Describes version 1.0.0 for Android.
+Describes version r2.2 for Android.
 
 ## 1. Scope
 Solace rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive

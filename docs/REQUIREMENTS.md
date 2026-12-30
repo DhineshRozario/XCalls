@@ -23,18 +23,23 @@ Every feature is checked against this one.
 | **r1.0** | Block a number, a range or a pattern. Activity and number test | Released to testers |
 | **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
 | **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | In review for the closed test |
-| **1.0.0** | The first version for everyone: shortcuts, widget, links to the website | Next. For testers first, then production |
+| **r2.2** | Shortcuts, widget, links to the website | Next, for testers |
+| **1.0.0** | The first official release: the tested r2.2 and any fixes | Production, after r2.2 |
 | **1.1.0** | Voicemail for blocked callers | Planned |
 | **1.2.0** | Optional backup to the user's own Google account | Planned |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
 | **iPhone** | The same features, as far as iOS allows them | Later, no date |
 
-### 1.0.0: the first version for everyone
+### r2.2: for testers
 
 - [x] HOME-01: shortcuts on the launcher icon
 - [x] HOME-02: home screen widget
 - [x] WEB-09: the privacy policy and licences open on the website, and Settings has a **Contact us** link
 - [ ] Testers use it for some days in the closed test
+
+### 1.0.0: the first official release
+
+- [ ] Problems found in r2.2 are fixed, and the last test version is the same code as 1.0.0
 - [ ] New store screenshots and description
 - [ ] Google gives production access. It needs 12 testers for 14 days in a row, so not before 12 January 2027
 - [ ] On that day: remove the "closed test" notes and the version marks from the README, help and website. Nobody new has
@@ -129,14 +134,14 @@ Every feature is checked against this one.
 - An arrow marks everything that collapses, also a repeated caller in Activity. A cross removes a card for good.
 - The notice about Contacts access (PERM-02) has both.
 
-### HOME-01 — Shortcuts on the icon (1.0.0)
+### HOME-01 — Shortcuts on the icon (r2.2)
 
 - A long press on the Solace icon offers Add rule, Add exception, Test a number and Activity. Launchers show at most four.
 - Each opens its form or tab at once. On a new phone, the first question about the region comes before it.
 - Turning the phone, or coming back from the recent apps, does not open the form again.
 - No shortcut changes anything by itself.
 
-### HOME-02 — Home screen widget (1.0.0)
+### HOME-02 — Home screen widget (r2.2)
 
 - It shows whether calls are really being checked: protection on, and the Android role held. A symbol and words say so,
   not only a colour.
@@ -457,7 +462,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | Backup moves from r2.1 to r2.3, voicemail is r2.2 | Backup needs internet access and new store answers |
 | 30 Dec 2026 | The package name stays `io.github.dhineshrozario.xcalls`. Everything people see is named Solace | A new package name would be a new app, and testers would have to start again |
 | 30 Dec 2026 | The company name is DR Services everywhere | |
-| 30 Dec 2026 | The first version for everyone is 1.0.0, then 1.1.0 and 1.2.0. The names r1.0 to r2.1 stay for the test versions | A usual version number for the public. Google Play goes by the build number, which keeps rising |
+| 30 Dec 2026 | The production release is 1.0.0, the first official one, then 1.1.0 and 1.2.0. Test versions before it keep names like r2.2 | A fix found in testing must not use up the number 1.0.0. Google Play goes by the build number, which keeps rising |
 
 ### Project
 
