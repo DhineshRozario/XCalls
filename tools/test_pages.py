@@ -9,7 +9,7 @@ Needs the GitHub command line, signed in. One folder per job: <pull request>_<ru
 """
 import argparse, concurrent.futures, html, itertools, json, pathlib, re, shutil, subprocess, tempfile
 
-REPO = "DhineshRozario/XCalls"
+REPO = "DhineshRozario/solace"
 WEB = f"https://github.com/{REPO}"
 PUBLIC = ("pictures", "rules")  # groups with example numbers only; older runs have other groups
 ANDROID = {"29": "10", "34": "14"}  # Android's own number for each version

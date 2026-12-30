@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml"><img src="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml/badge.svg?branch=main" alt="Android build status"></a>
+  <a href="https://github.com/DhineshRozario/solace/actions/workflows/android.yml"><img src="https://github.com/DhineshRozario/solace/actions/workflows/android.yml/badge.svg?branch=main" alt="Android build status"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-1F2A5C" alt="Android 10 or newer">
   <img src="https://img.shields.io/badge/internet%20permission-none-2E7D4F" alt="No internet permission on Android">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FF6B57" alt="MIT license"></a>

@@ -18,10 +18,10 @@ gh auth login
 ## 2. Get the code
 Open PowerShell in the folder where you keep your projects:
 ```powershell
-gh repo clone DhineshRozario/XCalls
-cd XCalls
+gh repo clone DhineshRozario/solace
+cd solace
 ```
-To update it later, run `git pull` inside the `XCalls` folder.
+To update it later, run `git pull` inside the `solace` folder.
 
 ## 3. Build the Android app online
 ```powershell

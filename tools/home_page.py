@@ -8,7 +8,7 @@ Needs the GitHub command line, signed in: GitHub turns the README into HTML.
 import json, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FILES = "https://github.com/DhineshRozario/XCalls/blob/main/"
+FILES = "https://github.com/DhineshRozario/solace/blob/main/"
 # The README draws this as a chart, which only GitHub can show. Keep the same order.
 STEPS = """<p>The first step that applies decides. If anything goes wrong, the call rings.</p><ol class=steps>
 <li><b>Protection is off:</b> the call rings.</li>
