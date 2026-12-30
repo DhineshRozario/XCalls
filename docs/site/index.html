@@ -10,20 +10,8 @@
 <meta property="og:image" content="https://raw.githubusercontent.com/DhineshRozario/solace/main/store/images/feature-graphic-1024x500.png">
 <link rel="icon" href="icon.png">
 <!-- Everything between two comment marks in capitals comes from the README, see tools/home_page.py. -->
+<link rel="stylesheet" href="site.css">
 <style>
-:root{color-scheme:light dark;--page:#fff;--tint:#eceffc;--line:#d3d9f0;--ink:#171b33;--soft:#505876;--navy:#1f2a5c;--link:#2b3a86;--coral:#ff6b57;--stop:#b93423;--quiet:#7a5200;--ring:#17683a}
-@media(prefers-color-scheme:dark){:root{--page:#10142b;--tint:#181e3f;--line:#333c6b;--ink:#eef0fb;--soft:#b2b9d9;--link:#bcc7ff;--stop:#ff9a8b;--quiet:#f3c46b;--ring:#83dba6}}
-*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--page);color:var(--ink);font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;letter-spacing:-.015em}h2{font-size:clamp(1.8rem,3.6vw,2.7rem);margin-bottom:16px}h3{font-size:1.2rem;letter-spacing:0}
-p{margin:0 0 16px;max-width:66ch}a{color:var(--link)}img{max-width:100%;display:block}:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:6px}
-.band{padding:clamp(52px,6.5vw,88px) max(20px,calc((100vw - 1180px)/2))}.tint{background:var(--tint)}.lead{font-size:1.15rem;color:var(--soft)}
-.night{background:#1f2a5c;color:#fff;--soft:#ccd3f3;--link:#fff;--line:#45518c}
-nav{position:sticky;top:0;z-index:5;background:#1f2a5c;color:#fff}nav>div{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:4px 24px}@media(min-width:1220px){nav>div{padding-inline:0}}
-nav a{color:#dfe4fb;text-decoration:none;font-size:.98rem;padding:8px 0}nav a:hover{color:#fff;text-decoration:underline}nav .brand{display:flex;gap:10px;align-items:center;margin-right:auto;font-weight:700;font-size:1.2rem;color:#fff}nav img{border-radius:9px}#links{display:flex;gap:4px 24px}
-#menu{display:none;align-items:center;gap:8px;font:inherit;font-weight:650;color:#fff;background:#33407f;border:0;border-radius:99px;padding:9px 18px 9px 14px;cursor:pointer}
-#up{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:6px;padding:12px 18px 12px 14px;border-radius:99px;background:#1f2a5c;color:#fff;font-weight:650;text-decoration:none;border:2px solid #8f9ddb;box-shadow:0 8px 22px -6px #060a2099}#up[hidden]{display:none}
-.button{display:inline-block;background:var(--coral);color:#1b1230;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:99px;margin:0 10px 12px 0}.button.line{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}.button:hover{filter:brightness(1.08)}
 .phone{width:100%;max-width:268px;height:auto;border-radius:32px;border:7px solid #0b0f24;box-shadow:0 0 0 1.5px #56619a,0 24px 50px -18px #060a2099;background:#0b0f24}
 
 .hero{position:relative;overflow:hidden;background:linear-gradient(#141b42,#26336f 62%,#43508f);padding-block:0}
@@ -40,7 +28,6 @@ nav a{color:#dfe4fb;text-decoration:none;font-size:.98rem;padding:8px 0}nav a:ho
 .day p{position:relative;height:1.6em;font-size:.9rem;color:var(--soft);margin:6px 0 16px;max-width:none}.day i{position:absolute;font-style:normal;transform:translateX(-50%)}
 .ways{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin:36px 0 0;padding:0;list-style:none}.ways .phone{max-width:none;border-width:5px;border-radius:24px;margin-bottom:18px}.ways p{font-size:.98rem;margin:6px 0 0;color:var(--soft)}.ways code{white-space:nowrap}.four{grid-template-columns:repeat(4,1fr);gap:36px;margin-top:20px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px;border-top:1px solid var(--line);padding-top:22px}.pair p{margin:6px 0 0;color:var(--soft)}
-code{background:var(--tint);border-radius:6px;padding:1px 6px;font-size:.92em;overflow-wrap:anywhere}.tint code{background:var(--page)}
 
 .demo{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(28px,5vw,64px);margin-top:32px;align-items:start}.callers{display:grid;gap:10px}
 .callers button{font:inherit;text-align:left;color:var(--ink);background:var(--page);border:2px solid var(--line);border-radius:16px;padding:12px 18px;cursor:pointer;line-height:1.4}.callers button b{display:block}.callers button span{color:var(--soft);font-size:.95rem}.callers button[aria-pressed=true]{border-color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral)}
@@ -51,24 +38,18 @@ code{background:var(--tint);border-radius:6px;padding:1px 6px;font-size:.92em;ov
 
 .zero{display:grid;grid-template-columns:auto 1fr;gap:clamp(28px,6vw,84px);align-items:center}.zero svg{width:clamp(150px,24vw,280px)}.zero ul{padding-left:1.15em;margin:0 0 18px}.zero li{margin:8px 0}
 .features{columns:3 300px;column-gap:48px;margin-top:32px}.features>div{break-inside:avoid;padding:18px 0 22px;border-top:2px solid var(--line)}.features ul{margin:10px 0 0;padding-left:1.1em}.features li{margin:6px 0}
-sub{background:var(--coral);color:#1b1230;border-radius:6px;padding:1px 7px;font-size:.75rem;font-weight:650;vertical-align:2px;line-height:1.5;white-space:nowrap}
 .status{border:0;padding:0;margin:0}.status p{color:var(--soft)}
-.table{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 18px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .start ol{list-style:none;counter-reset:g;padding:0;margin:32px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.start ol li{counter-increment:g}.start ol li:before{content:counter(g);display:block;font-size:3.4rem;font-weight:750;line-height:1.1;color:var(--coral)}
 .start blockquote{margin:0 0 22px;padding:20px 26px;border-radius:18px;background:var(--navy);color:#fff}.start blockquote p{margin:0;max-width:none}
 .ask{display:grid;grid-template-columns:1fr 1.7fr;gap:clamp(28px,5vw,64px)}details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font-weight:650;font-size:1.08rem}details p{margin:12px 0 0;color:var(--soft)}
-footer{padding-block:56px!important}footer .cols{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:20px}footer h2{margin-bottom:20px}
 @media(max-width:1100px){.moon{display:none}}
-@media(max-width:940px){.ways{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 14px}.ways li{flex:0 0 218px;scroll-snap-align:center}.facts{grid-template-columns:repeat(2,1fr)}.start ol{grid-template-columns:1fr 1fr}#menu{display:flex}#links{display:none;position:absolute;inset:100% 0 auto;flex-direction:column;gap:0;background:#1f2a5c;border-top:1px solid #45518c;padding:6px 20px 14px;box-shadow:0 18px 30px -12px #060a2099}#links.open{display:flex}#links a{padding:13px 0;font-size:1.1rem;border-bottom:1px solid #33407f}#links a:last-child{border:0}.ask{grid-template-columns:1fr}}
+@media(max-width:940px){.ways{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 14px}.ways li{flex:0 0 218px;scroll-snap-align:center}.facts{grid-template-columns:repeat(2,1fr)}.start ol{grid-template-columns:1fr 1fr}.ask{grid-template-columns:1fr}}
 @media(max-width:760px){.hero .in,.two,.two.flip,.demo,.zero{grid-template-columns:1fr}.two.flip>:first-child{order:0}.hero .in{padding-block:44px 0;gap:36px}.scene{height:430px;padding:0}.call.a{left:0;top:45%}.call.b{top:67%}.three{grid-template-columns:1fr}.three .phone{aspect-ratio:9/12;object-fit:cover;object-position:top}.three .low{object-position:bottom}}
 @media(max-width:480px){.start ol,.pair{grid-template-columns:1fr}.day div{font-size:.82rem}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#sky use{animation:none}}
+@media(prefers-reduced-motion:reduce){#sky use{animation:none}}
 </style>
 
-<nav><div><a class="brand" href="#top"><img src="icon.png" width="36" height="36" alt="">Solace</a>
-<button id="menu" type="button" aria-expanded="false" aria-controls="links"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
-<div id="links"><a href="#rules">Rules</a><a href="#how-a-call-is-decided">How it works</a><a href="#privacy">Privacy</a><a href="#features">Features</a><a href="#get-started">Get started</a><a href="help/">Help</a><a href="contact/">Contact</a></div></div></nav>
-<a id="up" href="#top" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Top</a>
+<!--BAR-->
 
 <main id="top">
 <section class="band night hero">
@@ -166,7 +147,8 @@ footer{padding-block:56px!important}footer .cols{display:flex;flex-wrap:wrap;gap
 </main>
 
 <footer class="band night"><h2>Sleep well. Solace has the phone.</h2><a class="button" href="#get-started">Get started</a><a class="button line" href="help/">Read the help page</a>
-<div class="cols"><a href="contact/">Contact us</a><a href="pictures/">All screens</a><a href="privacy/">Privacy policy</a><a href="security/">Security</a><a href="licences/">Licences</a><a href="https://github.com/DhineshRozario/solace">Source code</a><a href="mailto:contactdrexpo@gmail.com">contactdrexpo@gmail.com</a><span>© 2026 DR Services</span></div></footer>
+<!--LINKS--></footer>
+<script src="site.js"></script>
 
 <script>{
 // Who calls, when, the step that decides (as numbered in the list), the result and why.
@@ -204,12 +186,5 @@ const drawStars = () => {
   }).join("");
 };
 drawStars(); addEventListener("resize", drawStars);
-// The menu on small screens, and the way back to the top.
-const menu = document.getElementById("menu"), links = document.getElementById("links"), up = document.getElementById("up");
-const showMenu = open => { links.classList.toggle("open", open); menu.setAttribute("aria-expanded", open); };
-menu.onclick = () => showMenu(!links.classList.contains("open"));
-document.addEventListener("click", e => { if (!menu.contains(e.target)) showMenu(false); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") showMenu(false); });
-const scrolled = () => { up.hidden = scrollY < 500; }; scrolled(); addEventListener("scroll", scrolled, { passive: true });
 }</script>
 </html>

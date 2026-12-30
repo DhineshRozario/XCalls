@@ -124,26 +124,27 @@ def fetch(out, pr, run, title, apps):
         list(pool.map(one, wanted))
 
 
-HEAD = """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Solace in pictures</title><style>
+HEAD = """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Screens - Solace</title><link rel=icon href=../icon.png><link rel=stylesheet href=../site.css><style>
 :root{color-scheme:light dark;--card:#fff;--page:#f4f5fa;--line:#d9dbe6;--soft:#5b6072;--main:#1f2a5c;--chip:#e3e7ff}
 @media(prefers-color-scheme:dark){:root{--card:#1b1d27;--page:#11121a;--line:#333748;--soft:#a5abc0;--main:#c3cbff;--chip:#2a3052}}
-*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:28px 20px 60px;max-width:1240px;background:var(--page)}
-h1{margin:0;font-size:2rem}a{color:var(--main)}.soft,small{color:var(--soft);font-weight:400}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;margin:0;background:var(--page)}main{margin:0 auto;padding:28px 20px 60px;max-width:1220px}
+h1{margin:0;font-size:2rem}main h2{font-size:1.5rem;margin:22px 0 6px}main p{max-width:none}a{color:var(--main)}.soft,small{color:var(--soft);font-weight:400}
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden}
 summary{cursor:pointer;padding:14px 18px;font-weight:650;font-size:1.08rem}summary small{float:right;font-size:.85rem;margin-top:3px}
 summary:hover{background:var(--chip)}.in{padding:2px 18px 18px}.old,.live{background:none}.old .in>details{margin:10px 0}
-.bar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;background:var(--page)}
-button{font:inherit;font-size:.92rem;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:inherit;cursor:pointer}
-button[aria-pressed=true]{background:var(--main);color:var(--card);border-color:var(--main)}.gap{flex:1}
+.choice{position:sticky;top:var(--under,0);z-index:1;display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;background:var(--page)}@media(max-width:760px){.choice{position:static}}
+main button{font:inherit;font-size:.92rem;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:inherit;cursor:pointer}
+main button[aria-pressed=true]{background:var(--main);color:var(--card);border-color:var(--main)}.gap{flex:1}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
 .card{border:1px solid var(--line);border-radius:12px;padding:14px}.card h3{margin:0;font-size:1rem}.card p{margin:2px 0 12px;font-size:.92rem;color:var(--soft);min-height:2.8em}
 .pair{display:flex;gap:12px}figure{margin:0;flex:1;max-width:190px}figure img{width:100%;display:block;border:1px solid var(--line);border-radius:10px;cursor:zoom-in}
 figcaption{font-size:.8rem;text-align:center;color:var(--soft);margin-top:4px}.only10 [data-v="14"],.only14 [data-v="10"]{display:none}
 .failed{border-color:#c0392b}dialog{border:0;border-radius:14px;padding:14px;background:var(--card);color:inherit;text-align:center}dialog::backdrop{background:#000b}dialog img{max-height:84vh;max-width:88vw;display:block;margin:auto}
 </style>
-<h1>Solace in pictures</h1><p class=soft>Taken by the automatic tests on simulated phones, with sample numbers. <a href="https://dhineshrozario.github.io/solace/">Home</a> · <a href="https://dhineshrozario.github.io/solace/help/">Help</a> · <a href="%s">Project on GitHub</a></p>""".replace("%s", WEB)
+<!--BAR--><main id=top>
+<h1>Solace in pictures</h1><p class=soft>Taken by the automatic tests on simulated phones, with sample numbers.</p>"""
 
-BAR = """<div class=bar><button data-only="" aria-pressed=true>Both versions</button><button data-only=only10 aria-pressed=false>Android 10</button><button data-only=only14 aria-pressed=false>Android 14</button>
+BAR = """<div class=choice><button data-only="" aria-pressed=true>Both versions</button><button data-only=only10 aria-pressed=false>Android 10</button><button data-only=only14 aria-pressed=false>Android 14</button>
 <span class=gap></span><button data-open=1>Open all</button><button data-open="">Close all</button></div>"""
 
 # The list comes from GitHub when the page is opened. Pictures cannot: GitHub gives them only to people who are signed in.
@@ -157,7 +158,7 @@ box.onclick=()=>box.close();
 fetch('https://api.github.com/repos/%s/actions/workflows/android.yml/runs?branch=main&event=push&per_page=8').then(r=>r.ok?r.json():Promise.reject()).then(d=>{
 const ul=document.querySelector('#live ul');for(const r of d.workflow_runs){const li=document.createElement('li'),a=document.createElement('a'),s=document.createElement('small');
 a.href=r.html_url;a.textContent=r.display_title;s.textContent=' '+(r.status==='completed'?(r.conclusion==='success'?'✅ passed':'❌ '+r.conclusion):'⏳ running')+' · '+new Date(r.run_started_at).toLocaleString();
-li.append(a,s);ul.append(li)}document.getElementById('live').hidden=!ul.children.length}).catch(()=>{})</script>""" % REPO
+li.append(a,s);ul.append(li)}document.getElementById('live').hidden=!ul.children.length}).catch(()=>{})</script></main><footer class="band night"><!--LINKS--></footer><script src=../site.js></script>""" % REPO
 
 
 def name_of(picture):

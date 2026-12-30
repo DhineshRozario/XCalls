@@ -1,29 +1,5 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Solace help</title>
-<meta name="description" content="How to set up Solace, the Android call blocker, and which rules help with which unwanted calls.">
-<style>
-:root{color-scheme:light dark;--line:#8885;--soft:#8881;--accent:#1f2a5c}
-@media(prefers-color-scheme:dark){:root{--accent:#bcc4ff}}
-body{font:17px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 20px 60px}
-h1{font-size:2rem;line-height:1.2;margin:.2em 0}h2{margin-top:2.2em;padding-top:.6em;border-top:1px solid var(--line)}h3{margin-top:1.6em}
-a{color:var(--accent)}nav{background:var(--soft);border-radius:12px;padding:12px 20px}nav ul{margin:.3em 0;padding-left:1.2em}
-li{margin:.3em 0}small.new{border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap;font-weight:400;font-size:.75rem}
-table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left;vertical-align:top}
-.note{border-left:4px solid var(--accent);background:var(--soft);padding:10px 16px;border-radius:0 10px 10px 0}
-.pictures{display:flex;gap:16px;overflow-x:auto}figure{margin:12px 0;flex:0 0 210px}figure img{width:210px;border:1px solid var(--line);border-radius:12px}figcaption{font-size:.85rem}
-</style>
-
-<p><a href="../">Solace</a> · <a href="../pictures/">Pictures</a> · <a href="../contact/">Contact us</a></p>
-<h1>Solace help</h1>
-<p>Solace blocks or silences unwanted calls on Android 10 and newer. It has no account and no internet access, and your
-rules stay on your phone.</p>
-<p><small class="new">r2.1</small> and <small class="new">r2.2</small> mark what comes with those versions. Your version is in the app under
-<b>Settings</b>, in the <b>App</b> section.</p>
-
-<nav><b>On this page</b>
+<div class="guide">
+<nav class="toc" aria-label="On this page"><b>On this page</b>
 <ul>
 <li><a href="#setup">Set up Solace</a></li>
 <li><a href="#rules">Which rule do I need?</a></li>
@@ -37,6 +13,10 @@ rules stay on your phone.</p>
 <li><a href="#problems">If something does not work</a></li>
 <li><a href="#contact">Ask a question</a></li>
 </ul></nav>
+<div class="text">
+<p><small class="new">r2.1</small> and <small class="new">r2.2</small> mark what comes with those versions. Your version is in the app under
+<b>Settings</b>, in the <b>App</b> section.</p>
+
 
 <h2 id="setup">Set up Solace</h2>
 <ol>
@@ -55,14 +35,14 @@ rules stay on your phone.</p>
 </div>
 
 <h2 id="rules">Which rule do I need?</h2>
-<table>
+<div class="table"><table>
 <tr><th>To stop</th><th>Choose</th><th>Example</th></tr>
 <tr><td>One caller</td><td><b>Number</b></td><td>07700 900123</td></tr>
 <tr><td>A block of numbers</td><td><b>Range</b></td><td>020 7946 0000 to 020 7946 0999</td></tr>
 <tr><td>Numbers that begin the same way</td><td><b>Starts with</b></td><td>0845</td></tr>
 <tr><td>A whole country <small class="new">r2.1</small></td><td><b>Country</b></td><td>India +91</td></tr>
 <tr><td>Anything more special</td><td><b>Pattern</b>, a regular expression</td><td>0845.*</td></tr>
-</table>
+</table></div>
 <p>For each rule, choose what happens:</p>
 <ul>
 <li><b>Block</b>: the call is rejected and your phone does not ring.</li>
@@ -134,11 +114,11 @@ See <a href="#contacts">Your saved contacts</a>.</li>
 
 <h2 id="contacts">Your saved contacts</h2>
 <p>What a rule does to a saved contact depends on your Android version and on whether you allow Contacts access:</p>
-<table>
+<div class="table"><table>
 <tr><th></th><th>Without Contacts access</th><th>With Contacts access</th></tr>
 <tr><td><b>Android 10</b></td><td>A rule can also stop a contact</td><td rowspan="2">Contacts ring, unless you turn on <b>Apply rules to saved contacts</b> in Settings</td></tr>
 <tr><td><b>Android 11 and newer</b></td><td>Contacts always ring</td></tr>
-</table>
+</table></div>
 <h3 id="block-contact">Block a saved contact</h3>
 <p>Contacts ring by default, so that a rule for a country or a range never stops someone you know. You can change that:</p>
 <ul>
@@ -197,4 +177,4 @@ Solace updates it at once.</p>
 <h2 id="contact">Ask a question</h2>
 <p>Write to <a href="mailto:contactdrexpo@gmail.com">contactdrexpo@gmail.com</a> with your Solace version, your Android version and what
 happened. Please leave out real phone numbers of other people. The <a href="../contact/">contact page</a> has everything else.</p>
-</html>
+</div></div>

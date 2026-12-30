@@ -1,0 +1,21 @@
+/* What every page of the website shares: colours, text, the bar at the top, buttons and the footer. */
+@view-transition{navigation:auto}
+:root{color-scheme:light dark;--under:71px;--page:#fff;--tint:#eceffc;--line:#d3d9f0;--ink:#171b33;--soft:#505876;--navy:#1f2a5c;--link:#2b3a86;--coral:#ff6b57;--stop:#b93423;--quiet:#7a5200;--ring:#17683a}
+@media(prefers-color-scheme:dark){:root{--page:#10142b;--tint:#181e3f;--line:#333c6b;--ink:#eef0fb;--soft:#b2b9d9;--link:#bcc7ff;--stop:#ff9a8b;--quiet:#f3c46b;--ring:#83dba6}}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;letter-spacing:-.015em}h2{font-size:clamp(1.8rem,3.6vw,2.7rem);margin-bottom:16px}h3{font-size:1.2rem;letter-spacing:0}
+p{margin:0 0 16px;max-width:66ch}a{color:var(--link)}img{max-width:100%;display:block}:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:6px}
+.band{padding:clamp(52px,6.5vw,88px) max(20px,calc((100vw - 1180px)/2))}.tint{background:var(--tint)}.lead{font-size:1.15rem;color:var(--soft)}
+.night{background:#1f2a5c;color:#fff;--soft:#ccd3f3;--link:#fff;--line:#45518c}
+.bar{position:sticky;top:0;z-index:5;background:#1f2a5c;color:#fff}.bar>div{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:4px 24px}@media(min-width:1220px){.bar>div{padding-inline:0}}
+.bar a{color:#dfe4fb;text-decoration:none;font-size:.98rem;padding:8px 0}.bar a:hover{color:#fff;text-decoration:underline}.bar .brand{display:flex;gap:10px;align-items:center;margin-right:auto;font-weight:700;font-size:1.2rem;color:#fff}.bar img{border-radius:9px}#links{display:flex;gap:4px 24px}.bar a[aria-current]{color:#fff;box-shadow:inset 0 -3px var(--coral)}.bar .go{background:var(--coral);color:#1b1230;font-weight:700;border-radius:99px;padding:7px 18px}.bar .go:hover{color:#1b1230}#links{align-items:center}
+#menu{display:none;align-items:center;gap:8px;font:inherit;font-weight:650;color:#fff;background:#33407f;border:0;border-radius:99px;padding:9px 18px 9px 14px;cursor:pointer}
+#up{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:6px;padding:12px 18px 12px 14px;border-radius:99px;background:#1f2a5c;color:#fff;font-weight:650;text-decoration:none;border:2px solid #8f9ddb;box-shadow:0 8px 22px -6px #060a2099}#up[hidden]{display:none}
+.button{display:inline-block;background:var(--coral);color:#1b1230;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:99px;margin:0 10px 12px 0}.button.line{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}.button:hover{filter:brightness(1.08)}
+code{background:var(--tint);border-radius:6px;padding:1px 6px;font-size:.92em;overflow-wrap:anywhere}.tint code{background:var(--page)}
+sub{background:var(--coral);color:#1b1230;border-radius:6px;padding:1px 7px;font-size:.75rem;font-weight:650;vertical-align:2px;line-height:1.5;white-space:nowrap}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 18px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+footer{padding-block:56px!important}footer .cols{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:20px}footer h2{margin-bottom:20px}
+@media(max-width:1020px){#menu{display:flex}#links{display:none;position:absolute;inset:100% 0 auto;flex-direction:column;gap:0;align-items:stretch;background:#1f2a5c;border-top:1px solid #45518c;padding:6px 20px 14px;box-shadow:0 18px 30px -12px #060a2099}#links.open{display:flex}#links a{padding:13px 0;font-size:1.1rem;border-bottom:1px solid #33407f}#links .go{border:0;margin-top:14px;padding:11px 18px;text-align:center}.bar a[aria-current]{box-shadow:none;color:#ffb3a7}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}@view-transition{navigation:none}}
