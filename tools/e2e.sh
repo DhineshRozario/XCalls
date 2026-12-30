@@ -496,10 +496,17 @@ tap "Settings"; tap "Regions"; shot regions
 # Outside Solace: a long press on its icon. The pictures depend on the emulator's own home screen, the check does not.
 if [ "$sdk" -ge 31 ]; then # on the Android 10 emulator, this swipe does not open the list of apps
   home; adb shell input swipe 500 1900 500 300; sleep 2; tap "Solace" 1200; shot icon-menu
-  tap "Widgets"; shot widget-choice; home
+  tap "Widgets"; shot widget-choice
+  adb shell input draganddrop 540 1950 540 900 3000; sleep 3; shot widget; home
 fi
 adb shell am start -W --activity-clear-task -a "$PKG.ADD_RULE" -n "$PKG/.MainActivity" >/dev/null; sleep 1
 check "the Add rule shortcut opens the form" 1 "$(on_screen 'text="Starts with"')"
+# Opening Solace again, from the icon, the widget or a notification, must not leave a second one behind it.
+copies() { adb shell dumpsys activity activities | grep -c "Hist .*$PKG/.MainActivity"; }
+home; adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$PKG/.MainActivity" >/dev/null; sleep 1
+check "one Solace after a shortcut and then the icon" 1 "$(copies)"
+home; adb shell am start -W -f 0x34000000 -n "$PKG/.MainActivity" >/dev/null; sleep 1 # as the widget and notifications do
+check "one Solace after the widget too" 1 "$(copies)"
 check "Android knows the widget" 1 "$(adb shell dumpsys appwidget | grep -c -m1 "$PKG/.*StatusWidget")"
 ;;
 store)

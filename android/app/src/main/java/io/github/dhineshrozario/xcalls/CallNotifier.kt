@@ -3,9 +3,7 @@ package io.github.dhineshrozario.xcalls
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 
 /** Tells the user, without a sound, that a call was blocked or silenced. */
@@ -23,8 +21,6 @@ object CallNotifier {
         // Low importance: no sound or vibration, which would defeat the point of blocking a call.
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Blocked and silenced calls", NotificationManager.IMPORTANCE_LOW))
-        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE)
         // One notification per number. A repeat call updates it and raises the count, until it is swiped away.
         val id = number.hashCode()
         val count = 1 + (manager.activeNotifications.find { it.id == id }?.notification?.extras?.getInt(COUNT) ?: 0)
@@ -38,7 +34,7 @@ object CallNotifier {
             .setShowWhen(true)
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setContentIntent(open)
+            .setContentIntent(MainActivity.open(context))
             .setAutoCancel(true)
             .build())
     }

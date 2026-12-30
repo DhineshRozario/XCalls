@@ -4,6 +4,8 @@
     <color name="widget_text_soft">#C7C5D0</color>
     <color name="widget_on">#8FD6A6</color>
     <color name="widget_off">#FF8A78</color>
-    <color name="widget_button">#BAC3FF</color>
-    <color name="widget_button_text">#17235A</color>
+    <color name="widget_track_off">#90909A</color>
+    <color name="widget_thumb">#1B1B21</color>
+    <color name="widget_action">#BAC3FF</color>
+    <color name="widget_action_background">#303039</color>
 </resources>

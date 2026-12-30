@@ -2,7 +2,6 @@ package io.github.dhineshrozario.xcalls
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetTextTest {
@@ -19,16 +18,11 @@ class WidgetTextTest {
         assertEquals("Your rules are in use", text(calls = emptyList()).detail)
     }
 
-    @Test fun offersToTurnOnOnlyWhenThatIsAllItTakes() {
-        assertTrue(text(settings = AppSettings(protection = false)).canTurnOn)
-        assertFalse("already on", text().canTurnOn)
-        assertFalse("Android has to be asked first", text(roleHeld = false, settings = AppSettings(protection = false)).canTurnOn)
-        assertFalse("the saved data cannot be opened", text(settings = null).canTurnOn)
-    }
-
-    @Test fun isOnOnlyWhenCallsAreReallyChecked() {
-        assertTrue(text().on)
-        listOf(text(roleHeld = false), text(settings = AppSettings(protection = false)), text(settings = null)).forEach { assertFalse(it.on) }
+    @Test fun theSwitchShowsTheStateOnlyWhenItCanChangeIt() {
+        assertEquals(true, text().switch)
+        assertEquals(false, text(settings = AppSettings(protection = false)).switch)
+        assertEquals("Android has to be asked first", null, text(roleHeld = false).switch)
+        assertEquals("the saved data cannot be opened", null, text(settings = null).switch)
     }
 
     @Test fun neverShowsANumber() = assertFalse(text().toString().contains("0770"))

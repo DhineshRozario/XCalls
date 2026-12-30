@@ -1,8 +1,8 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#44888888">
     <item>
         <shape>
-            <solid android:color="@color/widget_button" />
-            <corners android:radius="24dp" />
+            <solid android:color="@color/widget_action_background" />
+            <corners android:radius="12dp" />
         </shape>
     </item>
 </ripple>
