@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.solace
+package io.github.dhineshrozario.xcalls
 
 import android.app.Notification
 import android.app.NotificationChannel

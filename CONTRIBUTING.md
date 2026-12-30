@@ -23,7 +23,7 @@ first, so that the approach is agreed before you spend time on it.
 
 - **When in doubt, the call rings.** An error must never block or silence a call.
 - **Nothing leaves the phone.** No internet permission, no analytics and no tracking.
-- **Updates never lose data.** `tools/e2e.sh upgrade` installs your version over itself and checks this.
+- **Updates never lose data.** `tools/e2e.sh upgrade` updates the r1.0 app to your version and checks this.
 - **Keep it simple.** Do not add a setting, dependency or layer that the change does not need.
 
 Use made-up numbers in tests and examples, such as `07700 900123`, which is reserved for that. Never commit

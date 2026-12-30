@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 
-package io.github.dhineshrozario.solace
+package io.github.dhineshrozario.xcalls
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement

@@ -32,7 +32,7 @@ flowchart LR
 
 ## 3. Android
 
-### 3.1 Files (`android/app/src/main/java/io/github/dhineshrozario/solace`)
+### 3.1 Files (`android/app/src/main/java/io/github/dhineshrozario/xcalls`)
 | File | Responsibility |
 |---|---|
 | `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
@@ -250,7 +250,7 @@ rule for this use case.
 | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt`, `ThemeTest.kt` |
 | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
 | End to end | One rule of each type made in the form, with pictures. Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
-| Upgrade | Saves data, then installs the app over itself, as an update does. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
+| Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 
 They install the release build, optimized by R8 as on Google Play but signed with a throwaway key. The screen tests

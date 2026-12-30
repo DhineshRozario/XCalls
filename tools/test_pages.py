@@ -13,7 +13,7 @@ REPO = "DhineshRozario/solace"
 WEB = f"https://github.com/{REPO}"
 PUBLIC = ("pictures", "rules")  # groups with example numbers only; older runs have other groups
 ANDROID = {"29": "10", "34": "14"}  # Android's own number for each version
-PARTS = "rules exceptions photos store groups settings access alerts upgrade".split()  # of tools/e2e.sh
+PARTS = "rules exceptions photos store groups settings access alerts upgrade first-region".split()  # of tools/e2e.sh
 TOPICS = [  # title, what the tests check, then each picture: name, title, what to look at
     ("Getting started", "Turning on protection on a new phone.", {
         "first-launch": ("First start", "Protection is off. Solace asks for your region, so that it can read numbers without a country code."),
@@ -36,7 +36,8 @@ TOPICS = [  # title, what the tests check, then each picture: name, title, what 
     ("Numbers from two regions", "The same digits can exist in two countries, so a rule knows its region.", {
         "regions": ("Your regions", "Choose one or more in Settings."),
         "number-which-region": ("Which region?", "A new number rule without a country code asks where the number belongs."),
-        "two-regions": ("Two number rules", "One for the United States, one for the United Kingdom.")}),
+        "two-regions": ("Two number rules", "One for the United States, one for the United Kingdom."),
+        "first-choice": ("First choice of a region", "On a phone that already has rules from r1.0.")}),
     ("Exceptions: callers who always ring", "They win over every rule. The tests call from an exception that a rule would block.", {
         "new-exception": ("New exception", "Choose a contact or a recent caller, or type a number."),
         "choose-contact": ("Choose a contact", "Android's own list. Solace gets only the contact you pick."),
@@ -63,8 +64,8 @@ TOPICS = [  # title, what the tests check, then each picture: name, title, what 
         "show-unknown": ("Unknown callers", "Ring, Silence or Block."),
         "show-settings": ("Settings", "Protection, exceptions and contacts."),
         "show-dark": ("Dark mode", "The same rules in dark colours.")}),
-    ("Updating the app", "Nothing may get lost.", {
-        "after-upgrade": ("After the update", "Rules, settings and call history are kept.")}),
+    ("Update from r1.0", "The rules of the old version must still be there.", {
+        "after-upgrade": ("After the update", "The rules from r1.0 are kept.")}),
 ]
 OLD_NAMES = {"2-protection-on": "protection-turned-on", "3-rules": "rules-before-the-test",  # until 30 December 2026
              "4-protection-on": "rule-list", "19-rule-region": "number-which-region"}

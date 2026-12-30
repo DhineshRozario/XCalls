@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package io.github.dhineshrozario.solace
+package io.github.dhineshrozario.xcalls
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
