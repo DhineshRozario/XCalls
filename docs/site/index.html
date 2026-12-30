@@ -26,6 +26,7 @@ nav a{color:#dfe4fb;text-decoration:none;font-size:.98rem;padding:8px 0}nav a:ho
 
 .hero{position:relative;overflow:hidden;background:linear-gradient(#141b42,#26336f 62%,#43508f);padding-block:0}
 .hero>svg{position:absolute;inset:0;width:100%;height:100%}
+#sky use{fill:#fff;animation:glitter 4s ease-in-out infinite}@keyframes glitter{50%{opacity:.15}}
 .hero .in{position:relative;display:grid;grid-template-columns:1.12fr 1fr;gap:40px;align-items:center;min-height:min(720px,92vh);padding-block:56px}
 .hero h1{font-size:clamp(2.5rem,5.6vw,4.3rem);line-height:1.03;margin-bottom:20px}.hero .lead{font-size:1.25rem;color:#dde2fa;max-width:32em;margin-bottom:28px}.hero small{display:block;font-size:.98rem;color:#dde2fa;margin-top:6px}
 .scene{position:relative;justify-self:center;width:min(100%,430px);padding:0 0 0 30px}.scene .phone{margin:auto;max-width:270px}
@@ -59,7 +60,7 @@ footer{padding-block:56px!important}footer .cols{display:flex;flex-wrap:wrap;gap
 @media(max-width:940px){.ways{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 14px}.ways li{flex:0 0 218px;scroll-snap-align:center}.facts{grid-template-columns:repeat(2,1fr)}.start ol{grid-template-columns:1fr 1fr}nav .opt{display:none}.ask{grid-template-columns:1fr}}
 @media(max-width:760px){.hero .in,.two,.two.flip,.demo,.zero{grid-template-columns:1fr}.two.flip>:first-child{order:0}.hero .in{padding-block:44px 0;gap:36px}.scene{height:430px;padding:0}.call.a{left:0;top:45%}.call.b{top:67%}.three{grid-template-columns:1fr}.three .phone{aspect-ratio:9/12;object-fit:cover;object-position:top}.three .low{object-position:bottom}nav div{gap:4px 16px}}
 @media(max-width:480px){.start ol,.pair{grid-template-columns:1fr}nav .brand span{display:none}.day div{font-size:.82rem}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#sky use{animation:none}}
 </style>
 
 <nav><div><a class="brand" href="#top"><img src="icon.png" width="36" height="36" alt="Solace"><span>Solace</span></a>
@@ -67,9 +68,8 @@ footer{padding-block:56px!important}footer .cols{display:flex;flex-wrap:wrap;gap
 
 <main id="top">
 <section class="band night hero">
+<svg id="sky" aria-hidden="true"><defs><circle id="dot" r="1"/><path id="sparkle" d="M0-1Q.08-.08 1 0 .08 .08 0 1-.08 .08-1 0-.08-.08 0-1z"/></defs><g></g><svg class="moon" x="50%" y="138" overflow="visible"><circle r="96" fill="#fff" opacity=".07"/><circle r="58" fill="#f4f1e6"/><g fill="#dedbd6"><circle cx="20" cy="-20" r="11"/><circle cx="-18" cy="-10" r="6"/><circle cx="6" cy="22" r="8"/></g></svg></svg>
 <svg viewBox="0 0 1440 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<g fill="#fff"><circle cx="120" cy="90" r="1.8"/><circle cx="300" cy="52" r="1.3"/><circle cx="470" cy="118" r="1.6"/><circle cx="640" cy="60" r="2"/><circle cx="1180" cy="160" r="1.3"/><circle cx="880" cy="82" r="1.6"/><circle cx="1330" cy="70" r="1.8"/><circle cx="1390" cy="230" r="1.4"/><circle cx="60" cy="250" r="1.4"/><circle cx="720" cy="290" r="1.4"/></g>
-<g class="moon"><circle cx="800" cy="138" r="96" fill="#fff" opacity=".07"/><circle cx="800" cy="138" r="58" fill="#f4f1e6"/><g fill="#dedbd6"><circle cx="820" cy="118" r="11"/><circle cx="782" cy="128" r="6"/><circle cx="806" cy="160" r="8"/></g></g>
 <path d="M0 560c160-70 300-84 460-36s300 40 460-30 340-60 520 10v216H0z" fill="#3a478a"/><path d="M0 622c200-66 380-30 560 4s380 0 540-40 240-20 340 10v124H0z" fill="#2a3673"/><g transform="translate(96 602)"><path d="M0 34h74v46H0z" fill="#10163a"/><path d="M-9 36 37 0l46 36z" fill="#0c112e"/><path d="M14 48h16v16H14zM46 48h14v14H46z" fill="#26336f"/></g>
 <path d="M0 676c240-40 460-22 700-4s520-24 740-30v78H0z" fill="#141b42"/>
 </svg>
@@ -177,5 +177,20 @@ const buttons = calls.map(([who, when, step, kind, result, why]) => {
   box.append(b); return b;
 });
 buttons[0].click();
+// The stars: always in the same places, more of them on a wide screen, some with a sparkle, none behind text or the moon.
+const sky = document.getElementById("sky");
+const drawStars = () => {
+  let seed = 7; const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const area = sky.getBoundingClientRect();
+  const taken = [...document.querySelectorAll(".hero h1, .hero .lead, .hero .button, .hero small, .moon")].map(e => e.getBoundingClientRect());
+  sky.querySelector("g").innerHTML = Array.from({length: Math.min(220, 50 + innerWidth / 9)}, (_, i) => {
+    const sparkle = i % 9 === 0, x = next() * 100, y = next() ** 1.4 * 66, size = sparkle ? 5 + next() * 5 : .7 + next() * 1.1;
+    const wait = next() * 8, time = sparkle ? 2 + next() * 2 : 3 + next() * 5;
+    const left = area.left + area.width * x / 100, top = area.top + area.height * y / 100;
+    if (taken.some(r => left > r.left - 12 && left < r.right + 12 && top > r.top - 12 && top < r.bottom + 12)) return "";
+    return `<svg x="${x.toFixed(1)}%" y="${y.toFixed(1)}%" overflow="visible"><use href="#${sparkle ? "sparkle" : "dot"}" transform="scale(${size.toFixed(1)})" style="animation-delay:-${wait.toFixed(1)}s;animation-duration:${time.toFixed(1)}s"/></svg>`;
+  }).join("");
+};
+drawStars(); addEventListener("resize", drawStars);
 }</script>
 </html>
