@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Solace</string>
+    <!-- Android shows these outside the app, so they cannot be in the code. A launcher has room for about 10 characters, or 25. -->
+    <string name="shortcut_add_rule">Add rule</string>
+    <string name="shortcut_add_exception">Add exception</string>
+    <string name="shortcut_test_number">Test a number</string>
+    <string name="shortcut_activity">Activity</string>
+    <string name="widget_description">Shows whether protection is on and when a call was last stopped</string>
 </resources>

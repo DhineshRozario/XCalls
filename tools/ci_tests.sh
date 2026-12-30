@@ -13,7 +13,10 @@ esac
 result=0
 for part in $parts; do
   echo "=== $part, after $SECONDS s"
-  if [ "$part" = app ]; then gradle -p android connectedDebugAndroidTest; code=$?; gradle --stop >/dev/null
+  if [ "$part" = app ]; then
+    gradle -p android connectedDebugAndroidTest; code=$?; gradle --stop >/dev/null
+    mkdir -p screenshots # pictures of the widget, made by HomeScreenTest
+    find android/app/build/outputs -name 'widget-*.png' -exec cp {} screenshots/ \;
   else bash tools/e2e.sh "$part"; code=$?; fi
   [ "$code" = 0 ] || { result=1; echo "FAILED  $part"; }
   [ "$code" = 3 ] && break # the emulator hangs, so the other parts cannot run

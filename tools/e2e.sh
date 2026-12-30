@@ -37,7 +37,7 @@ screen_on() { # taps do nothing while the screen is off
 # Short waits are enough here: "-W" waits for the first screen, and uiautomator waits until the screen is still.
 # Clearing the task closes any Android screen left on top of Solace.
 open_app() { screen_on; adb shell am start -W --activity-clear-task -n "$PKG/.MainActivity" >/dev/null; sleep 1; }
-tap() { # tap the centre of the first element with exactly this text
+tap() { # tap the centre of the first element with exactly this text, or hold it for so many milliseconds
   need_android
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
@@ -51,7 +51,7 @@ if found:
 ' "$1")
   # Never tap something else instead: that can open another screen and spoil the checks after it.
   if [ -z "${x:-}" ]; then echo "NOTE  nothing to tap with the text: $1" >&2; return; fi
-  adb shell input tap "$x" "$y"; sleep 1
+  if [ -n "${2:-}" ]; then adb shell input swipe "$x" "$y" "$x" "$y" "$2"; else adb shell input tap "$x" "$y"; fi; sleep 1
 }
 # A release build does not open its files to adb, so this needs an emulator image with su (not a Google Play one).
 prefs() { adb shell su 0 cat "/data/data/$PKG/shared_prefs/rules.xml" 2>/dev/null; }
@@ -492,6 +492,15 @@ adb shell input keyevent KEYCODE_BACK; sleep 1 # Back only closes the keyboard h
 tap "United States, Canada +1"; shot number-which-region
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Settings"; tap "Regions"; shot regions
+
+# Outside Solace: a long press on its icon. The pictures depend on the emulator's own home screen, the check does not.
+if [ "$sdk" -ge 31 ]; then # on the Android 10 emulator, this swipe does not open the list of apps
+  home; adb shell input swipe 500 1900 500 300; sleep 2; tap "Solace" 1200; shot icon-menu
+  tap "Widgets"; shot widget-choice; home
+fi
+adb shell am start -W --activity-clear-task -a "$PKG.ADD_RULE" -n "$PKG/.MainActivity" >/dev/null; sleep 1
+check "the Add rule shortcut opens the form" 1 "$(on_screen 'text="Starts with"')"
+check "Android knows the widget" 1 "$(adb shell dumpsys appwidget | grep -c -m1 "$PKG/.*StatusWidget")"
 ;;
 store)
 adb shell pm grant "$PKG" android.permission.READ_CONTACTS

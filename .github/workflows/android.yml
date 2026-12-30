@@ -121,7 +121,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with: *emulator
       - name: Keep the screenshots and phone log of a failed test, and the ones to look at
-        if: failure() || contains(fromJSON('["pictures", "rules", "update"]'), matrix.suite)
+        if: failure() || contains(fromJSON('["pictures", "rules", "update", "screens"]'), matrix.suite)
         uses: actions/upload-artifact@v6
         with:
           name: screenshots-${{ matrix.api-level }}-${{ matrix.suite }}

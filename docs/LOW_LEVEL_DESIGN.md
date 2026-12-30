@@ -1,6 +1,6 @@
 # Solace: Low-Level Design
 
-Describes version r2.1 for Android.
+Describes version r2.2 for Android.
 
 ## 1. Scope
 Solace rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
@@ -49,6 +49,8 @@ flowchart LR
 | `HoursChoice.kt` | Hours and country in the rule form |
 | `Screens.kt` | Rules, Exceptions and Activity tabs, sheet for a rule or exception, number test |
 | `SettingsScreen.kt` | Settings tab, update dialog, screen for data that cannot be opened |
+| `Start.kt` | Where a shortcut on the launcher icon opens Solace. The shortcuts are in `res/xml/shortcuts.xml` |
+| `StatusWidget.kt` | Home screen widget: its texts, its button, and when it is updated |
 | `Theme.kt` | Light and dark colour schemes, and which one applies |
 
 ### 3.2 Classes
@@ -241,13 +243,16 @@ rule for this use case.
   app does the update check.
 - Numbers are not written to the system log.
 - The only exported Android components are the launcher activity and the service, which needs a
-  system permission to bind.
+  system permission to bind. Another app can open the launcher activity with a shortcut's action. That only shows a
+  form or a tab; nothing is saved without the user.
+- The widget shows no numbers, and its receiver is not exported.
 
 ## 8. Testing
 | Level | What | Where |
 |---|---|---|
-| Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt` |
+| Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt`, `WidgetTextTest.kt` |
 | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt`, `ThemeTest.kt` |
+| Home screen | Shortcuts, the widget's layout in light and dark, its button | `HomeScreenTest.kt` |
 | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
 | End to end | One rule of each type made in the form, with pictures. Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
 | Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
