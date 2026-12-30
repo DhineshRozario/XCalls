@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Block unwanted calls by number, range, first digits or pattern.</b><br>
+  <b>Block unwanted calls by number, range, first digits, country or pattern.</b><br>
   No account. No ads. No tracking. Your rules and call history stay on your phone, encrypted.
 </p>
 
@@ -163,6 +163,16 @@
         <li>Rules, settings and history are encrypted</li>
         <li>They can only be opened on the same phone</li>
         <li>Uninstalling Solace deletes them</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <h3>🎨 Easy on the eyes <sub>r2.1</sub></h3>
+      <ul>
+        <li>Light, dark, or the same as your phone</li>
+        <li>Close the sections you do not need; Solace remembers it</li>
+        <li><a href="https://dhineshrozario.github.io/XCalls/help/">Help</a> with examples, one tap away in Settings</li>
       </ul>
     </td>
   </tr>
