@@ -35,7 +35,7 @@ nav a{color:#dfe4fb;text-decoration:none;font-size:.98rem;padding:8px 0}nav a:ho
 .two{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(32px,6vw,88px);align-items:center}.two .phone{margin:auto}.two.flip>:first-child{order:2}.two.flip{grid-template-columns:1fr 1.25fr}
 .day{margin:32px 0 8px}.day div{display:flex;height:58px;border-radius:14px;overflow:hidden;font-weight:650;font-size:.95rem}.day span{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;padding:4px}.day .off{background:#33407f;color:#fff}.day .on{background:#ffd9d2;color:#5a1a10}
 .day p{position:relative;height:1.6em;font-size:.9rem;color:var(--soft);margin:6px 0 16px;max-width:none}.day i{position:absolute;font-style:normal;transform:translateX(-50%)}
-.ways{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin:36px 0 0;padding:0;list-style:none}.ways .phone{max-width:none;border-width:5px;border-radius:24px;margin-bottom:18px}.ways p{font-size:.98rem;margin:6px 0 0;color:var(--soft)}.ways code{white-space:nowrap}
+.ways{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin:36px 0 0;padding:0;list-style:none}.ways .phone{max-width:none;border-width:5px;border-radius:24px;margin-bottom:18px}.ways p{font-size:.98rem;margin:6px 0 0;color:var(--soft)}.ways code{white-space:nowrap}.four{grid-template-columns:repeat(4,1fr);gap:36px;margin-top:20px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px;border-top:1px solid var(--line);padding-top:22px}.pair p{margin:6px 0 0;color:var(--soft)}
 code{background:var(--tint);border-radius:6px;padding:1px 6px;font-size:.92em;overflow-wrap:anywhere}.tint code{background:var(--page)}
 
@@ -130,7 +130,14 @@ footer{padding-block:56px!important}footer .cols{display:flex;flex-wrap:wrap;gap
 <section class="band night" id="privacy"><div class="zero"><svg viewBox="0 0 200 220" aria-hidden="true"><path d="M100 6 186 36v66c0 56-36 92-86 112C50 194 14 158 14 102V36z" fill="#fff"/><path d="M100 6 186 36v66c0 56-36 92-86 112z" fill="#d6dcf7"/><path d="M70 98V78a30 30 0 0 1 60 0v20" fill="none" stroke="#1f2a5c" stroke-width="12"/><rect x="56" y="96" width="88" height="66" rx="12" fill="#ff6b57"/><path d="M100 96h32a12 12 0 0 1 12 12v42a12 12 0 0 1-12 12h-32z" fill="#e9543f"/><circle cx="100" cy="123" r="9" fill="#1f2a5c"/><path d="M96 126h8v18h-8z" fill="#1f2a5c"/></svg>
 <div><h2>Your calls are nobody else’s business</h2><!--PRIVACY--></div></div></section>
 
-<section class="band start" id="get-started"><h2>Ready in four steps</h2><!--START--></section>
+<section class="band start" id="get-started"><h2>Ready in four steps</h2><!--START-->
+<h3 style="margin-top:44px">What you will see</h3>
+<ul class="ways four">
+<li><img class="phone" loading="lazy" src="latest/android-14/first-launch.png" alt="The first start of Solace, asking for your region"><h3>First start</h3><p>Choose your region, then tap Turn on protection</p></li>
+<li><img class="phone" loading="lazy" src="latest/android-14/settings-end.png" alt="The permissions in Settings"><h3>Permissions</h3><p>What is allowed, and why. Tap one to change it</p></li>
+<li><img class="phone" loading="lazy" src="latest/android-14/all-types.png" alt="A list with one rule of each type"><h3>Your rules</h3><p>Tap to edit, switch off to pause, or delete</p></li>
+<li><img class="phone" loading="lazy" src="latest/android-14/calls-of-all-types.png" alt="Blocked calls in the Activity tab"><h3>Stopped calls</h3><p>Blocked by mistake? Tap Always ring</p></li>
+</ul></section>
 
 <section class="band tint" id="features"><h2>Everything Solace can do</h2><!--STATUS--><!--FEATURES--></section>
 
