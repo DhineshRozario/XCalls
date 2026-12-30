@@ -1,5 +1,5 @@
 name: Pages
-# The help page, and after each passed build of main: a public page with the pictures of its newest runs. They go from the runs straight to
+# The website: home page, help and, after each passed build of main: a public page with the pictures of its newest runs. They go from the runs straight to
 # GitHub Pages; nothing is stored in the repository.
 on:
   workflow_run:
@@ -8,7 +8,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ["docs/help/**", ".github/workflows/pages.yml"]
+    paths: ["docs/help/**", "docs/site/**", "README.md", "tools/home_page.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 concurrency: { group: pages, cancel-in-progress: true }
 permissions: {}
@@ -21,14 +21,19 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v6
-      - run: python3 tools/test_pages.py site --main 5
-        env: { GH_TOKEN: "${{ github.token }}" }
-      - name: Add the help page
+      - name: Test pictures, and the newest ones at addresses that never change
         run: |
+          python3 tools/test_pages.py site/pictures --main 5
+          mv site/pictures/latest site/latest
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Home page and help
+        run: |
+          python3 tools/home_page.py site
           cp -r docs/help site/help
           for picture in $(grep -o '\.\./latest/[^"]*' docs/help/index.html); do
             [ -f "site/help/$picture" ] || echo "::warning::The help page leaves out a missing picture: $picture"
           done
+        env: { GH_TOKEN: "${{ github.token }}" }
       - uses: actions/upload-pages-artifact@v5
         with: { path: site }
       - uses: actions/deploy-pages@v5
