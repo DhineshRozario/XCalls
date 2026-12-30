@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
-package io.github.dhineshrozario.solace
+package io.github.dhineshrozario.xcalls
 
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult

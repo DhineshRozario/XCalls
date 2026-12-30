@@ -5,10 +5,10 @@ plugins {
 }
 
 android {
-    namespace = "io.github.dhineshrozario.solace"
+    namespace = "io.github.dhineshrozario.xcalls"
     compileSdk = 36
     defaultConfig {
-        applicationId = "io.github.dhineshrozario.solace"
+        applicationId = "io.github.dhineshrozario.xcalls"
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1

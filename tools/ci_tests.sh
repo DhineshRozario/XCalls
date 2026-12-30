@@ -3,11 +3,11 @@
 # Usage: ci_tests.sh rules | settings | pictures | update | screens, or one part of e2e.sh
 touch tests-started # from here on, a failure is a real one
 case "${1:?which group}" in
-  rules) parts="rules exceptions" ;;
+  rules) parts="rules" ;;
   settings) parts="settings access" ;;
   pictures) parts="photos store groups" ;;
-  update) parts="upgrade alerts" ;;
-  screens) parts="app" ;; # the tests that need no calls
+  update) parts="upgrade first-region exceptions" ;;
+  screens) parts="app alerts" ;; # app: the tests that need no calls
   *) parts=$1 ;;
 esac
 result=0

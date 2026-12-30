@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.solace
+package io.github.dhineshrozario.xcalls
 
 import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
