@@ -1,8 +1,72 @@
-# Solace requirements
+# Solace requirements and plan
 
-What Solace must do, and how to check it. [LOW_LEVEL_DESIGN.md](LOW_LEVEL_DESIGN.md)
-explains how it works. V1 means
-release r1.0.
+The one place for what Solace must do, what comes next, and what was decided and why.
+[LOW_LEVEL_DESIGN.md](LOW_LEVEL_DESIGN.md) explains how it works. V1 means release r1.0.
+
+[Main scenario](#main-scenario) · [Release plan](#release-plan) · [Requirements](#functional-requirements) ·
+[Acceptance](#user-acceptance-scenarios) · [Decisions](#decisions) · [Open decisions](#open-decisions)
+
+## Main scenario
+
+Every feature is checked against this one.
+
+- A phone abroad with two SIMs, one of them roaming. Spam calls from home arrive at 4 or 5 AM, because it is already
+  morning there.
+- Answering one by accident costs roaming charges, so Solace stops the call and never answers it.
+- The people who matter still ring.
+- The caller hears what the carrier plays: usually "user busy", or voicemail if it is set up.
+
+## Release plan
+
+| Release | Contents | State |
+|---|---|---|
+| **r1.0** | Block a number, a range or a pattern. Activity and number test | Released to testers |
+| **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
+| **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | Built, release to testers is next |
+| **r2.2** | Voicemail for blocked callers | Planned |
+| **r2.3** | Optional backup to the user's own Google account | Planned |
+| **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
+| **iPhone** | The same features, as far as iOS allows them | Later, no date |
+
+### Before r2.1 is for everyone
+
+- [ ] On real phones: a blocked, a silenced and a hidden call, a saved contact, two SIMs, a rule for certain hours
+- [ ] On real phones: saved rules still open after a restart and an update
+- [ ] Every screen in dark mode, with TalkBack, and with the largest text size
+
+### Next app version
+
+- [ ] WEB-09: the privacy policy and licences open on the website, and Settings has a **Contact us** link
+
+### r2.2: voicemail
+
+- [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost while roaming
+- [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about roaming cost and opens the phone's own
+  call-forwarding settings. Off by default
+- [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
+
+### r2.3: backup
+
+- [ ] BACKUP-01: link a Google account, back up the rules and settings encrypted, unlink, delete backups
+- [ ] BACKUP-02: preview, then restore
+- [ ] BACKUP-03: keep the five newest backups
+- [ ] Privacy policy and store answers are updated before the release, because this needs internet access
+
+### Languages
+
+- [ ] LANG-01: all texts in resource files, with correct plurals
+- [ ] LANG-02: follow the phone's language, or choose another one for Solace
+- [ ] LANG-03: first languages, each checked by a native speaker, above all the warnings about missed calls
+- [ ] LANG-04: right-to-left layout. Phone numbers and patterns stay left to right
+- [ ] WORLD-01: number rules of more countries, such as Russia, Mexico and Brazil
+- [ ] WORLD-02: store page and privacy policy in those languages
+
+### Later
+
+- [ ] iPhone: finish the code on the branch `archive/ios-r2`. iOS cannot silence a single number for an app, and wants every
+  blocked number listed in advance
+- [ ] VIDEO-01: a short product video and a guide, with sample numbers only
+- [ ] SPEED-04: remove the test that updates from r1.0, once nobody uses r1.0
 
 ## Functional requirements
 
@@ -310,3 +374,78 @@ The number tester uses the same order and names the step that decided the result
     A number on the exception list rings at 04:30.
 16. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
     `0846 123 4567` is not.
+
+## Decisions
+
+A later decision replaces an earlier one. Replaced ones stay here, so that nobody goes the same way twice.
+
+### How calls are handled
+
+| Date | Decision | Why |
+|---|---|---|
+| 28 Dec 2026 | Protection and every setting can be changed at any time | In r1.0, protection could only be turned on |
+| 28 Dec 2026 | Unknown callers can ring, be silenced or be blocked. The default is ring | Wanted calls often come from unknown numbers |
+| 28 Dec 2026 | Each rule has its own action, Block or Silence. Block wins if several rules match | One setting for all rules was not enough |
+| 28 Dec 2026 | If anything goes wrong, the call rings | A missed wanted call is worse than one spam call |
+| 29 Dec 2026 | One region is the main one. Changing regions never changes what a saved rule means | No surprises in saved rules |
+| 29 Dec 2026 | Solace never answers a call | It would cost roaming charges |
+| 29 Dec 2026 | No own voice note for blocked callers. The carrier's voicemail does that | An app can only play one after answering the call |
+| 29 Dec 2026 | "Always ring" is an exception list, no longer an action of a rule | One place for numbers that decide before all rules |
+| 29 Dec 2026 | Exceptions can come from contacts, favourites, contact groups and recent callers, and can be turned off as a whole | Easier than typing numbers |
+| 29 Dec 2026 | A rule cannot be for one SIM only | Android does not tell a call-blocking app which SIM a call is for |
+| 29 Dec 2026 | A country can be blocked as a whole, and a rule can work at certain hours only | The main scenario |
+| 29 Dec 2026 | Saved contacts ring by default. One contact is stopped with an exception, all of them with "Apply rules to saved contacts" | A rule for a country must not stop family by accident |
+
+### Privacy and permissions
+
+| Date | Decision | Why |
+|---|---|---|
+| 28 Dec 2026 | Saved data is encrypted and opens only on the same phone. With a linked account later: only for the same user | It holds phone numbers |
+| 28 Dec 2026 | No internet permission, analytics, ads or account | Nothing can leave the phone |
+| 28 Dec 2026 | Settings show the permissions Android gives now, and the app follows changes made in Android | They can be taken back at any time |
+| 29 Dec 2026 | No access to the phone's call log. Recent callers come from Solace's own Activity | Google Play allows it only for core functions, after a review |
+| 29 Dec 2026 | Contacts access stays optional, and is explained before Android asks | It is the user's choice |
+| 29 Dec 2026 | Backup goes to the user's own Google account, only if the user links one. Solace stores no login details | No Solace server is needed |
+
+### Screens
+
+| Date | Decision | Why |
+|---|---|---|
+| 28 Dec 2026 | The number test is in Settings, not a main tab | It is a tool, not an everyday screen |
+| 28 Dec 2026 | Repeat callers are one entry with a count | Shorter lists |
+| 29 Dec 2026 | Light, dark or as on the phone. The phone's setting is the default | Not everyone wants the same as on the phone |
+| 29 Dec 2026 | Texts show only what applies to this phone's Android version | Nobody should read about other versions |
+| 29 Dec 2026 | Sections collapse, notices have a cross, and rules that are off are crossed out | More room, and the state is clear at a glance |
+
+### Releases and updates
+
+| Date | Decision | Why |
+|---|---|---|
+| 28 Dec 2026 | Android first, from version 10 | |
+| 28 Dec 2026 | The update reminder never stops the app from being used, and opens Google Play | Forced updates were considered again and refused on 30 Dec 2026 |
+| 28 Dec 2026 | Rules are never lost in an update. A test really updates from r1.0 | |
+| 29 Dec 2026 | The iPhone code is kept on the branch `archive/ios-r2` | It needs an Apple developer account |
+| 29 Dec 2026 | Languages and worldwide use come last | Texts still change with every feature |
+| 30 Dec 2026 | Backup moves from r2.1 to r2.3, voicemail is r2.2 | Backup needs internet access and new store answers |
+| 30 Dec 2026 | The package name stays `io.github.dhineshrozario.xcalls`. Everything people see is named Solace | A new package name would be a new app, and testers would have to start again |
+| 30 Dec 2026 | The company name is DR Services everywhere | |
+
+### Project
+
+| Date | Decision | Why |
+|---|---|---|
+| 28 Dec 2026 | Only what a new contributor needs is in the repository. No private notes or personal details | It is public |
+| 28 Dec 2026 | A change is merged only when all checks pass, and only by the owner | |
+| 29 Dec 2026 | Test pictures are not stored in the repository. The newest go from the test run to the website | The repository stays small |
+| 30 Dec 2026 | Few test jobs, similar tests together, each under 10 minutes, every check kept | Earlier limits of 6 and 7 minutes needed too many jobs |
+| 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
+| 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, security and licences. It is made from the files here | Each text exists once |
+
+## Open decisions
+
+| Question | Proposal | For |
+|---|---|---|
+| Voicemail while roaming | Only if the carrier confirms that it costs nothing | r2.2 |
+| Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r2.3 |
+| A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r2.3 |
+| First languages | Hindi and Tamil, then Spanish, French and Arabic | Languages |

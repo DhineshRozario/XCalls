@@ -8,7 +8,7 @@ first, so that the approach is agreed before you spend time on it.
 | Folder | Contents |
 |---|---|
 | `android/` | The Android app (Kotlin, Jetpack Compose) and its tests |
-| `docs/` | [Requirements](docs/REQUIREMENTS.md), [design](docs/LOW_LEVEL_DESIGN.md) and [build guide](docs/BUILDING.md) |
+| `docs/` | [Requirements and plan](docs/REQUIREMENTS.md), [design](docs/LOW_LEVEL_DESIGN.md) and [build guide](docs/BUILDING.md) |
 | `store/` | [Privacy policy](store/PRIVACY.md) and the banner image |
 | `tools/` | Emulator tests |
 
