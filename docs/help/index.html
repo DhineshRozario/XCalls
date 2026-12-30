@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solace help</title>
+<meta name="description" content="How to set up Solace, the Android call blocker, and which rules help with which unwanted calls.">
+<style>
+:root{color-scheme:light dark;--line:#8885;--soft:#8881;--accent:#1f2a5c}
+@media(prefers-color-scheme:dark){:root{--accent:#bcc4ff}}
+body{font:17px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0}h2{margin-top:2.2em;padding-top:.6em;border-top:1px solid var(--line)}h3{margin-top:1.6em}
+a{color:var(--accent)}nav{background:var(--soft);border-radius:12px;padding:12px 20px}nav ul{margin:.3em 0;padding-left:1.2em}
+li{margin:.3em 0}small.new{border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap;font-weight:400;font-size:.75rem}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left;vertical-align:top}
+.note{border-left:4px solid var(--accent);background:var(--soft);padding:10px 16px;border-radius:0 10px 10px 0}
+.pictures{display:flex;gap:16px;overflow-x:auto}figure{margin:12px 0;flex:0 0 210px}figure img{width:210px;border:1px solid var(--line);border-radius:12px}figcaption{font-size:.85rem}
+</style>
+
+<h1>Solace help</h1>
+<p>Solace blocks or silences unwanted calls on Android 10 and newer. It has no account and no internet access, and your
+rules stay on your phone.</p>
+<p><small class="new">r2.1</small> marks what comes with version r2.1. Your version is in the app under
+<b>Settings</b>, in the <b>App</b> section.</p>
+
+<nav><b>On this page</b>
+<ul>
+<li><a href="#setup">Set up Solace</a></li>
+<li><a href="#rules">Which rule do I need?</a></li>
+<li><a href="#roaming">Night calls to a SIM that is roaming</a></li>
+<li><a href="#range">Calls from a block of similar numbers</a></li>
+<li><a href="#family">Let family through</a></li>
+<li><a href="#unknown">Unknown and hidden callers</a></li>
+<li><a href="#contacts">Your saved contacts</a></li>
+<li><a href="#caller">What the caller hears</a></li>
+<li><a href="#problems">If something does not work</a></li>
+<li><a href="#contact">Ask a question</a></li>
+</ul></nav>
+
+<h2 id="setup">Set up Solace</h2>
+<ol>
+<li>Install Solace from Google Play. It is in a closed test for now, so you need an invitation.</li>
+<li>Open Solace and tap <b>Turn on protection</b>. Android asks which app may check your calls: choose <b>Solace</b>.</li>
+<li>Solace asks for your region. It decides how numbers without a country code are read.</li>
+<li>If you want, allow <b>Contacts</b> access under <b>Settings &gt; Permissions</b>, so that Solace recognises your
+<a href="#contacts">saved contacts</a>. You can say no, or take it back at any time. Your contacts are never shared: Solace only looks them up on your phone and has no internet access.</li>
+<li>Tap <b>Add rule</b>, choose what to stop, and tap <b>Save rule</b>.</li>
+<li>Open <b>Settings &gt; Test a number</b> and type a number. Solace says what would happen to that call, and why.</li>
+</ol>
+<div class="pictures">
+<figure><img src="../latest/android-14/all-types.png" alt="The Rules tab with one rule of each type" onerror="this.parentNode.remove()"><figcaption>Your rules, each with its own switch</figcaption></figure>
+<figure><img src="../latest/android-14/form-number.png" alt="The new rule form with a phone number filled in" onerror="this.parentNode.remove()"><figcaption>Adding a rule</figcaption></figure>
+<figure><img src="../latest/android-14/calls-of-all-types.png" alt="The Activity tab with blocked calls" onerror="this.parentNode.remove()"><figcaption>Calls that were checked</figcaption></figure>
+</div>
+
+<h2 id="rules">Which rule do I need?</h2>
+<table>
+<tr><th>To stop</th><th>Choose</th><th>Example</th></tr>
+<tr><td>One caller</td><td><b>Number</b></td><td>07700 900123</td></tr>
+<tr><td>A block of numbers</td><td><b>Range</b></td><td>020 7946 0000 to 020 7946 0999</td></tr>
+<tr><td>Numbers that begin the same way</td><td><b>Starts with</b></td><td>0845</td></tr>
+<tr><td>A whole country <small class="new">r2.1</small></td><td><b>Country</b></td><td>India +91</td></tr>
+<tr><td>Anything more special</td><td><b>Pattern</b>, a regular expression</td><td>0845.*</td></tr>
+</table>
+<p>For each rule, choose what happens:</p>
+<ul>
+<li><b>Block</b>: the call is rejected and your phone does not ring.</li>
+<li><b>Silence</b>: your phone does not ring, but the call still shows on screen and in your call log.</li>
+</ul>
+<p>Not sure yet? Start with <b>Silence</b>. You will still see who called.</p>
+
+<h2 id="roaming">Night calls to a SIM that is roaming</h2>
+<p>You live or travel abroad and keep your home SIM in the phone. Spam calls arrive at 4 or 5 in the morning, because it is
+already working time at home. Answering one by accident can cost roaming charges.</p>
+<h3>With r2.1</h3>
+<ol>
+<li>Tap <b>Add rule &gt; Country</b> and choose your home country, for example India.</li>
+<li>Under <b>When it works</b>, choose <b>Certain hours</b>, for example 22:00 to 09:00. Choose <b>All day</b> if you never want these calls.</li>
+<li>Choose <b>Block</b> and tap <b>Save rule</b>.</li>
+</ol>
+<div class="pictures">
+<figure><img src="../latest/android-14/country-at-night.png" alt="A rule for a whole country between two times" onerror="this.parentNode.remove()"><figcaption>A whole country, only at night</figcaption></figure>
+<figure><img src="../latest/android-14/rules-with-hours.png" alt="The rule in the list, with its hours" onerror="this.parentNode.remove()"><figcaption>The rule in your list</figcaption></figure>
+</div>
+<h3>With r2.0</h3>
+<p>Add a <b>Starts with</b> rule for the country code, for example <b>+91</b>, and choose <b>Block</b>. It works all day.</p>
+<h3>Good to know</h3>
+<ul>
+<li>The hours follow your phone's clock, also after it changes to another time zone.</li>
+<li>Android does not tell Solace which SIM a call is for. A country rule therefore stops calls from that country to both SIMs.</li>
+<li>Spam that shows a number from another country, or no number, is not stopped by this rule.
+See <a href="#unknown">Unknown and hidden callers</a>.</li>
+<li>Your saved contacts still ring, unless you choose otherwise. On Android 10 this needs Contacts access.
+See <a href="#contacts">Your saved contacts</a>.</li>
+<li>Solace never answers a call. Ask your carrier whether a rejected or forwarded call costs anything while roaming.</li>
+<li>Some carriers can stop all incoming calls while you are roaming. Ask yours, and check that text messages still arrive.</li>
+</ul>
+
+<h2 id="range">Calls from a block of similar numbers</h2>
+<p>Many sales calls come from numbers that differ only in the last digits. Instead of blocking them one by one:</p>
+<ul>
+<li>If you know the first and last number, use <b>Range</b>. Both must have the same number of digits.</li>
+<li>If only the beginning is the same, use <b>Starts with</b>.</li>
+</ul>
+<div class="pictures">
+<figure><img src="../latest/android-14/form-range.png" alt="A range rule from a first to a last number" onerror="this.parentNode.remove()"><figcaption>Range</figcaption></figure>
+<figure><img src="../latest/android-14/form-starts-with.png" alt="A rule for numbers that start with the same digits" onerror="this.parentNode.remove()"><figcaption>Starts with</figcaption></figure>
+</div>
+<p>The shorter the beginning, the more calls it stops. Check a number you want to receive with <b>Settings &gt; Test a number</b>.</p>
+
+<h2 id="family">Let family through</h2>
+<h3>With r2.1</h3>
+<p>The <b>Exceptions</b> tab wins over every rule, also at night. There you can:</p>
+<ul>
+<li>tap <b>Add exception</b> and choose a contact or a recent caller, or type a number;</li>
+<li>turn on <b>Favourites always ring</b>, for contacts with a star;</li>
+<li>choose <b>Contact groups</b>, such as Family. People you add to the group later ring too.</li>
+</ul>
+<p>Favourites and groups need Contacts access. Choosing one contact does not.</p>
+<div class="pictures">
+<figure><img src="../latest/android-14/exceptions.png" alt="The Exceptions tab" onerror="this.parentNode.remove()"><figcaption>Exceptions always decide first</figcaption></figure>
+</div>
+<h3>With r2.0</h3>
+<p>Add a rule for the number and choose <b>Ring</b>. After the update to r2.1 you find it in the Exceptions tab.</p>
+
+<h2 id="unknown">Unknown and hidden callers</h2>
+<p>At the end of the <b>Rules</b> tab, under <b>Other callers</b>, choose <b>Ring</b>, <b>Silence</b> or <b>Block</b> for:</p>
+<ul>
+<li><b>Unknown callers</b>: not in your contacts, and no rule matches. On Android 10, this needs Contacts access.</li>
+<li><b>Hidden numbers</b>: callers who withhold their number.</li>
+</ul>
+<p class="note">Be careful with <b>Block</b> here. Deliveries, doctors and banks often call from numbers you have not saved.</p>
+
+<h2 id="contacts">Your saved contacts</h2>
+<p>What a rule does to a saved contact depends on your Android version and on whether you allow Contacts access:</p>
+<table>
+<tr><th></th><th>Without Contacts access</th><th>With Contacts access</th></tr>
+<tr><td><b>Android 10</b></td><td>A rule can also stop a contact</td><td rowspan="2">Contacts ring, unless you turn on <b>Apply rules to saved contacts</b> in Settings</td></tr>
+<tr><td><b>Android 11 and newer</b></td><td>Contacts always ring</td></tr>
+</table>
+<p>Solace only looks up the number of a call in your contacts, on your phone. Nothing is uploaded.
+Read the <a href="https://github.com/DhineshRozario/XCalls/blob/main/store/PRIVACY.md">privacy policy</a>.</p>
+
+<h2 id="caller">What the caller hears</h2>
+<p>Solace rejects a blocked call. What the caller then hears is up to your carrier: usually that you are busy, or your
+voicemail if you have set it up with the carrier. A caller you silence hears it ringing as normal.</p>
+
+<h2 id="problems">If something does not work</h2>
+<h3>A call rang that should be blocked</h3>
+<ol>
+<li>Check that the <b>Rules</b> tab says <b>Protection is on</b>, that the switch of the rule is on, and that the rule works at that hour.</li>
+<li>Type the number in <b>Settings &gt; Test a number</b>. It names the rule or setting that decides.</li>
+<li>Check whether the caller is a <a href="#contacts">saved contact</a> or an exception.</li>
+<li>Look in <b>Activity</b>. If the call is missing there, Android did not ask Solace about it.</li>
+</ol>
+<h3>A call was stopped that should ring</h3>
+<p>Find it in <b>Activity</b> and tap <b>Always ring</b>.</p>
+<h3>Protection turned itself off</h3>
+<p>Only one app can check calls. If you chose another caller ID and spam app, open Solace and tap <b>Turn on protection</b>.</p>
+<h3>I got a new phone</h3>
+<p>Your rules are encrypted for the old phone and do not move to a new one. Add them again there. Uninstalling Solace deletes them.</p>
+<h3>Does it work on an iPhone?</h3>
+<p>Not yet. An iPhone app is planned, without a date.</p>
+
+<h2 id="contact">Ask a question</h2>
+<p>Write to <a href="mailto:contactdrexpo@gmail.com">contactdrexpo@gmail.com</a> with your Solace version, your Android version and what
+happened. Please leave out real phone numbers of other people.</p>
+</html>

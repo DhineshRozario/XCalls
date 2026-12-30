@@ -249,7 +249,7 @@ rule for this use case.
 | Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt` |
 | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt`, `ThemeTest.kt` |
 | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
-| End to end | Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
+| End to end | One rule of each type made in the form, with pictures. Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
 | Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 
@@ -267,7 +267,7 @@ about the app; run the job again.
 | Workflow | Trigger | Output |
 |---|---|---|
 | `android.yml` | Pull requests and `main` with Android changes, or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
-| `pages.yml` | A passed build of `main` | Public page with the pictures of the newest five runs, made by `tools/test_pages.py`. The list of runs loads live from GitHub; the pictures go from the runs to GitHub Pages, not into the repository |
+| `pages.yml` | A passed build of `main`, or a change of `docs/help` there | The help page, and a public page with the pictures of the newest five runs, made by `tools/test_pages.py` and grouped by test, in the order they were taken. The list of runs loads live from GitHub; the pictures go from the runs to GitHub Pages, not into the repository |
 | `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload. Needs signing secrets |
 
 Google Play may require a declaration to justify

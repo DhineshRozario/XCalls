@@ -35,6 +35,12 @@ release r1.0.
 - Settings shows the installed version, its build number, and the date Solace was installed or last updated on this
   phone. All three come from Android, so they need no internet access and cannot be out of date.
 
+### HELP-01 — Help page (r2.1)
+
+- A public web page explains the setup, which rule fits which unwanted calls, and what to check if something does not work.
+  It marks what is new in the latest version, because users can have an older one.
+- "Help" in Settings opens it in the browser. The address never changes; if the page moves, a redirect stays there.
+
 ### THEME-01 — Appearance (r2.1)
 
 - Settings has an Appearance choice: Phone, Light or Dark.

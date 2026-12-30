@@ -19,15 +19,16 @@
   <a href="#how-a-call-is-decided">How it works</a> &nbsp;·&nbsp;
   <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
+  <a href="https://dhineshrozario.github.io/XCalls/help/">Help</a> &nbsp;·&nbsp;
   <a href="docs/BUILDING.md">Build it</a>
 </p>
 
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/images/rules.png" alt="Rules tab: each rule rings, silences or blocks and has its own switch" width="200"></td>
-    <td align="center"><img src="docs/images/add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
-    <td align="center"><img src="docs/images/settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
-    <td align="center"><img src="docs/images/dark.png" alt="Rules tab in dark mode" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-rules.png" alt="Rules tab: each rule silences or blocks and has its own switch" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-dark.png" alt="Rules tab in dark mode" width="200"></td>
   </tr>
   <tr>
     <td align="center"><b>Your rules</b></td>
@@ -42,16 +43,16 @@
 <br>
 <p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/XCalls/">test pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
 <p>
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/4-protection-on.png" alt="Rules, one of them turned off" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/28-rules-with-hours.png" alt="A country blocked at night" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/22-exceptions.png" alt="Exceptions" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/5-activity.png" alt="Checked calls" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rule-list.png" alt="Rules, one of them turned off" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rules-with-hours.png" alt="A country blocked at night" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/exceptions.png" alt="Exceptions" width="180">
+  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/activity.png" alt="Checked calls" width="180">
 </p>
 </details>
 
 > [!NOTE]
 > Version r2.0 is in an invitation-only closed test on Google Play. **r2.0** marks what is new since r1.0.
-> Screenshots show r2.0.
+> **r2.1** is ready next. Screenshots come from the latest build, so they can show r2.1 already.
 
 ## Features
 
@@ -224,7 +225,14 @@ Read the full [privacy policy](store/PRIVACY.md).
 
 1. Open Solace and tap **Turn on protection**.
 2. Choose Solace as your caller ID and spam app.
-3. Tap **Add rule**, then try a number in **Settings > Test a number**.
+3. If you want, allow **Contacts** access under **Settings > Permissions**. Solace then recognises your saved contacts,
+   favourites and groups. You can say no, or take it back at any time.
+4. Tap **Add rule**, then try a number in **Settings > Test a number**.
+
+> [!IMPORTANT]
+> **Your contacts are never shared.** Solace only looks up the caller's number in your contacts, on your phone. It has no
+> internet permission, so it cannot upload them. On Android 10, a rule can also block a saved contact until you allow
+> this access.
 
 To install a test build yourself, see [Build and test Solace](docs/BUILDING.md).
 
