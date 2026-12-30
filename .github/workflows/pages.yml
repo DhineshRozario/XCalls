@@ -1,5 +1,5 @@
 name: Pages
-# The website: product page, help and the pictures of main's newest test runs. Published when one of the pages changes
+# The website: product page, help, contact, privacy, security, licences and the pictures of main's newest test runs. Published when one of the pages changes
 # and after each passed build of main. The pictures go from the runs straight to GitHub Pages, not into the repository.
 on:
   workflow_run:
@@ -8,7 +8,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ["docs/help/**", "docs/site/**", "README.md", "tools/home_page.py", ".github/workflows/pages.yml"]
+    paths: ["docs/help/**", "docs/site/**", "README.md", "store/PRIVACY.md", "SECURITY.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "tools/home_page.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 concurrency: { group: pages, cancel-in-progress: true }
 permissions: {}
@@ -26,7 +26,7 @@ jobs:
           python3 tools/test_pages.py site/pictures --main 5
           mv site/pictures/latest site/latest
         env: { GH_TOKEN: "${{ github.token }}" }
-      - name: Home page and help
+      - name: All other pages
         run: |
           python3 tools/home_page.py site
           cp -r docs/help site/help

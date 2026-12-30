@@ -16,7 +16,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 .pictures{display:flex;gap:16px;overflow-x:auto}figure{margin:12px 0;flex:0 0 210px}figure img{width:210px;border:1px solid var(--line);border-radius:12px}figcaption{font-size:.85rem}
 </style>
 
-<p><a href="../">Solace</a> · <a href="../pictures/">Pictures</a></p>
+<p><a href="../">Solace</a> · <a href="../pictures/">Pictures</a> · <a href="../contact/">Contact us</a></p>
 <h1>Solace help</h1>
 <p>Solace blocks or silences unwanted calls on Android 10 and newer. It has no account and no internet access, and your
 rules stay on your phone.</p>
@@ -138,8 +138,15 @@ See <a href="#contacts">Your saved contacts</a>.</li>
 <tr><td><b>Android 10</b></td><td>A rule can also stop a contact</td><td rowspan="2">Contacts ring, unless you turn on <b>Apply rules to saved contacts</b> in Settings</td></tr>
 <tr><td><b>Android 11 and newer</b></td><td>Contacts always ring</td></tr>
 </table>
+<h3 id="block-contact">Block a saved contact</h3>
+<p>Contacts ring by default, so that a rule for a country or a range never stops someone you know. You can change that:</p>
+<ul>
+<li><b>One contact:</b> on the <b>Exceptions</b> tab, tap <b>Add exception</b>, choose the contact, then choose <b>Block</b> or <b>Silence</b>. <small class="new">r2.1</small></li>
+<li><b>All contacts:</b> turn on <b>Settings &gt; Apply rules to saved contacts</b>. Your rules then stop contacts too.</li>
+</ul>
+<p>On Android 11 and newer, both need Contacts access. Without it, Android does not tell Solace about calls from your contacts, and they ring.</p>
 <p>Solace only looks up the number of a call in your contacts, on your phone. Nothing is uploaded.
-Read the <a href="https://github.com/DhineshRozario/solace/blob/main/store/PRIVACY.md">privacy policy</a>.</p>
+Read the <a href="../privacy/">privacy policy</a>.</p>
 
 <h2 id="caller">What the caller hears</h2>
 <p>Solace rejects a blocked call. What the caller then hears is up to your carrier: usually that you are busy, or your
@@ -164,5 +171,5 @@ voicemail if you have set it up with the carrier. A caller you silence hears it 
 
 <h2 id="contact">Ask a question</h2>
 <p>Write to <a href="mailto:contactdrexpo@gmail.com">contactdrexpo@gmail.com</a> with your Solace version, your Android version and what
-happened. Please leave out real phone numbers of other people.</p>
+happened. Please leave out real phone numbers of other people. The <a href="../contact/">contact page</a> has everything else.</p>
 </html>
