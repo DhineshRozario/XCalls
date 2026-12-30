@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.time.DayOfWeek
 
 class DecisionTest {
     private val blocked = "+447700900123"
@@ -145,8 +146,32 @@ class DecisionTest {
 
     @Test fun aRuleForCertainHoursDecidesOnlyThen() {
         val night = rule.copy(hours = Hours(22 * 60, 9 * 60))
-        fun at(hour: Int) = Decider.decide(blocked, listOf(night), "44", AppSettings(), hour * 60) { ContactCheck.NOT_SAVED }
+        fun at(hour: Int) = Decider.decide(blocked, listOf(night), "44", AppSettings(), Moment(DayOfWeek.MONDAY, hour * 60)) { ContactCheck.NOT_SAVED }
         assertEquals(Decision(CallAction.BLOCK, Reason.RULE, night), at(4))
         assertEquals(Decision(CallAction.RING, Reason.UNKNOWN_CALLER), at(12))
+    }
+
+    @Test fun unknownAndHiddenCallersCanFollowASchedule() {
+        val night = Schedule(1, "Night", DayOfWeek.entries.toSet(), Hours(22 * 60, 9 * 60))
+        val settings = AppSettings(unknownCallers = CallAction.SILENCE, hiddenNumbers = CallAction.BLOCK,
+            schedules = listOf(night), unknownSchedules = setOf(1), hiddenSchedules = setOf(1))
+        fun at(hour: Int, number: String, settings: AppSettings) =
+            Decider.decide(number, listOf(rule), "44", settings, Moment(DayOfWeek.MONDAY, hour * 60)) { ContactCheck.NOT_SAVED }.action
+        assertEquals(CallAction.SILENCE, at(4, other, settings))
+        assertEquals(CallAction.RING, at(12, other, settings))
+        assertEquals(CallAction.BLOCK, at(4, "", settings))
+        assertEquals(CallAction.RING, at(12, "", settings))
+        val off = settings.copy(schedules = listOf(night.copy(active = false)))
+        assertEquals("a schedule that is off", CallAction.RING, at(4, other, off))
+        assertEquals("rules without a schedule go on", CallAction.BLOCK, at(12, blocked, off))
+    }
+
+    @Test fun aRuleFindsItsScheduleInTheSettings() {
+        val saturday = Schedule(1, "Saturday", setOf(DayOfWeek.SATURDAY))
+        val timed = rule.copy(schedules = setOf(1))
+        fun on(day: DayOfWeek) = Decider.decide(blocked, listOf(timed), "44", AppSettings(schedules = listOf(saturday)),
+            Moment(day, 720)) { ContactCheck.NOT_SAVED }
+        assertEquals(Decision(CallAction.BLOCK, Reason.RULE, timed), on(DayOfWeek.SATURDAY))
+        assertEquals(Decision(CallAction.RING, Reason.UNKNOWN_CALLER), on(DayOfWeek.SUNDAY))
     }
 }

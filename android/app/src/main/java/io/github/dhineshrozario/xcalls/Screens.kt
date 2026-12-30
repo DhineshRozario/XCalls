@@ -133,11 +133,15 @@ fun SolaceApp(
     var regionLater by rememberSaveable { mutableStateOf(false) }
     /** The first question. A form that a shortcut opened waits for it. */
     val askingRegion = state.askForRegion && !regionLater
+    var addingSchedule by rememberSaveable { mutableStateOf(false) }
+    /** The id of the schedule in the form. */
+    var editingSchedule by rememberSaveable { mutableStateOf<Int?>(null) }
     var openCaller by rememberSaveable { mutableStateOf<String?>(null) }
     val callers = remember(state.calls, state.countryCode) { CallHistory.group(state.calls, state.countryCode) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val rules by rememberUpdatedState(state.rules)
+    val settings by rememberUpdatedState(state.settings)
 
     fun delete(index: Int) {
         val removed = rules[index]
@@ -145,6 +149,18 @@ fun SolaceApp(
         scope.launch {
             val answer = snackbar.showSnackbar(if (removed.exception) "Exception deleted" else "Rule deleted", "Undo", duration = SnackbarDuration.Short)
             if (answer == SnackbarResult.ActionPerformed) onRules(rules + removed)
+        }
+    }
+
+    fun delete(schedule: Schedule) {
+        // Those that used only this one do nothing from now on. They must not start to work all day.
+        val paused = (rules.map { it.schedules } + listOf(settings.unknownSchedules, settings.hiddenSchedules))
+            .any { ids -> schedule.id in ids && settings.schedules.none { it != schedule && it.id in ids } }
+        onSettings(settings.copy(schedules = settings.schedules - schedule))
+        scope.launch {
+            val answer = snackbar.showSnackbar("Schedule deleted" + if (paused) ". What used only this one does nothing now." else "",
+                "Undo", duration = if (paused) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (answer == SnackbarResult.ActionPerformed) onSettings(settings.copy(schedules = settings.schedules + schedule))
         }
     }
 
@@ -179,7 +195,8 @@ fun SolaceApp(
             // Each with its place in the whole list, which is what changes refer to.
             val (exceptions, ordinary) = state.rules.withIndex().partition { it.value.exception }
             fun cards(list: List<IndexedValue<Rule>>) = itemsIndexed(list) { _, (i, rule) ->
-                RuleCard(rule, state.regions, works = rule.active && (!rule.exception || state.settings.useExceptions),
+                RuleCard(rule, state.regions, state.settings.schedules,
+                    works = rule.active && (!rule.exception || state.settings.useExceptions) && canWork(rule.schedules, state.settings.schedules),
                     onEdit = { editing = i }, onDelete = { delete(i) },
                     onActive = { on -> onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r }) })
             }
@@ -205,11 +222,23 @@ fun SolaceApp(
                     item { SectionHeading("Other callers", Section.OTHER_CALLERS, state.settings, onSettings) }
                     if (isOpen(Section.OTHER_CALLERS)) item {
                         Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                            OtherCallersRow("Unknown callers", "Not in your contacts, and no rule matches",
+                            fun times(ids: Set<Int>) = if (ids.isEmpty()) "" else " · ${scheduleNames(ids, state.settings.schedules)}"
+                            OtherCallersRow("Unknown callers", "Not in your contacts, and no rule matches" + times(state.settings.unknownSchedules),
                                 state.settings.unknownCallers) { choosing = Reason.UNKNOWN_CALLER }
-                            OtherCallersRow("Hidden numbers", "Callers who withhold their number",
+                            OtherCallersRow("Hidden numbers", "Callers who withhold their number" + times(state.settings.hiddenSchedules),
                                 state.settings.hiddenNumbers) { choosing = Reason.HIDDEN_NUMBER }
                         }
+                    }
+                    val schedules = state.settings.schedules
+                    item { SectionHeading("Schedules (${schedules.size})", Section.SCHEDULES, state.settings, onSettings) }
+                    if (isOpen(Section.SCHEDULES)) {
+                        item { Hint("Days and hours with a name, such as Night. Choose them in a rule under When it works.") }
+                        itemsIndexed(schedules) { _, schedule ->
+                            ScheduleCard(schedule, Week.start(state.settings.weekStart), onEdit = { editingSchedule = schedule.id }, onDelete = { delete(schedule) }) { on ->
+                                onSettings(state.settings.copy(schedules = schedules.map { if (it == schedule) it.copy(active = on) else it }))
+                            }
+                        }
+                        item { TextButton(onClick = { addingSchedule = true }) { Text("Add schedule") } }
                     }
                 }
                 1 -> {
@@ -281,12 +310,22 @@ fun SolaceApp(
     if (testing && !askingRegion) ModalBottomSheet(onDismissRequest = { testing = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, checkContact) }
     choosing?.let { who ->
-        val settings = state.settings
         val unknown = who == Reason.UNKNOWN_CALLER
-        OtherCallersSheet(unknown, if (unknown) settings.unknownCallers else settings.hiddenNumbers,
-            asksForContacts = unknown && state.contactsNeeded, onDismiss = { choosing = null }) {
-            onSettings(if (unknown) settings.copy(unknownCallers = it) else settings.copy(hiddenNumbers = it))
+        OtherCallersSheet(unknown, settings, onSettings, asksForContacts = unknown && state.contactsNeeded,
+            onDismiss = { choosing = null }) { action, schedules ->
+            onSettings(if (unknown) settings.copy(unknownCallers = action, unknownSchedules = schedules)
+                else settings.copy(hiddenNumbers = action, hiddenSchedules = schedules))
             choosing = null
+        }
+    }
+    if (addingSchedule) ScheduleSheet(null, state.settings, onDismiss = { addingSchedule = false }) {
+        onSettings(state.settings.copy(schedules = state.settings.schedules + it))
+        addingSchedule = false
+    }
+    state.settings.schedules.find { it.id == editingSchedule }?.let { old ->
+        ScheduleSheet(old, state.settings, onDismiss = { editingSchedule = null }) { new ->
+            onSettings(state.settings.copy(schedules = state.settings.schedules.map { if (it.id == new.id) new else it }))
+            editingSchedule = null
         }
     }
     // Only the first choice changes what saved rules mean. See RuleStore.regions.
@@ -297,7 +336,7 @@ fun SolaceApp(
     }
     else if (askingRegion) RegionSheet(listOfNotNull(state.suggestedRegion), rulesThatFollow,
         onDismiss = { regionLater = true }) { onRegions(it) }
-    if (adding && !askingRegion) RuleSheet(null, exception = tab == 1, state, onDismiss = { adding = false }) {
+    if (adding && !askingRegion) RuleSheet(null, exception = tab == 1, state, onSettings, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
         // Show what was just added.
@@ -307,7 +346,7 @@ fun SolaceApp(
     }
     editing?.let { i ->
         val old = state.rules.getOrNull(i) ?: return@let
-        RuleSheet(old, old.exception, state, onDismiss = { editing = null }) { new ->
+        RuleSheet(old, old.exception, state, onSettings, onDismiss = { editing = null }) { new ->
             onRules(state.rules.mapIndexed { j, rule -> if (j == i) new.copy(active = old.active) else rule })
             editing = null
         }
@@ -428,9 +467,10 @@ private fun kind(rule: Rule) = if (rule.country != null) "Whole country" else wh
     RuleType.REGEX -> "Pattern"
 }
 
-/** Crossed out if it has no effect now: it is off, or the whole exception list is. */
+/** Crossed out if it has no effect: it is off, or the whole exception list or all of its schedules are. */
 @Composable
-private fun RuleCard(rule: Rule, regions: List<String>, works: Boolean, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
+private fun RuleCard(rule: Rule, regions: List<String>, schedules: List<Schedule>, works: Boolean, onEdit: () -> Unit,
+                     onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
     val word = if (rule.exception) "exception" else "rule"
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
@@ -441,7 +481,7 @@ private fun RuleCard(rule: Rule, regions: List<String>, works: Boolean, onEdit: 
                     textDecoration = if (works) null else TextDecoration.LineThrough)
             },
             supportingContent = { Text("${if (rule.name.isEmpty()) kind(rule) else title(rule)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
-                (if (rule.hours == null) "" else " · ${hoursText(rule.hours)}") + (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
+                timesText(rule, schedules, " · ") + (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use $word ${nameOrTitle(rule)}" })
@@ -465,6 +505,14 @@ private fun OtherCallersRow(title: String, help: String, action: CallAction, onC
     },
 )
 
+/** When a rule works, after [separator]. Empty if that is all day. */
+@Composable
+private fun timesText(rule: Rule, schedules: List<Schedule>, separator: String) = when {
+    rule.schedules.isNotEmpty() -> separator + scheduleNames(rule.schedules, schedules)
+    rule.hours != null -> separator + hoursText(rule.hours)
+    else -> ""
+}
+
 /** The choice, and one line that says what the chosen action does. Without a text for [ring], it is not offered. */
 @Composable
 private fun ActionChoice(value: CallAction, ring: String?, onPick: (CallAction) -> Unit) {
@@ -485,9 +533,15 @@ private fun ActionChoice(value: CallAction, ring: String?, onPick: (CallAction) 
 }
 
 @Composable
-private fun OtherCallersSheet(unknown: Boolean, current: CallAction, asksForContacts: Boolean, onDismiss: () -> Unit,
-                              onSave: (CallAction) -> Unit) {
-    var action by rememberSaveable { mutableStateOf(current) }
+private fun OtherCallersSheet(unknown: Boolean, settings: AppSettings, onSettings: (AppSettings) -> Unit, asksForContacts: Boolean,
+                              onDismiss: () -> Unit, onSave: (CallAction, Set<Int>) -> Unit) {
+    var action by rememberSaveable { mutableStateOf(if (unknown) settings.unknownCallers else settings.hiddenNumbers) }
+    val before = if (unknown) settings.unknownSchedules else settings.hiddenSchedules
+    var times by rememberSaveable { mutableStateOf(if (before.isEmpty()) Times.ALWAYS else Times.SCHEDULE) }
+    var chosen by rememberSaveable { mutableStateOf(before.toList()) }
+    var tried by rememberSaveable { mutableStateOf(false) }
+    val scheduled = action != CallAction.RING && times == Times.SCHEDULE
+    val existing = chosen.filter { id -> settings.schedules.any { it.id == id } }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp, 0.dp, 24.dp, 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -496,8 +550,13 @@ private fun OtherCallersSheet(unknown: Boolean, current: CallAction, asksForCont
             if (action != CallAction.RING) {
                 Text("You could miss calls you want, such as deliveries, doctors or your bank.")
                 if (asksForContacts) Hint("Android will ask for Contacts access, so that your contacts still ring.")
+                TimesChoice(times, listOf(Times.ALWAYS, Times.SCHEDULE)) { times = it }
+                if (scheduled) SchedulePicker(existing, settings, onSettings, "At other times, they ring.") { chosen = it }
             }
-            Button(onClick = { onSave(action) }, Modifier.fillMaxWidth()) { Text("Save") }
+            val error = if (scheduled && existing.isEmpty()) "Choose a schedule" else null
+            if (tried && error != null) Text(error, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error)
+            Button(onClick = { if (error == null) onSave(action, if (scheduled) existing.toSet() else emptySet()) else tried = true }, Modifier.fillMaxWidth()) { Text("Save") }
         }
     }
 }
@@ -570,22 +629,46 @@ private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
         Heading("What would happen to this call?")
         NumberField(number, { number = it }, "Phone number", "07700 900123")
         if (state.regions.size > 1) Hint("Without a country code, it is read as ${Regions.label(state.countryCode)}, like a real call.")
+        val now = Moment.now()
+        val schedules = state.settings.schedules
+        var another by rememberSaveable { mutableStateOf(false) }
+        var day by rememberSaveable { mutableStateOf(now.day) }
+        var minute by rememberSaveable { mutableIntStateOf(now.minute) }
+        var changingTime by rememberSaveable { mutableStateOf(false) }
+        // Only if the time makes a difference.
+        if (schedules.isNotEmpty() || state.rules.any { it.timed }) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!another, { another = false }, { Text("Now") })
+                FilterChip(another, { another = true }, { Text("Another day or time") })
+            }
+            if (another) {
+                DayChips(listOf(day), Week.start(state.settings.weekStart)) { day = it }
+                OutlinedButton({ changingTime = true }) { Text("At ${timeText(minute)}") }
+            }
+        }
+        if (changingTime) TimeDialog("Time of the call", minute, onDismiss = { changingTime = false }) {
+            minute = it
+            changingTime = false
+        }
         if (number.isNotBlank()) {
             val valid = Numbers.normalise(number, state.countryCode) != null
-            val now = Hours.now()
-            fun decide(minute: Int) = Decider.decide(number, state.rules, state.countryCode, state.settings, minute) { checkContact(number) }
-            val decision = remember(number, state, now) { decide(now) }
-            // What rules for certain hours do when it is their time.
-            val later = remember(number, state, now) {
-                state.rules.mapNotNull { it.hours }.filter { now !in it }.distinct()
-                    .map { decide(it.from) }.filter { d -> d.rule?.hours?.let { now !in it } == true }.distinct()
+            // Looked up once, however many times of the week are tried.
+            val contact = remember(number, state) { lazy { checkContact(number) } }
+            fun decide(moment: Moment) = Decider.decide(number, state.rules, state.countryCode, state.settings, moment) { contact.value }
+            val moment = if (another) Moment(day, minute) else now
+            val decision = remember(number, state, moment) { decide(moment) }
+            // What rules and settings with hours or schedules do when it is their time.
+            val later = remember(number, state, moment) {
+                if (another) emptyList() else (state.rules.mapNotNull { it.hours }.map { Moment(now.day, it.from) } +
+                    schedules.flatMap { s -> s.days.map { Moment(it, s.hours?.from ?: 0) } }).distinct()
+                    .map(::decide).distinct().filter { it != decision && isTimed(it, state.settings) }
             }
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 if (valid && decision.action == CallAction.BLOCK) MaterialTheme.colorScheme.errorContainer
                 else MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (valid) describe(decision) + timeOf(decision) else "Not a complete phone number")
-                    if (valid) later.forEach { Text("At another time: " + describe(it).replaceFirstChar(Char::lowercase) + timeOf(it)) }
+                    Text(if (valid) describe(decision) + timeOf(decision, state.settings) else "Not a complete phone number")
+                    if (valid) later.forEach { Text("At another time: " + describe(it).replaceFirstChar(Char::lowercase) + timeOf(it, state.settings)) }
                 }
             }
             if (!state.roleHeld) Text("Calls ring for now, because protection is not turned on yet.",
@@ -597,7 +680,15 @@ private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
 }
 
 @Composable
-private fun timeOf(decision: Decision) = decision.rule?.hours?.let { ", ${hoursText(it)}" }.orEmpty()
+private fun timeOf(decision: Decision, settings: AppSettings) = when {
+    decision.rule != null -> timesText(decision.rule, settings.schedules, ", ")
+    isTimed(decision, settings) -> ", " + scheduleNames(settings.unknownSchedules, settings.schedules)
+    else -> ""
+}
+
+/** Whether the decision comes from a rule or setting that does not always work. */
+private fun isTimed(decision: Decision, settings: AppSettings) = decision.rule?.timed
+    ?: (decision.reason == Reason.UNKNOWN_CALLER && decision.action != CallAction.RING && settings.unknownSchedules.isNotEmpty())
 
 /** Names the step that decided, so the user knows what to change. */
 internal fun describe(decision: Decision): String {
@@ -650,7 +741,8 @@ private fun GroupSheet(current: Set<String>, onDismiss: () -> Unit, onSave: (Set
 }
 
 @Composable
-private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
+private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onSettings: (AppSettings) -> Unit, onDismiss: () -> Unit,
+                      onSave: (Rule) -> Unit) {
     val regions = state.regions
     val word = if (exception) "exception" else "rule"
     var type by rememberSaveable { mutableStateOf(old?.type ?: RuleType.EXACT) }
@@ -659,7 +751,11 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
     var action by rememberSaveable { mutableStateOf(old?.action ?: if (exception) CallAction.RING else CallAction.BLOCK) }
     /** A country is a "Starts with" rule that is easier to fill in. */
     var byCountry by rememberSaveable { mutableStateOf(old?.country != null) }
-    var timed by rememberSaveable { mutableStateOf(old?.hours != null) }
+    var times by rememberSaveable {
+        mutableStateOf(if (old?.hours != null) Times.HOURS else if (old?.timed == true) Times.SCHEDULE else Times.ALWAYS)
+    }
+    var chosen by rememberSaveable { mutableStateOf(old?.schedules.orEmpty().toList()) }
+    val schedules = chosen.filter { id -> state.settings.schedules.any { it.id == id } }
     var from by rememberSaveable { mutableIntStateOf(old?.hours?.from ?: (22 * 60)) }
     var to by rememberSaveable { mutableIntStateOf(old?.hours?.to ?: (9 * 60)) }
     var contactName by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
@@ -670,11 +766,13 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
     var region by rememberSaveable { mutableStateOf(old?.let { it.region ?: regions.first() }) }
     val choices = (regions + listOfNotNull(old?.region)).distinct()
     val typed = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "", action = action,
-        exception = exception, name = contactName, hours = if (timed) Hours(from, to) else null)
+        exception = exception, name = contactName, hours = if (times == Times.HOURS) Hours(from, to) else null,
+        schedules = if (times == Times.SCHEDULE) schedules.toSet() else emptySet())
     val askRegion = choices.size > 1 && typed.value.isNotEmpty() && typed.needsRegion
     val rule = if (askRegion) typed.copy(region = region) else typed
     val error = if (byCountry && value.isEmpty()) "Choose a country"
         else if (askRegion && region == null) "Choose the region of this number"
+        else if (times == Times.SCHEDULE && schedules.isEmpty()) "Choose a schedule"
         else Matcher.validate(rule, regions.first())
             ?: "This number is already an exception".takeIf { exception && Matcher.isListed(state.rules.filter { it !== old }, rule, regions.first()) }
 
@@ -767,7 +865,14 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
             }
             ActionChoice(action, ring = if (exception) "Always rings, even if a rule or setting would stop the call." else null) { action = it }
             // An exception works at any time, so that "always ring" means always.
-            if (!exception) HoursChoice(timed, from, to, onTimed = { timed = it }, onFrom = { from = it }, onTo = { to = it })
+            if (!exception) {
+                TimesChoice(times, Times.entries) { times = it }
+                if (times == Times.SCHEDULE) SchedulePicker(schedules, state.settings, onSettings, "At other times the rule does nothing.") { chosen = it }
+                if (times == Times.HOURS) {
+                    TwoTimes(from, to, onFrom = { from = it }, onTo = { to = it })
+                    Hint((if (to < from) "Ends the next day. " else "") + "Uses this phone's clock, also when you travel. Outside these hours the rule does nothing.")
+                }
+            }
             // On Android 10 without access, neither is true: it passes these calls to Solace anyway.
             if (action != CallAction.RING && !state.contactsNeeded) {
                 if (!state.contactsAllowed) Hint("A saved contact still rings, because Android does not ask Solace about " +

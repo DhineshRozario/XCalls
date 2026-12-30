@@ -1,6 +1,9 @@
 package io.github.dhineshrozario.xcalls
 
-import java.time.LocalTime
+import java.time.DayOfWeek
+import java.time.LocalDateTime
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 /** Pure matching logic, no Android imports, so it can be unit tested on the JVM. */
 enum class RuleType { EXACT, RANGE, PREFIX, REGEX }
@@ -11,10 +14,57 @@ enum class RuleType { EXACT, RANGE, PREFIX, REGEX }
  */
 data class Hours(val from: Int, val to: Int) {
     operator fun contains(minute: Int) = if (from <= to) minute in from until to else minute >= from || minute < to
+}
+
+object Week {
+    /** The first day in lists of days: the user's choice, or else what the phone uses. */
+    fun start(chosen: DayOfWeek?, phone: Locale = Locale.getDefault()): DayOfWeek = chosen
+        // Android 14 and newer have a setting of their own for this. It is a part of the locale, such as "mon".
+        ?: phone.getUnicodeLocaleType("fw")?.let { fw -> DayOfWeek.entries.find { it.name.take(3).equals(fw, ignoreCase = true) } }
+        ?: WeekFields.of(phone).firstDayOfWeek
+
+    fun days(start: DayOfWeek): List<DayOfWeek> = (0L..6L).map(start::plus)
+}
+
+/** A day of the week, and minutes after midnight on that day. */
+data class Moment(val day: DayOfWeek, val minute: Int) {
+    companion object {
+        /** On the phone's clock. Asked at each call, so it follows a change of the clock or the time zone. */
+        fun now(): Moment = LocalDateTime.now().let { Moment(it.dayOfWeek, it.hour * 60 + it.minute) }
+    }
+}
+
+/**
+ * Days and hours with a name, such as "Night", that any number of rules can use. Without [hours] it is the whole day.
+ * Hours that go past midnight belong to the day on which they start.
+ */
+data class Schedule(
+    /** What rules refer to, so that the name can change. */
+    val id: Int,
+    val name: String,
+    val days: Set<DayOfWeek>,
+    val hours: Hours? = null,
+    val active: Boolean = true,
+) {
+    operator fun contains(moment: Moment): Boolean {
+        if (hours == null) return moment.day in days
+        val startedYesterday = hours.from > hours.to && moment.minute < hours.to
+        return moment.minute in hours && (if (startedYesterday) moment.day.minus(1) else moment.day) in days
+    }
 
     companion object {
-        /** Asked at each call, so it follows a change of the clock or the time zone. */
-        fun now(): Int = LocalTime.now().run { hour * 60 + minute }
+        /** Whether something that uses the [chosen] schedules works now. Without any, it always does. */
+        fun allow(chosen: Set<Int>, schedules: List<Schedule>, moment: Moment) =
+            chosen.isEmpty() || schedules.any { it.id in chosen && it.active && moment in it }
+
+        /** Returns a message the user can act on, or null if the schedule is valid. */
+        fun validate(schedule: Schedule, others: List<Schedule>): String? = when {
+            schedule.name.isBlank() -> "Enter a name"
+            others.any { it.name.equals(schedule.name, ignoreCase = true) } -> "Another schedule has this name"
+            schedule.days.isEmpty() -> "Choose at least one day"
+            schedule.hours != null && schedule.hours.from == schedule.hours.to -> "Choose two different times"
+            else -> null
+        }
     }
 }
 
@@ -33,7 +83,12 @@ data class Rule(
     val name: String = "",
     /** When the rule works. Null means all day. */
     val hours: Hours? = null,
+    /** Schedules instead of [hours], by their id. The rule works during any of them, and never if they are all off or deleted. */
+    val schedules: Set<Int> = emptySet(),
 ) {
+    /** False if the rule works all day, every day. */
+    val timed get() = hours != null || schedules.isNotEmpty()
+
     /** The calling code if this is a rule for a whole country, such as "+91". */
     val country get() = value.takeIf { type == RuleType.PREFIX && it.startsWith("+") }?.drop(1)?.takeIf(Regions::isKnown)
 
@@ -130,11 +185,14 @@ object Matcher {
     /**
      * The rule that decides about this number. Exceptions come first, and among those a single number before a wider
      * one. Otherwise ring wins over block, and block over silence, so the order of the rules never matters. Rules
-     * that are turned off or outside their hours never match a call, and no exception does without [useExceptions].
+     * that are turned off or outside their hours or schedules never match a call, and no exception does without [useExceptions].
      */
     fun match(rules: List<Rule>, number: String, countryCode: String = "44", useExceptions: Boolean = true,
-              minute: Int = Hours.now()): Rule? =
-        rules.filter { it.active && (useExceptions || !it.exception) && (it.hours == null || minute in it.hours) && matches(it, number, countryCode) }.minWithOrNull(
+              schedules: List<Schedule> = emptyList(), moment: Moment = Moment.now()): Rule? =
+        rules.filter {
+            it.active && (useExceptions || !it.exception) && (it.hours == null || moment.minute in it.hours) &&
+                Schedule.allow(it.schedules, schedules, moment) && matches(it, number, countryCode)
+        }.minWithOrNull(
             compareBy<Rule>({ !it.exception }, { it.exception && it.type != RuleType.EXACT }, { STRONGEST.indexOf(it.action) }))
 
     /** Whether this single number is already on the exception list, maybe written in another way. */
@@ -156,7 +214,7 @@ object Matcher {
             it.type == RuleType.EXACT && it.exception == exception && matches(it, number, countryCode)
         }
         return if (i < 0) rules + Rule(RuleType.EXACT, number, action = action, exception = exception)
-        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = action, hours = null) else rule }
+        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = action, hours = null, schedules = emptySet()) else rule }
     }
 
     /**
@@ -166,8 +224,8 @@ object Matcher {
     fun opposite(rules: List<Rule>, call: CallEntry, countryCode: String = "44", useExceptions: Boolean = true): CallAction? {
         if (Numbers.normalise(call.number, countryCode) == null) return null
         val action = if (call.action == CallAction.RING) CallAction.BLOCK else CallAction.RING
-        // Without rules for certain hours. Otherwise the button would come and go with the time of day.
-        fun actionWith(list: List<Rule>) = match(list.filter { it.hours == null }, call.number, countryCode, useExceptions)?.action
+        // Without rules that only work at times. Otherwise the button would come and go with the time of day.
+        fun actionWith(list: List<Rule>) = match(list.filter { !it.timed }, call.number, countryCode, useExceptions)?.action
         val works = actionWith(set(rules, call.number, action, countryCode, useExceptions)) == action
         return action.takeIf { works && actionWith(rules) != action }
     }

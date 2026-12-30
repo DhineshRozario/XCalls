@@ -1,6 +1,6 @@
 # Solace: Low-Level Design
 
-Describes version r2.2 for Android.
+Describes version r2.3 for Android.
 
 ## 1. Scope
 Solace rejects **incoming** phone calls that match user-defined rules: a fixed number, an inclusive
@@ -35,7 +35,7 @@ flowchart LR
 ### 3.1 Files (`android/app/src/main/java/io/github/dhineshrozario/xcalls`)
 | File | Responsibility |
 |---|---|
-| `Rules.kt` | `Rule`, `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
+| `Rules.kt` | `Rule`, `Hours`, `Schedule`, `Moment` (a day and time), `Numbers`, `Matcher`. Pure Kotlin, no Android imports |
 | `Decision.kt` | `AppSettings`, `Decider` (ring, silence or block, and why), `UpdateReminder`. Pure Kotlin |
 | `Contacts.kt` | Whether a number is a saved contact or a favourite, and choosing one contact |
 | `ContactNote.kt` | What missing Contacts access means, per Android version |
@@ -47,6 +47,7 @@ flowchart LR
 | `Updates.kt` | Asks the Play Store app whether an update exists, opens the store page |
 | `MainActivity.kt` | `UiState`, role and permission requests, wiring |
 | `HoursChoice.kt` | Hours and country in the rule form |
+| `ScheduleScreens.kt` | Schedule cards and form, and choosing schedules in a rule or setting |
 | `Screens.kt` | Rules, Exceptions and Activity tabs, sheet for a rule or exception, number test |
 | `SettingsScreen.kt` | Settings tab, update dialog, screen for data that cannot be opened |
 | `Start.kt` | Where a shortcut on the launcher icon opens Solace. The shortcuts are in `res/xml/shortcuts.xml` |
@@ -56,9 +57,10 @@ flowchart LR
 ### 3.2 Classes
 ```mermaid
 classDiagram
-  class Rule { RuleType type; String value; String end; Boolean active; CallAction action; Boolean exception; String name; Hours hours }
+  class Rule { RuleType type; String value; String end; Boolean active; CallAction action; Boolean exception; String name; Hours hours; Set~Int~ schedules }
+  class Schedule { Int id; String name; Set~DayOfWeek~ days; Hours hours; Boolean active }
   class CallEntry { String number; CallAction action; Long time }
-  class AppSettings { protection; unknownCallers; hiddenNumbers; rulesApplyToContacts; useExceptions; favouritesRing; keepHistory; updateReminders }
+  class AppSettings { protection; unknownCallers; hiddenNumbers; schedules; unknownSchedules; hiddenSchedules; rulesApplyToContacts; useExceptions; favouritesRing; keepHistory; updateReminders }
   class Decision { CallAction action; Reason reason; Rule? rule }
   class Decider { decide(number, rules, cc, settings, isContact) Decision }
   class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
@@ -72,6 +74,7 @@ classDiagram
   Decider --> Matcher
   MainActivity --> RuleStore
   Matcher --> Rule
+  Matcher --> Schedule
   Matcher --> Numbers
   RuleStore --> CallEntry
 ```
@@ -121,12 +124,12 @@ a few seconds for a response. Any error lets the call through.
 The first step that applies decides:
 
 1. Protection off: ring, and do not log.
-2. Hidden number: the hidden-number setting.
+2. Hidden number: the hidden-number setting, or ring outside its schedules.
 3. An exception matches, and exceptions are used: the exception's action. Contacts are not looked up.
 4. In a chosen contact group, or a favourite while favourites always ring: ring. Also if the lookup failed, because it could be one.
 5. Saved contact, or the lookup failed, while rules do not apply to contacts: ring.
-6. A rule matches, at this time of day: the rule's action. If several match, block wins over silence.
-7. Not a saved contact: the unknown-caller setting.
+6. A rule matches, at this day and time: the rule's action. If several match, block wins over silence.
+7. Not a saved contact: the unknown-caller setting, or ring outside its schedules.
 8. Otherwise: ring.
 
 Without Contacts access, Android 11 and newer never send calls from contacts, so every caller Solace sees
@@ -143,11 +146,12 @@ is shown. The call still appears in the phone's call log.
 ### 3.5 Screens
 | Screen | Content |
 |---|---|
-| Rules | Protection status and switch, rule list with a switch and action per rule, tap to edit, delete with Undo, **Add rule**. Below it, "Other callers": unknown callers and hidden numbers |
-| Add or edit rule (bottom sheet) | Number, Range, Starts with, Country or Pattern; all day or certain hours; Block or Silence; example chips; validation on save |
+| Rules | Protection status and switch, rule list with a switch and action per rule, tap to edit, delete with Undo, **Add rule**. Below it, "Other callers": unknown callers and hidden numbers, and "Schedules" |
+| Add or edit schedule (bottom sheet) | Three ideas to start with, name, days, whole day or two times |
+| Add or edit rule (bottom sheet) | Number, Range, Starts with, Country or Pattern; all day, schedules or certain hours; Block or Silence; example chips; validation on save |
 | Exceptions | Switch for favourites, exception list like the rule list, **Add exception**. The sheet also offers Ring and **Choose from contacts** |
 | Activity | Last 100 incoming calls checked, one row per caller with a count, with a **Block** action on allowed ones |
-| Test a number (from Settings) | What would happen to a typed number, and why |
+| Test a number (from Settings) | What would happen to a typed number, now or on another day and time, and why |
 | Settings | Protection, contacts, notifications, regions, number test, history, permissions, appearance, updates, links |
 
 State is one immutable `UiState`, re-read from `RuleStore` on start, on resume, on window focus and
@@ -164,17 +168,20 @@ encrypted, checked by decrypting, and only then removed. The object contains:
 
 | Key | Type | Example |
 |---|---|---|
-| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block. `exception` puts it on the exception list; r2.0 did not write it, and there the action `RING` means the same. `name` is the contact it was picked from. `from` and `to` are its hours, in minutes after midnight; without them it works all day |
+| `rules` | JSON array | `[{"type":"RANGE","value":"02079460000","end":"02079460999","active":true,"action":"BLOCK"}]`. No `active` (r1.0) means on; no `action` means block. `exception` puts it on the exception list; r2.0 did not write it, and there the action `RING` means the same. `name` is the contact it was picked from. `from` and `to` are its hours, in minutes after midnight; without them it works all day. `schedules` has the ids of its schedules instead, comma-separated |
 | `cc` | String | `44` |
 | `calls` | JSON array, newest first, max 100 | `[{"number":"+447700900123","action":"BLOCK","time":1798060000000}]`. r1.0 wrote `"blocked":true` instead of `action`; both are read |
 | `notifyCalls` | Boolean, default false | `true` |
 | `protection`, `history`, `updateReminders` | Boolean, default true | `true` |
 | `unknown`, `hidden` | `RING` (default), `SILENCE` or `BLOCK` | `SILENCE` |
+| `schedules` | JSON array. `days` are names of `DayOfWeek`; no `from` and `to` means the whole day | `[{"id":7,"name":"Work","days":"MONDAY,FRIDAY","active":true,"from":540,"to":1020}]` |
+| `unknownSchedules`, `hiddenSchedules` | Ids of the schedules during which `unknown` and `hidden` apply. Empty means always | `7,8` |
 | `contactRules` | Boolean. First set to whether Contacts access is granted, which keeps r1.0 behaviour on upgrade | `false` |
 | `exceptions` | Whether the exception list is used. Boolean, default true | `true` |
 | `favourites` | Favourites always ring. Boolean, default false | `true` |
 | `groups` | JSON array with the titles of contact groups that always ring | `["Family"]` |
 | `appearance` | `PHONE` (default), `LIGHT` or `DARK` | `DARK` |
+| `weekStart` | First day in lists of days, a name of `DayOfWeek`. Empty (default) means as on the phone | `MONDAY` |
 | `closed` | Collapsed sections, comma-separated. Default none | `RULES,APP` |
 | `contactNotice` | Show the notice about Contacts access. Boolean, default true | `false` |
 | `remindAfter` | Time before which no update is mentioned | `1798060000000` |
@@ -204,8 +211,8 @@ the 44 was just a default. Saved rules then follow the chosen region, and the sc
 | Starts with | Normalised number begins with the normalised digits | Starts with 0 or +, up to 15 digits |
 | Regex | The **whole** number matches | Compiles and is not blank |
 
-A country is a "starts with" rule whose value is a known calling code. Rules that are off, or outside their hours on the
-phone's clock, are skipped. If several others match, exceptions come first, and among those a fixed number
+A country is a "starts with" rule whose value is a known calling code. Rules that are off, or outside their hours or schedules on the
+phone's clock, are skipped. Hours past midnight belong to the day they start. A rule whose schedules are all off or deleted never matches. If several others match, exceptions come first, and among those a fixed number
 before the wider types. Then ring wins over block and block over silence, so their order does not matter.
 
 A pattern is tried against both the international form (for example `+447700900123`) and the national form
@@ -279,6 +286,5 @@ Google Play may require a declaration to justify
 `READ_CONTACTS`.
 
 ## 10. Limitations
-- No schedules.
 - Patterns are not checked for catastrophic backtracking.
 - Debug APKs from CI are signed with a new key each time, so uninstall before reinstalling.

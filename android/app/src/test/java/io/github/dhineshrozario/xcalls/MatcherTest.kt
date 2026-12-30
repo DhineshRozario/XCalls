@@ -5,6 +5,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek.FRIDAY
+import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.SATURDAY
+import java.time.DayOfWeek.SUNDAY
+import java.time.DayOfWeek.THURSDAY
+import java.util.Locale
 
 class MatcherTest {
     private val exact = Rule(RuleType.EXACT, "07700 900123")
@@ -187,13 +193,13 @@ class MatcherTest {
         assertFalse(at(0) in day)
         assertTrue("until midnight", at(23, 59) in Hours(at(22), 0))
         assertFalse("until midnight", at(0) in Hours(at(22), 0))
-        assertTrue(Hours.now() in 0 until 24 * 60)
+        assertTrue(Moment.now().minute in 0 until 24 * 60)
     }
 
     @Test fun twoEqualTimesAreRefusedAndNeverMatch() {
         val rule = Rule(RuleType.PREFIX, "+91", hours = Hours(540, 540))
         assertEquals("Choose two different times", Matcher.validate(rule))
-        assertEquals(null, Matcher.match(listOf(rule), "+919876543210", minute = 540))
+        assertEquals(null, Matcher.match(listOf(rule), "+919876543210", moment = Moment(MONDAY, 540)))
     }
 
     /** The case Solace is made for: calls from India at 4 or 5 in the morning. */
@@ -201,7 +207,7 @@ class MatcherTest {
         val india = Rule(RuleType.PREFIX, "+91", hours = Hours(at(22), at(9)))
         val family = Rule(RuleType.EXACT, "+919876543210", action = CallAction.RING, exception = true)
         val rules = listOf(india, family)
-        fun action(number: String, minute: Int) = Matcher.match(rules, number, minute = minute)?.action
+        fun action(number: String, minute: Int) = Matcher.match(rules, number, moment = Moment(MONDAY, minute))?.action
         assertEquals(CallAction.BLOCK, action("+919876500000", at(4, 30)))
         assertEquals(null, action("+919876500000", at(12)))
         assertEquals(CallAction.RING, action("+919876543210", at(4, 30)))
@@ -211,21 +217,81 @@ class MatcherTest {
     @Test fun outsideItsHoursARuleLeavesTheDecisionToOthers() {
         val night = Rule(RuleType.PREFIX, "0845", hours = Hours(at(22), at(9)))
         val silence = Rule(RuleType.PREFIX, "0845", action = CallAction.SILENCE)
-        fun action(minute: Int) = Matcher.match(listOf(silence, night), "08451234567", minute = minute)?.action
+        fun action(minute: Int) = Matcher.match(listOf(silence, night), "08451234567", moment = Moment(MONDAY, minute))?.action
         assertEquals(CallAction.BLOCK, action(at(23)))
         assertEquals(CallAction.SILENCE, action(at(10)))
+    }
+
+    private val weekend = Schedule(1, "Weekend", setOf(SATURDAY, SUNDAY))
+    private val fridayNight = Schedule(2, "Friday night", setOf(FRIDAY), Hours(at(22), at(9)))
+
+    @Test fun aNightBelongsToTheDayItStarts() {
+        assertTrue(Moment(FRIDAY, at(22)) in fridayNight)
+        assertTrue("Saturday morning", Moment(SATURDAY, at(8, 59)) in fridayNight)
+        assertFalse("its end", Moment(SATURDAY, at(9)) in fridayNight)
+        assertFalse("Friday morning belongs to Thursday", Moment(FRIDAY, at(4)) in fridayNight)
+        assertFalse("Saturday evening", Moment(SATURDAY, at(23)) in fridayNight)
+        // From the last day of the week to the first.
+        assertTrue(Moment(MONDAY, at(4)) in fridayNight.copy(days = setOf(SUNDAY)))
+        assertTrue("until midnight", Moment(FRIDAY, at(23, 59)) in fridayNight.copy(hours = Hours(at(22), 0)))
+        assertFalse("until midnight", Moment(SATURDAY, 0) in fridayNight.copy(hours = Hours(at(22), 0)))
+        val work = Schedule(3, "Work", setOf(MONDAY), Hours(at(9), at(17)))
+        assertTrue(Moment(MONDAY, at(9)) in work)
+        assertFalse(Moment(MONDAY, at(17)) in work)
+        assertFalse(Moment(FRIDAY, at(12)) in work)
+    }
+
+    @Test fun aWholeDayStartsAndEndsAtMidnight() {
+        listOf(SATURDAY to 0, SUNDAY to at(23, 59)).forEach { (day, minute) -> assertTrue(Moment(day, minute) in weekend) }
+        listOf(FRIDAY to at(23, 59), MONDAY to 0).forEach { (day, minute) -> assertFalse(Moment(day, minute) in weekend) }
+    }
+
+    @Test fun aRuleWorksDuringAnyOfItsSchedulesThatAreOn() {
+        val rule = Rule(RuleType.PREFIX, "0845", schedules = setOf(1, 2))
+        fun works(schedules: List<Schedule>, moment: Moment) =
+            Matcher.match(listOf(rule), "08451234567", schedules = schedules, moment = moment) != null
+        val both = listOf(weekend, fridayNight)
+        assertTrue(works(both, Moment(SUNDAY, at(12))))
+        assertTrue(works(both, Moment(FRIDAY, at(23))))
+        assertFalse(works(both, Moment(THURSDAY, at(23))))
+        val weekendOff = listOf(weekend.copy(active = false), fridayNight)
+        assertFalse(works(weekendOff, Moment(SUNDAY, at(12))))
+        assertTrue("the other one still counts", works(weekendOff, Moment(FRIDAY, at(23))))
+        // Without its schedules a rule must not start to work all day.
+        assertFalse("both deleted", works(emptyList(), Moment(SUNDAY, at(12))))
+        assertFalse("another rule's schedule", works(listOf(weekend.copy(id = 9)), Moment(SUNDAY, at(12))))
+    }
+
+    @Test fun theWeekStartsAsChosenOrAsOnThePhone() {
+        fun start(phone: String) = Week.start(null, Locale.forLanguageTag(phone))
+        assertEquals(MONDAY, start("en-GB"))
+        assertEquals(SUNDAY, start("en-US"))
+        assertEquals("the phone's own setting for it", MONDAY, start("en-US-u-fw-mon"))
+        assertEquals("the choice in Solace", SATURDAY, Week.start(SATURDAY, Locale.forLanguageTag("en-US-u-fw-mon")))
+        assertEquals(listOf(SATURDAY, SUNDAY, MONDAY), Week.days(SATURDAY).take(3))
+        assertEquals(7, Week.days(SATURDAY).distinct().size)
+    }
+
+    @Test fun aScheduleNeedsANameADayAndTwoTimes() {
+        fun error(schedule: Schedule) = Schedule.validate(schedule, listOf(weekend))
+        assertEquals(null, error(fridayNight))
+        assertEquals("Enter a name", error(fridayNight.copy(name = " ")))
+        assertEquals("Another schedule has this name", error(fridayNight.copy(name = "weekend")))
+        assertEquals("Choose at least one day", error(fridayNight.copy(days = emptySet())))
+        assertEquals("Choose two different times", error(fridayNight.copy(hours = Hours(540, 540))))
     }
 
     /** Whatever the time is when the user looks at Activity. */
     @Test fun blockInActivityMeansAllDay() {
         val number = "08451234567"
-        val now = Hours.now()
+        val now = Moment.now().minute
         fun aroundNow(rule: Rule) = rule.copy(hours = Hours((now + 1430) % 1440, (now + 10) % 1440))
         val rang = CallEntry(number, CallAction.RING, 1)
         assertEquals(CallAction.BLOCK, Matcher.opposite(listOf(aroundNow(Rule(RuleType.PREFIX, "0845"))), rang))
         val exact = Rule(RuleType.EXACT, number)
         assertEquals(CallAction.BLOCK, Matcher.opposite(listOf(aroundNow(exact)), rang))
         assertEquals(listOf(exact), Matcher.set(listOf(aroundNow(exact)), number, CallAction.BLOCK))
+        assertEquals(listOf(exact), Matcher.set(listOf(exact.copy(schedules = setOf(1))), number, CallAction.BLOCK))
     }
 
     @Test fun onlyAWholeCallingCodeIsACountry() {

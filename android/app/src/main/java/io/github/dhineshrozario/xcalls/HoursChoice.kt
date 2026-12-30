@@ -38,28 +38,29 @@ import java.time.format.DateTimeFormatter
 internal fun hoursText(hours: Hours) = "${timeText(hours.from)}–\u2060${timeText(hours.to)}" // no line break after the dash
 
 @Composable
-private fun timeText(minute: Int): String {
+internal fun timeText(minute: Int): String {
     val pattern = if (DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm\u00A0a" // no line break before AM
     return LocalTime.of(minute / 60, minute % 60).format(DateTimeFormatter.ofPattern(pattern))
 }
 
-/** Whether a rule works all day or only between two times. */
+/** The whole day, or only between two times. */
 @Composable
 internal fun HoursChoice(timed: Boolean, from: Int, to: Int, onTimed: (Boolean) -> Unit, onFrom: (Int) -> Unit, onTo: (Int) -> Unit) {
-    /** Which time is being changed: true for the first one. */
-    var changing by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    Text("When it works", style = MaterialTheme.typography.titleSmall)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         listOf("All day", "Certain hours").forEachIndexed { i, label ->
             SegmentedButton(timed == (i == 1), { onTimed(i == 1) }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
         }
     }
-    if (timed) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({ changing = true }, Modifier.weight(1f)) { Text("From ${timeText(from)}") }
-            OutlinedButton({ changing = false }, Modifier.weight(1f)) { Text("To ${timeText(to)}") }
-        }
-        Hint((if (to < from) "Ends the next day. " else "") + "Uses this phone's clock, also when you travel. Outside these hours the rule does nothing.")
+    if (timed) TwoTimes(from, to, onFrom, onTo)
+}
+
+@Composable
+internal fun TwoTimes(from: Int, to: Int, onFrom: (Int) -> Unit, onTo: (Int) -> Unit) {
+    /** Which time is being changed: true for the first one. */
+    var changing by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ changing = true }, Modifier.weight(1f)) { Text("From ${timeText(from)}") }
+        OutlinedButton({ changing = false }, Modifier.weight(1f)) { Text("To ${timeText(to)}") }
     }
     changing?.let { first ->
         TimeDialog(if (first) "From" else "To", if (first) from else to, onDismiss = { changing = null }) {
@@ -70,7 +71,7 @@ internal fun HoursChoice(timed: Boolean, from: Int, to: Int, onTimed: (Boolean) 
 }
 
 @Composable
-private fun TimeDialog(title: String, minute: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+internal fun TimeDialog(title: String, minute: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
     val time = rememberTimePickerState(minute / 60, minute % 60, DateFormat.is24HourFormat(LocalContext.current))
     AlertDialog(
         onDismissRequest = onDismiss,

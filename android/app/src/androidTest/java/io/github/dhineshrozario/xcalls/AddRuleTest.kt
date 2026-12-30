@@ -182,7 +182,7 @@ class AddRuleTest {
     }
 
     @Test fun theNumberTestAlsoSaysWhatHappensAtAnotherTime() {
-        val now = Hours.now()
+        val now = Moment.now().minute
         RuleStore(context).save(listOf(Rule(RuleType.PREFIX, "0845", hours = Hours((now + 60) % 1440, (now + 120) % 1440))))
         screen.activityRule.scenario.recreate() // reads the rule that was just saved
         screen.onNodeWithText("Settings").performClick()

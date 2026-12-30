@@ -21,15 +21,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -37,8 +43,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule as TestRule
 import org.junit.Test
 
@@ -247,6 +255,171 @@ class AppScreenTest {
         assertEquals(false, isCrossedOut("07700900555"))
         state = state.copy(settings = AppSettings(useExceptions = false))
         assertEquals("the whole list is off", true, isCrossedOut("07700900555"))
+    }
+
+    private val night = Schedule(1, "Night", DayOfWeek.entries.toSet(), Hours(22 * 60, 9 * 60))
+    private val weekend = Schedule(2, "Weekend", setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
+
+    private fun scrollTo(matcher: SemanticsMatcher) =
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
+
+    /** One of several choices. Cards show some of the same words. */
+    private fun choose(text: String) {
+        screen.onNode(hasText(text) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
+        screen.waitForIdle()
+    }
+
+    @Test fun aScheduleIsMadeChangedAndTurnedOff() {
+        show()
+        scrollTo(hasText("Add schedule"))
+        press("Add schedule")
+        press("Save schedule")
+        screen.onNodeWithText("Enter a name").assertExists()
+        press("Weekend")
+        choose("Sat")
+        choose("Sun")
+        press("Save schedule")
+        screen.onNodeWithText("Choose at least one day").assertExists()
+        choose("Sat")
+        choose("Sun")
+        press("Save schedule")
+        val made = state.settings.schedules.single()
+        assertEquals(weekend.copy(id = made.id), made)
+
+        scrollTo(hasContentDescription("Use schedule Weekend"))
+        press("Weekend")
+        choose("Fri")
+        press("Save schedule")
+        assertEquals(made.copy(days = made.days + DayOfWeek.FRIDAY), state.settings.schedules.single())
+        screen.onNodeWithContentDescription("Use schedule Weekend").performSemanticsAction(SemanticsActions.OnClick)
+        screen.waitForIdle()
+        assertEquals(false, state.settings.schedules.single().active)
+        assertTrue(isCrossedOut("Weekend"))
+    }
+
+    @Test fun aRuleCanUseSchedulesAndMakeANewOne() {
+        state = state.copy(settings = AppSettings(schedules = listOf(night)))
+        show()
+        screen.onNodeWithContentDescription("Add rule").performClick()
+        screen.onNodeWithText("Phone number").performTextInput("07700900123")
+        choose("Schedule")
+        press("Save rule")
+        screen.onNodeWithText("Choose a schedule").assertExists()
+        choose("Night")
+        press("New schedule")
+        press("Weekend")
+        press("Save schedule")
+        press("Save rule")
+        val (_, made) = state.settings.schedules
+        assertEquals("Weekend", made.name)
+        assertEquals(listOf(Rule(RuleType.EXACT, "07700900123", schedules = setOf(1, made.id))), state.rules)
+        screen.onNodeWithText("Fixed number · Block · Night, Weekend").assertExists()
+
+        // All day again.
+        screen.onNodeWithText("07700900123").performClick()
+        choose("All day")
+        press("Save rule")
+        assertEquals(listOf(Rule(RuleType.EXACT, "07700900123")), state.rules)
+    }
+
+    @Test fun aRuleIsCrossedOutWhileItsSchedulesAreOffOrDeleted() {
+        state = state.copy(settings = AppSettings(schedules = listOf(night)),
+            rules = listOf(Rule(RuleType.EXACT, "07700900123", schedules = setOf(1))))
+        show()
+        assertEquals(false, isCrossedOut("07700900123"))
+        scrollTo(hasContentDescription("Use schedule Night"))
+        screen.onNodeWithContentDescription("Use schedule Night").performSemanticsAction(SemanticsActions.OnClick)
+        scrollTo(hasText("07700900123"))
+        screen.onNodeWithText("Fixed number · Block · Night (off)").assertExists()
+        assertEquals(true, isCrossedOut("07700900123"))
+
+        scrollTo(hasContentDescription("Delete schedule Night"))
+        screen.onNodeWithContentDescription("Delete schedule Night").performSemanticsAction(SemanticsActions.OnClick)
+        screen.onNodeWithText("What used only this one does nothing now", substring = true).assertExists()
+        scrollTo(hasText("07700900123"))
+        screen.onNodeWithText("Fixed number · Block · Schedule deleted").assertExists()
+        assertEquals(true, isCrossedOut("07700900123"))
+        press("Undo")
+        assertEquals(listOf(night.copy(active = false)), state.settings.schedules)
+        screen.onNodeWithText("Fixed number · Block · Night (off)").assertExists()
+    }
+
+    @Test fun unknownCallersCanBeSilencedDuringASchedule() {
+        state = state.copy(contactsAllowed = true, settings = AppSettings(schedules = listOf(night)))
+        show()
+        screen.onNodeWithText("Unknown callers").performClick()
+        choose("Silence")
+        choose("Schedule")
+        press("Save")
+        screen.onNodeWithText("Choose a schedule").assertExists()
+        choose("Night")
+        press("Save")
+        assertEquals(CallAction.SILENCE, state.settings.unknownCallers)
+        assertEquals(setOf(1), state.settings.unknownSchedules)
+        screen.onNodeWithText("no rule matches · Night", substring = true).assertExists()
+        // Ringing has no schedule.
+        screen.onNodeWithText("Unknown callers").performClick()
+        choose("Ring")
+        press("Save")
+        assertEquals(emptySet<Int>(), state.settings.unknownSchedules)
+    }
+
+    @Test fun theFirstDayOfTheWeekCanBeChosen() {
+        state = state.copy(settings = AppSettings(schedules = listOf(weekend)))
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        listOf("Sunday" to "Sun, Sat · All day", "Monday" to "Sat, Sun · All day").forEach { (day, text) ->
+            choose(day)
+            assertEquals(day.uppercase(), state.settings.weekStart?.name)
+            screen.onNodeWithText("Rules").performClick()
+            scrollTo(hasText("Add schedule"))
+            screen.onNodeWithText(text).assertExists()
+            screen.onNodeWithText("Settings").performClick()
+        }
+        choose("As on phone")
+        assertEquals(null, state.settings.weekStart)
+    }
+
+    @Test fun theNumberTestAnswersForAChosenDay() {
+        state = state.copy(settings = AppSettings(schedules = listOf(weekend)),
+            rules = listOf(Rule(RuleType.PREFIX, "0845", schedules = setOf(2))))
+        show(start = Start.TEST_NUMBER)
+        screen.onNodeWithText("Phone number").performTextInput("08451234567")
+        choose("Another day or time")
+        choose("Sun")
+        screen.onNodeWithText("Blocked: starts with 0845, Weekend").assertExists()
+        choose("Mon")
+        screen.onNodeWithText("Rings: no rule matches").assertExists()
+        choose("Now")
+        // Today is a weekend or it is not: either way the schedule is named.
+        screen.onNodeWithText("starts with 0845, Weekend", substring = true).assertExists()
+    }
+
+    @Test fun theNumberTestOffersNoOtherTimeIfItMakesNoDifference() {
+        state = state.copy(rules = listOf(Rule(RuleType.PREFIX, "0845")))
+        show(start = Start.TEST_NUMBER)
+        screen.onNodeWithText("Another day or time").assertDoesNotExist()
+    }
+
+    /** Pictures for the website. Only sample data. */
+    @Test fun picturesOfSchedules() {
+        state = state.copy(contactsAllowed = true, settings = AppSettings(schedules = listOf(night, weekend.copy(active = false))),
+            rules = listOf(Rule(RuleType.PREFIX, "+44", schedules = setOf(1))))
+        screen.setContent {
+            val activity = LocalContext.current as ComponentActivity
+            LaunchedEffect(Unit) { activity.enableEdgeToEdge() }
+            SolaceTheme(dark = false) { App() }
+        }
+        scrollTo(hasText("Add schedule"))
+        keepPicture("schedules")
+        press("Add schedule")
+        press("Work")
+        keepPicture("schedule-form")
+        press("Save schedule")
+        scrollTo(hasText(Regions.label("44")))
+        screen.onNodeWithText(Regions.label("44")).performClick()
+        screen.onNodeWithText("Save rule").performScrollTo()
+        keepPicture("rule-with-schedule")
     }
 
     @Test fun sectionsCollapseAndOpenAgain() {

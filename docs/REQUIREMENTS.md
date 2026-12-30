@@ -23,8 +23,9 @@ Every feature is checked against this one.
 | **r1.0** | Block a number, a range or a pattern. Activity and number test | Released to testers |
 | **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
 | **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | Released to testers |
-| **r2.2** | Shortcuts, widget, links to the website | Next, for testers |
-| **r2.3** | Voicemail for blocked callers | Planned, for testers |
+| **r2.2** | Shortcuts, widget, links to the website | In the internal test |
+| **r2.3** | Schedules: days and hours with a name, for any rule | Next, for testers |
+| **r2.4** | Voicemail for blocked callers | Planned, for testers |
 | **r3.0** | Optional backup to the user's own Google account | Planned, for testers |
 | **1.0.0** | The first official release: the newest version that testers have approved when Google opens production | Production |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
@@ -50,7 +51,13 @@ Every feature is checked against this one.
 - [ ] On real phones: saved rules still open after a restart and an update
 - [ ] Every screen in dark mode, with TalkBack, and with the largest text size
 
-### r2.3: voicemail
+### r2.3: schedules
+
+- [x] TIME-02: schedules with days, hours and a switch, for rules, unknown callers and hidden numbers
+- [x] TIME-03: the number test answers for any day and time
+- [ ] Tried on a real phone, then used by testers for some days
+
+### r2.4: voicemail
 
 - [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost while roaming
 - [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about roaming cost and opens the phone's own
@@ -181,13 +188,13 @@ Every feature is checked against this one.
 Apply the first step that matches:
 
 1. Protection is off: ring.
-2. The number is hidden: use the hidden-number setting.
+2. The number is hidden: use the hidden-number setting, or ring outside its schedules.
 3. An active exception matches: do what the exception says (EXCEPT-01).
 4. The caller is in a chosen contact group, or is a favourite while "favourites always ring" is on: ring
    (EXCEPT-03, EXCEPT-04).
 5. The caller is a saved contact and "apply rules to saved contacts" is off: ring.
-6. An active rule matches, at a time when it works (TIME-01): do what the rule says (RULE-03).
-7. The caller is unknown: use the unknown-caller setting.
+6. An active rule matches, at a time when it works (TIME-01, TIME-02): do what the rule says (RULE-03).
+7. The caller is unknown: use the unknown-caller setting, or ring outside its schedules.
 8. Otherwise: ring. If screening fails for any reason, let the call ring.
 
 The number tester uses the same order and names the step that decided the result.
@@ -250,6 +257,25 @@ The number tester uses the same order and names the step that decided the result
 - The phone's clock at the moment of the call counts, also after a change of the clock or time zone.
 - The rule list shows the hours in the phone's 12 or 24-hour style. The number test says what happens now and at another time.
 - Exceptions have no hours and win at any time. **Block** in Activity makes a rule for the number that works all day.
+
+### TIME-02 — Schedules (r2.3)
+
+- A schedule has a name, one or more days of the week, the whole day or two times, and its own switch. The Rules tab lists
+  them. The form offers Night, Work and Weekend to start with; all of it can be changed.
+- A rule works all day, during one or more schedules, or at its own hours (TIME-01). During any one of its schedules is
+  enough. A new schedule can be made inside the rule form. Rules saved before r2.3 work as before.
+- Changing a schedule changes it for everything that uses it.
+- Hours past midnight belong to the day they start: Friday 22:00 to 09:00 ends on Saturday morning.
+- A schedule that is off or deleted never makes a rule work all day. If a rule has no other schedule that is on, it does
+  nothing and is crossed out. Deleting says so and offers Undo.
+- Unknown callers and hidden numbers can use schedules too. At other times they ring.
+- Exceptions have no schedules and win at any time.
+- Settings has **Week starts on**: as on the phone (the default), Monday, Saturday or Sunday. It only changes the order in which
+  days are shown, never when a rule works.
+
+### TIME-03 — Test a number at another time (r2.3)
+
+- If the time makes a difference, the number test can answer for any day and time, not only for now.
 
 ### EXCEPT-01 — Exception list (r2.1, replaces ALLOW-01)
 
@@ -410,6 +436,8 @@ The number tester uses the same order and names the step that decided the result
     `0846 123 4567` is not.
 17. **Widget:** Given protection is off, a touch on the widget's switch turns it on and the next matching call is blocked.
     Another touch turns it off, and that call rings.
+18. **Schedule:** Given India is blocked during Night (every day, 22:00 to 09:00) and Weekend, a call from +91 is blocked on
+    Sunday at 12:00 and rings on Monday at 12:00. Turn Weekend off, and it rings on Sunday at 12:00 but not at 04:30.
 
 ## Decisions
 
@@ -431,6 +459,9 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 29 Dec 2026 | A rule cannot be for one SIM only | Android does not tell a call-blocking app which SIM a call is for |
 | 29 Dec 2026 | A country can be blocked as a whole, and a rule can work at certain hours only | The main scenario |
 | 29 Dec 2026 | Saved contacts ring by default. One contact is stopped with an exception, all of them with "Apply rules to saved contacts" | A rule for a country must not stop family by accident |
+| 30 Dec 2026 | Schedules have a name and are shared by rules, instead of days in each rule | One change is enough for all rules. Hours inside a rule stay, for simple cases |
+| 30 Dec 2026 | The first day of the week follows the phone, and can be changed in Settings | Calendars differ between countries |
+| 30 Dec 2026 | A rule whose schedules are all off or deleted does nothing | It must not suddenly block all day |
 
 ### Privacy and permissions
 
@@ -469,6 +500,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | The package name stays `io.github.dhineshrozario.xcalls`. Everything people see is named Solace | A new package name would be a new app, and testers would have to start again |
 | 30 Dec 2026 | The company name is DR Services everywhere | |
 | 30 Dec 2026 | The production release is 1.0.0, the first official one. Every feature goes to testers first, in r2.2, r2.3, r3.0 and so on | A fix found in testing must not use up the number 1.0.0. Google Play goes by the build number, which keeps rising |
+| 30 Dec 2026 | Schedules are r2.3, voicemail moves to r2.4 | They help against night calls at once, and do not depend on the carrier |
 
 ### Project
 
@@ -486,7 +518,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 
 | Question | Proposal | For |
 |---|---|---|
-| Voicemail while roaming | Only if the carrier confirms that it costs nothing | r2.3 |
+| Voicemail while roaming | Only if the carrier confirms that it costs nothing | r2.4 |
 | Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r3.0 |
 | A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r3.0 |
 | First languages | Hindi and Tamil, then Spanish, French and Arabic | Languages |
