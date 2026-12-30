@@ -33,6 +33,8 @@ jobs:
   # both, and every machine makes its own debug key, so they are built together.
   apks:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_USER_HOME: ${{ github.workspace }}/r1-app/android # where Gradle makes and finds the throwaway key
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
@@ -44,8 +46,7 @@ jobs:
       - uses: actions/cache@v6
         id: r1
         with: { path: r1-app, key: r1-aaeb773 }
-      - if: steps.r1.outputs.cache-hit == 'true'
-        run: mkdir -p ~/.android && cp r1-app/debug.keystore ~/.android/
+      - run: mkdir -p "$ANDROID_USER_HOME"
       - name: Build the release version, signed with a throwaway key
         run: |
           TEST_SIGNING=true gradle -p android assembleRelease
@@ -57,10 +58,8 @@ jobs:
           git fetch -q --depth 1 origin aaeb773213ce52fabb7a2f6d7b0623fdae0ebb17
           git worktree add -q ../r1 FETCH_HEAD
           gradle -p ../r1/android assembleDebug
-          mkdir -p r1-app
           cp ../r1/android/app/build/outputs/apk/debug/app-debug.apk r1-app/r1.apk
-          cp ~/.android/debug.keystore r1-app/
-      - run: cp r1-app/r1.apk apks/ && ls -l apks
+      - run: test -f "$ANDROID_USER_HOME/debug.keystore" && cp r1-app/r1.apk apks/ && ls -l apks
       - uses: actions/upload-artifact@v6
         with:
           name: test-apks
