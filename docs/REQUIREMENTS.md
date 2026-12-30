@@ -24,9 +24,9 @@ Every feature is checked against this one.
 | **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
 | **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | In review for the closed test |
 | **r2.2** | Shortcuts, widget, links to the website | Next, for testers |
-| **1.0.0** | The first official release: the tested r2.2 and any fixes | Production, after r2.2 |
-| **1.1.0** | Voicemail for blocked callers | Planned |
-| **1.2.0** | Optional backup to the user's own Google account | Planned |
+| **r2.3** | Voicemail for blocked callers | Planned, for testers |
+| **r3.0** | Optional backup to the user's own Google account | Planned, for testers |
+| **1.0.0** | The first official release: the newest version that testers have approved when Google opens production | Production |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
 | **iPhone** | The same features, as far as iOS allows them | Later, no date |
 
@@ -39,7 +39,7 @@ Every feature is checked against this one.
 
 ### 1.0.0: the first official release
 
-- [ ] Problems found in r2.2 are fixed, and the last test version is the same code as 1.0.0
+- [ ] Problems found by testers are fixed, and the last test version is the same code as 1.0.0
 - [ ] New store screenshots and description
 - [ ] Google gives production access. It needs 12 testers for 14 days in a row, so not before 12 January 2027
 - [ ] On that day: remove the "closed test" notes and the version marks from the README, help and website. Nobody new has
@@ -50,14 +50,14 @@ Every feature is checked against this one.
 - [ ] On real phones: saved rules still open after a restart and an update
 - [ ] Every screen in dark mode, with TalkBack, and with the largest text size
 
-### 1.1.0: voicemail
+### r2.3: voicemail
 
 - [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost while roaming
 - [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about roaming cost and opens the phone's own
   call-forwarding settings. Off by default
 - [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
 
-### 1.2.0: backup
+### r3.0: backup
 
 - [ ] BACKUP-01: link a Google account, back up the rules and settings encrypted, unlink, delete backups
 - [ ] BACKUP-02: preview, then restore
@@ -462,7 +462,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | Backup moves from r2.1 to r2.3, voicemail is r2.2 | Backup needs internet access and new store answers |
 | 30 Dec 2026 | The package name stays `io.github.dhineshrozario.xcalls`. Everything people see is named Solace | A new package name would be a new app, and testers would have to start again |
 | 30 Dec 2026 | The company name is DR Services everywhere | |
-| 30 Dec 2026 | The production release is 1.0.0, the first official one, then 1.1.0 and 1.2.0. Test versions before it keep names like r2.2 | A fix found in testing must not use up the number 1.0.0. Google Play goes by the build number, which keeps rising |
+| 30 Dec 2026 | The production release is 1.0.0, the first official one. Every feature goes to testers first, in r2.2, r2.3, r3.0 and so on | A fix found in testing must not use up the number 1.0.0. Google Play goes by the build number, which keeps rising |
 
 ### Project
 
@@ -479,7 +479,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 
 | Question | Proposal | For |
 |---|---|---|
-| Voicemail while roaming | Only if the carrier confirms that it costs nothing | 1.1.0 |
-| Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | 1.2.0 |
-| A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | 1.2.0 |
+| Voicemail while roaming | Only if the carrier confirms that it costs nothing | r2.3 |
+| Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r3.0 |
+| A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r3.0 |
 | First languages | Hindi and Tamil, then Spanish, French and Arabic | Languages |
