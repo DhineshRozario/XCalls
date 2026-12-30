@@ -11,7 +11,7 @@ import argparse, concurrent.futures, html, itertools, json, pathlib, re, shutil,
 
 REPO = "DhineshRozario/solace"
 WEB = f"https://github.com/{REPO}"
-PUBLIC = ("pictures", "rules")  # groups with example numbers only; older runs have other groups
+PUBLIC = ("pictures", "rules", "update")  # groups with example numbers only; older runs have other groups
 ANDROID = {"29": "10", "34": "14"}  # Android's own number for each version
 PARTS = "rules exceptions photos store groups settings access alerts upgrade first-region".split()  # of tools/e2e.sh
 TOPICS = [  # title, what the tests check, then each picture: name, title, what to look at
