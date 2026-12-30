@@ -249,7 +249,7 @@ rule for this use case.
 | Unit | Matching, validation, call decisions, reminder timing | `MatcherTest.kt`, `DecisionTest.kt` |
 | Screen | Rules, settings, protection switch, update dialog | `AddRuleTest.kt`, `SettingsTest.kt`, `AppScreenTest.kt`, `ThemeTest.kt` |
 | Encryption | Real Keystore: file unreadable, upgrade from r1.0, missing key | `EncryptionTest.kt` |
-| End to end | Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
+| End to end | One rule of each type made in the form, with pictures. Simulated incoming and outgoing calls and the notification prompt, on Android 10 and Android 14 emulators | `tools/e2e.sh` |
 | Upgrade | Installs the r1.0 code, lets it save data, updates it to this version, then updates again. Rules, country code, history and the call-screening role must stay | `tools/e2e.sh upgrade` |
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 

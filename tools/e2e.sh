@@ -237,10 +237,25 @@ save_contact() { # a favourite, 07700900555, which also has a rule
 
 case "$SUITE" in
 rules)
+# One rule of each type, made in the form as a user does, with a picture of each filled-in form.
+ONLY_EXTRA=1 seed
+field() { tap "$1"; adb shell "input text '$2'"; sleep 1; } # %s is a space
+filled() { adb shell input keyevent KEYCODE_BACK; shot "$1"; } # Back only closes the keyboard here
+save_rule() { adb shell input swipe 500 1700 500 600; sleep 1; tap "Save rule"; }
+tap "Add rule"; field "Phone number" 07700900123; filled 30-form-number; save_rule
+tap "Add rule"; tap "Range"; field "First number" 02079460000; field "Last number" 02079460999; filled 31-form-range; save_rule
+tap "Add rule"; tap "Starts with"; field "First digits" 0333; filled 32-form-starts-with; save_rule
+tap "Add rule"; tap "Country"; field "Find a country" United%sStates; tap "United States, Canada +1"; filled 33-form-country; save_rule
+tap "Add rule"; tap "Pattern"; field "Regular expression" '08451.*'; filled 34-form-pattern; save_rule
+check "all five rules were saved" 1 "$(on_screen 'Your rules (5)')"
+shot 35-all-types; home
 incoming "fixed number"            07700900123  blocked
 incoming "range"                   02079460500  blocked
+incoming "starts with"             03331234567  blocked
+incoming "country"                 +12025550123 blocked
 incoming "pattern (national form)" 08451234567  blocked
 incoming "number with no rule"     07700900999  rings
+open_app; tap "Activity"; shot 36-calls-of-all-types; home
 
 # Outgoing calls must not be touched or logged.
 before=$(logged 07700900123)
@@ -252,10 +267,8 @@ adb emu gsm cancel 07700900123 >/dev/null 2>&1; sleep 4
 check "the outgoing call has ended" 0 "$(call_state)"
 check "outgoing call is not logged" "$before" "$(logged 07700900123)"
 
-EXTRA_RULES='[{"type":"PREFIX","value":"0333","end":"","active":true},
-  {"type":"EXACT","value":"07700900777","end":"","active":false},
+EXTRA_RULES='[{"type":"EXACT","value":"07700900777","end":"","active":false},
   {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"}]' seed; home
-incoming "starts with" 03331234567 blocked
 incoming "rule that is off" 07700900777 rings
 incoming "rule that silences does not reject" 07700900888 rings
 check "the silenced call is logged as silenced" 1 "$(logged 'Silenced · ')"
