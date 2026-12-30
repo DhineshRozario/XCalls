@@ -56,6 +56,9 @@ TOPICS = [  # title, what the tests check, then each picture: name, title, what 
         "settings": ("Settings, upper part", "Calls, regions and call history."),
         "settings-end": ("Settings, lower part", "Permissions, version, appearance and links."),
         "dark": ("Dark mode", "The Rules tab in dark colours.")}),
+    ("On the home screen", "Shortcuts and widget. The rest of these pictures is the emulator's own home screen.", {
+        "icon-menu": ("Long press on the icon", "Four shortcuts into Solace."),
+        "widget-choice": ("Choosing the widget", "Where Android offers it.")}),
     ("Pictures for the README and Google Play", "Few sample rules and a clean status bar.", {
         "show-rules": ("Your rules", "One blocks, one silences."),
         "show-add-rule": ("Add a rule", "Silences numbers with the same first digits."),

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a long press on the icon offers. Each action is one of Start in the code. Launchers show at most four. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_rule"
+        android:icon="@drawable/shortcut_add_rule"
+        android:shortcutShortLabel="@string/shortcut_add_rule">
+        <intent
+            android:action="io.github.dhineshrozario.xcalls.ADD_RULE"
+            android:targetPackage="io.github.dhineshrozario.xcalls"
+            android:targetClass="io.github.dhineshrozario.xcalls.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_exception"
+        android:icon="@drawable/shortcut_add_exception"
+        android:shortcutShortLabel="@string/shortcut_add_exception">
+        <intent
+            android:action="io.github.dhineshrozario.xcalls.ADD_EXCEPTION"
+            android:targetPackage="io.github.dhineshrozario.xcalls"
+            android:targetClass="io.github.dhineshrozario.xcalls.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="test_number"
+        android:icon="@drawable/shortcut_test_number"
+        android:shortcutShortLabel="@string/shortcut_test_number">
+        <intent
+            android:action="io.github.dhineshrozario.xcalls.TEST_NUMBER"
+            android:targetPackage="io.github.dhineshrozario.xcalls"
+            android:targetClass="io.github.dhineshrozario.xcalls.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="activity"
+        android:icon="@drawable/shortcut_activity"
+        android:shortcutShortLabel="@string/shortcut_activity">
+        <intent
+            android:action="io.github.dhineshrozario.xcalls.ACTIVITY"
+            android:targetPackage="io.github.dhineshrozario.xcalls"
+            android:targetClass="io.github.dhineshrozario.xcalls.MainActivity" />
+    </shortcut>
+</shortcuts>

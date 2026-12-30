@@ -22,30 +22,37 @@ Every feature is checked against this one.
 |---|---|---|
 | **r1.0** | Block a number, a range or a pattern. Activity and number test | Released to testers |
 | **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
-| **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | Built, release to testers is next |
-| **r2.2** | Voicemail for blocked callers | Planned |
-| **r2.3** | Optional backup to the user's own Google account | Planned |
+| **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | In review for the closed test |
+| **1.0.0** | The first version for everyone: shortcuts, widget, links to the website | Next. For testers first, then production |
+| **1.1.0** | Voicemail for blocked callers | Planned |
+| **1.2.0** | Optional backup to the user's own Google account | Planned |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
 | **iPhone** | The same features, as far as iOS allows them | Later, no date |
 
-### Before r2.1 is for everyone
+### 1.0.0: the first version for everyone
+
+- [x] HOME-01: shortcuts on the launcher icon
+- [x] HOME-02: home screen widget
+- [x] WEB-09: the privacy policy and licences open on the website, and Settings has a **Contact us** link
+- [ ] Testers use it for some days in the closed test
+- [ ] New store screenshots and description
+- [ ] Google gives production access. It needs 12 testers for 14 days in a row, so not before 12 January 2027
+- [ ] On that day: remove the "closed test" notes and the version marks from the README, help and website. Nobody new has
+  used an older version
+- [ ] Start with a part of the users, and raise it when no problems are reported
 
 - [ ] On real phones: a blocked, a silenced and a hidden call, a saved contact, two SIMs, a rule for certain hours
 - [ ] On real phones: saved rules still open after a restart and an update
 - [ ] Every screen in dark mode, with TalkBack, and with the largest text size
 
-### Next app version
-
-- [ ] WEB-09: the privacy policy and licences open on the website, and Settings has a **Contact us** link
-
-### r2.2: voicemail
+### 1.1.0: voicemail
 
 - [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost while roaming
 - [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about roaming cost and opens the phone's own
   call-forwarding settings. Off by default
 - [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
 
-### r2.3: backup
+### 1.2.0: backup
 
 - [ ] BACKUP-01: link a Google account, back up the rules and settings encrypted, unlink, delete backups
 - [ ] BACKUP-02: preview, then restore
@@ -121,6 +128,23 @@ Every feature is checked against this one.
   their heading. The heading keeps the number of rules or exceptions. The choice is remembered.
 - An arrow marks everything that collapses, also a repeated caller in Activity. A cross removes a card for good.
 - The notice about Contacts access (PERM-02) has both.
+
+### HOME-01 — Shortcuts on the icon (1.0.0)
+
+- A long press on the Solace icon offers Add rule, Add exception, Test a number and Activity. Launchers show at most four.
+- Each opens its form or tab at once. On a new phone, the first question about the region comes before it.
+- Turning the phone, or coming back from the recent apps, does not open the form again.
+- No shortcut changes anything by itself.
+
+### HOME-02 — Home screen widget (1.0.0)
+
+- It shows whether calls are really being checked: protection on, and the Android role held. A symbol and words say so,
+  not only a colour.
+- While protection is on, it shows when a call was last blocked or silenced, never a number or a name.
+- While only the protection switch is off, **Turn on** switches it on. It cannot switch protection off.
+- A touch anywhere else opens Solace.
+- It follows the phone's light or dark mode, and is updated after every stopped call and every change in Solace. A role taken
+  away in Android's settings shows within about an hour, because Android does not tell the app.
 
 ### CALL-01 — Unknown callers (r2.0)
 
@@ -374,6 +398,8 @@ The number tester uses the same order and names the step that decided the result
     A number on the exception list rings at 04:30.
 16. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
     `0846 123 4567` is not.
+17. **Widget:** Given protection is off, a touch on Turn on in the widget switches it on and the next matching call is blocked.
+    No touch on the widget switches it off.
 
 ## Decisions
 
@@ -416,6 +442,8 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 29 Dec 2026 | Light, dark or as on the phone. The phone's setting is the default | Not everyone wants the same as on the phone |
 | 29 Dec 2026 | Texts show only what applies to this phone's Android version | Nobody should read about other versions |
 | 29 Dec 2026 | Sections collapse, notices have a cross, and rules that are off are crossed out | More room, and the state is clear at a glance |
+| 30 Dec 2026 | The widget can turn protection on, not off | One accidental touch must not let calls ring at night |
+| 30 Dec 2026 | The widget shows no numbers | Anyone near the phone can see a home screen |
 
 ### Releases and updates
 
@@ -429,6 +457,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | Backup moves from r2.1 to r2.3, voicemail is r2.2 | Backup needs internet access and new store answers |
 | 30 Dec 2026 | The package name stays `io.github.dhineshrozario.xcalls`. Everything people see is named Solace | A new package name would be a new app, and testers would have to start again |
 | 30 Dec 2026 | The company name is DR Services everywhere | |
+| 30 Dec 2026 | The first version for everyone is 1.0.0, then 1.1.0 and 1.2.0. The names r1.0 to r2.1 stay for the test versions | A usual version number for the public. Google Play goes by the build number, which keeps rising |
 
 ### Project
 
@@ -445,7 +474,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 
 | Question | Proposal | For |
 |---|---|---|
-| Voicemail while roaming | Only if the carrier confirms that it costs nothing | r2.2 |
-| Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r2.3 |
-| A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r2.3 |
+| Voicemail while roaming | Only if the carrier confirms that it costs nothing | 1.1.0 |
+| Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | 1.2.0 |
+| A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | 1.2.0 |
 | First languages | Hindi and Tamil, then Spanish, French and Arabic | Languages |

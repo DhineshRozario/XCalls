@@ -92,10 +92,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** Installed apps keep this address, so it must go on working. If the page moves, leave a redirect there. */
+/** Installed apps keep these addresses, so they must go on working. If a page moves, leave a redirect there. */
 internal const val HELP_URL = "https://dhineshrozario.github.io/solace/help/"
-internal const val PRIVACY_POLICY_URL = "https://github.com/DhineshRozario/solace/blob/main/store/PRIVACY.md"
-internal const val LICENCES_URL = "https://github.com/DhineshRozario/solace/blob/main/THIRD_PARTY_NOTICES.md"
+internal const val PRIVACY_POLICY_URL = "https://dhineshrozario.github.io/solace/privacy/"
+internal const val LICENCES_URL = "https://dhineshrozario.github.io/solace/licences/"
+internal const val CONTACT_URL = "https://dhineshrozario.github.io/solace/contact/"
 
 /** How many recent callers the exception form offers. */
 private const val RECENT = 20
@@ -118,17 +119,20 @@ fun SolaceApp(
     onAccess: (Access) -> Unit,
     onCheckForUpdate: () -> Unit,
     checkContact: (String) -> ContactCheck,
+    start: Start? = null,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(start?.tab ?: 0) }
+    var adding by rememberSaveable { mutableStateOf(start == Start.ADD_RULE || start == Start.ADD_EXCEPTION) }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     /** Whose action is being chosen: UNKNOWN_CALLER or HIDDEN_NUMBER. */
     var choosing by rememberSaveable { mutableStateOf<Reason?>(null) }
     var choosingGroups by rememberSaveable { mutableStateOf(false) }
-    var testing by rememberSaveable { mutableStateOf(false) }
+    var testing by rememberSaveable { mutableStateOf(start == Start.TEST_NUMBER) }
     var choosingRegions by rememberSaveable { mutableStateOf(false) }
     /** Closed without choosing: ask again at the next start. */
     var regionLater by rememberSaveable { mutableStateOf(false) }
+    /** The first question. A form that a shortcut opened waits for it. */
+    val askingRegion = state.askForRegion && !regionLater
     var openCaller by rememberSaveable { mutableStateOf<String?>(null) }
     val callers = remember(state.calls, state.countryCode) { CallHistory.group(state.calls, state.countryCode) }
     val snackbar = remember { SnackbarHostState() }
@@ -274,7 +278,7 @@ fun SolaceApp(
         onSettings(state.settings.copy(ringingGroups = it))
         choosingGroups = false
     }
-    if (testing) ModalBottomSheet(onDismissRequest = { testing = false },
+    if (testing && !askingRegion) ModalBottomSheet(onDismissRequest = { testing = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { TestPanel(state, checkContact) }
     choosing?.let { who ->
         val settings = state.settings
@@ -291,9 +295,9 @@ fun SolaceApp(
         onRegions(it)
         choosingRegions = false
     }
-    else if (state.askForRegion && !regionLater) RegionSheet(listOfNotNull(state.suggestedRegion), rulesThatFollow,
+    else if (askingRegion) RegionSheet(listOfNotNull(state.suggestedRegion), rulesThatFollow,
         onDismiss = { regionLater = true }) { onRegions(it) }
-    if (adding) RuleSheet(null, exception = tab == 1, state, onDismiss = { adding = false }) {
+    if (adding && !askingRegion) RuleSheet(null, exception = tab == 1, state, onDismiss = { adding = false }) {
         onRules(state.rules + it)
         adding = false
         // Show what was just added.

@@ -103,6 +103,7 @@ internal fun SettingsPanel(
                 TextButton(onClick = onCheckForUpdate) { Text("Check for updates") }
                 // Opening a link throws if the phone has no browser; that must not crash the app.
                 TextButton(onClick = { runCatching { links.openUri(HELP_URL) } }) { Text("Help") }
+                TextButton(onClick = { runCatching { links.openUri(CONTACT_URL) } }) { Text("Contact us") }
                 TextButton(onClick = { runCatching { links.openUri(PRIVACY_POLICY_URL) } }) { Text("Privacy policy") }
                 TextButton(onClick = { runCatching { links.openUri(LICENCES_URL) } }) { Text("Open source licences") }
             }

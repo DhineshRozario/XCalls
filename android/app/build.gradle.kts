@@ -12,7 +12,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "1.1"
+        versionName = System.getenv("VERSION_NAME") ?: "test build"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val keystore = System.getenv("KEYSTORE_FILE")

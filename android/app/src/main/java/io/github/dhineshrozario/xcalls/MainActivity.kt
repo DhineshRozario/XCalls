@@ -95,6 +95,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         store = RuleStore(this)
         refresh()
+        // Android starts Solace anew for a shortcut. Turning the phone, or coming back from the recent apps, repeats the
+        // old intent, and must not open the form again.
+        val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val start = if (again) null else Start.of(intent.action)
         setContent {
             val dark = state.settings.appearance.isDark()
             LaunchedEffect(dark) { matchSystemBars(dark) }
@@ -110,6 +114,7 @@ class MainActivity : ComponentActivity() {
                     onAccess = ::changeAccess,
                     onCheckForUpdate = ::checkForUpdateNow,
                     checkContact = { Contacts.check(this, it, state.settings.ringingGroups) },
+                    start = start,
                 )
                 if (updateAvailable) UpdateDialog(::answerUpdate)
                 if (explainContacts) ContactsDialog { yes ->
@@ -153,6 +158,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         state = runCatching { readState() }.getOrElse { UiState(locked = true) }
+        StatusWidget.update(this)
     }
 
     private fun readState(): UiState {

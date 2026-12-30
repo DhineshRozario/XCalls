@@ -54,7 +54,8 @@
 
 > [!NOTE]
 > Version r2.0 is in an invitation-only closed test on Google Play. **r2.0** marks what is new since r1.0.
-> **r2.1** is ready next. Screenshots come from the latest build, so they can show r2.1 already.
+> **r2.1** comes next, then **1.0.0**, the first version for everyone. Screenshots come from the latest build, so they
+> can show those already.
 
 ## Features
 
@@ -170,7 +171,15 @@
     </td>
   </tr>
   <tr>
-    <td colspan="2" valign="top">
+    <td valign="top">
+      <h3>🏠 On your home screen <sub>1.0.0</sub></h3>
+      <ul>
+        <li>Long press the Solace icon to add a rule or an exception, test a number, or see checked calls</li>
+        <li>A widget shows whether protection is on and when a call was last stopped, never a number</li>
+        <li>If protection is off, turn it on from the widget</li>
+      </ul>
+    </td>
+    <td valign="top">
       <h3>🎨 Easy on the eyes <sub>r2.1</sub></h3>
       <ul>
         <li>Light, dark, or the same as your phone</li>

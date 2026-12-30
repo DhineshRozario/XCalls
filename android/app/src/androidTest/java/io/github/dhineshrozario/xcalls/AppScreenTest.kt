@@ -41,7 +41,7 @@ class AppScreenTest {
     private val opened = mutableListOf<String>()
     private val asked = mutableListOf<Access>()
 
-    private fun show(contacts: ActivityResultRegistryOwner? = null) = screen.setContent {
+    private fun show(contacts: ActivityResultRegistryOwner? = null, start: Start? = null) = screen.setContent {
         val links = object : UriHandler {
             override fun openUri(uri: String) { opened += uri }
         }
@@ -53,6 +53,7 @@ class AppScreenTest {
                 onRules = { state = state.copy(rules = it) }, onRegions = { state = state.copy(regions = it, askForRegion = false) }, onClearCalls = {}, onSettings = { state = state.copy(settings = it) },
                 onAccess = { asked += it }, onCheckForUpdate = {},
                 checkContact = { ContactCheck.NOT_SAVED },
+                start = start,
             )
         }
     }
@@ -71,11 +72,34 @@ class AppScreenTest {
         assertEquals(listOf(PRIVACY_POLICY_URL), opened)
     }
 
-    @Test fun settingsOpensTheHelpPage() {
+    @Test fun settingsOpensTheOtherPages() {
         show()
         screen.onNodeWithText("Settings").performClick()
-        screen.onNodeWithText("Help").performScrollTo().performClick()
-        assertEquals(listOf(HELP_URL), opened)
+        listOf("Help", "Contact us", "Open source licences").forEach { screen.onNodeWithText(it).performScrollTo().performClick() }
+        assertEquals(listOf(HELP_URL, CONTACT_URL, LICENCES_URL), opened)
+    }
+
+    @Test fun theAddRuleShortcutOpensTheForm() {
+        show(start = Start.ADD_RULE)
+        screen.onNodeWithText("Save rule").assertExists()
+    }
+
+    @Test fun theAddExceptionShortcutOpensThatForm() {
+        show(start = Start.ADD_EXCEPTION)
+        screen.onNodeWithText("Save exception").assertExists()
+    }
+
+    @Test fun theActivityShortcutOpensThatTab() {
+        show(start = Start.ACTIVITY)
+        screen.onNodeWithText("Incoming calls checked").assertIsDisplayed()
+    }
+
+    @Test fun aShortcutWaitsForTheFirstChoiceOfARegion() {
+        state = state.copy(askForRegion = true, suggestedRegion = "91")
+        show(start = Start.TEST_NUMBER)
+        screen.onNodeWithText("Phone number").assertDoesNotExist()
+        press("Save regions")
+        screen.onNodeWithText("Phone number").assertExists()
     }
 
     @Test fun protectionCanBeTurnedOffAndOnAgain() {

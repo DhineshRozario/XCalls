@@ -26,6 +26,8 @@ This policy covers the Solace app. "The developer" is DR Services, as named on i
   held by Android. They can only be opened by Solace on the same device.
 - From version r2.0, Solace can show a notification on the device when it blocks or silences a call.
   This is off unless you turn it on, and can include the caller's number.
+- From version 1.0.0, the optional home screen widget shows whether protection is on and when a call was last
+  blocked or silenced. It never shows a number or a name.
 - Android cloud backup and device-to-device transfer are disabled for Solace app data.
 - Solace has no account, adverts, analytics or tracking, and sends no data to the developer.
 - Deleting the app removes its rules and activity history from the device.
