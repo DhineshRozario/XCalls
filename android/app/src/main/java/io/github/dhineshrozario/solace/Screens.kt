@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -108,7 +108,7 @@ private val Tabs = listOf(
 )
 
 @Composable
-fun XCallsApp(
+fun SolaceApp(
     state: UiState,
     onProtection: (Boolean) -> Unit,
     onRules: (List<Rule>) -> Unit,

@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import android.app.Activity
 import android.content.Intent
@@ -47,7 +47,7 @@ class AppScreenTest {
         }
         val picker = contacts ?: LocalActivityResultRegistryOwner.current!!
         CompositionLocalProvider(LocalUriHandler provides links, LocalActivityResultRegistryOwner provides picker) {
-            XCallsApp(
+            SolaceApp(
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
                 onRules = { state = state.copy(rules = it) }, onRegions = { state = state.copy(regions = it, askForRegion = false) }, onClearCalls = {}, onSettings = { state = state.copy(settings = it) },

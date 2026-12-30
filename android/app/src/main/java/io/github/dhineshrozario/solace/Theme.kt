@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -41,7 +41,7 @@ fun Appearance.isDark() = when (this) {
 }
 
 @Composable
-fun XCallsTheme(dark: Boolean, content: @Composable () -> Unit) {
+fun SolaceTheme(dark: Boolean, content: @Composable () -> Unit) {
     // Bottom sheets ask the system for light or dark when they colour the bars around them, so tell them our choice.
     val phone = LocalConfiguration.current
     val config = remember(phone, dark) {

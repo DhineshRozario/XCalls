@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -28,7 +28,7 @@ class ThemeTest {
                 uiMode = if (phoneDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
             }
             CompositionLocalProvider(LocalConfiguration provides phone) {
-                XCallsTheme(choice.isDark()) {
+                SolaceTheme(choice.isDark()) {
                     darkColours = MaterialTheme.colorScheme.background.luminance() < 0.5f
                     darkSheets = isSystemInDarkTheme()
                 }

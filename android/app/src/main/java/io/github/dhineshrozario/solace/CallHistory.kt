@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 /** An incoming call that Android passed to Solace. */
 data class CallEntry(val number: String, val action: CallAction, val time: Long)

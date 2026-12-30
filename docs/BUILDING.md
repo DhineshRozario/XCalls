@@ -33,7 +33,7 @@ gh run watch
 Pick the running build when asked (about 3 minutes). Then download the APK:
 ```powershell
 $id = gh run list --workflow android.yml --status success --limit 1 --json databaseId --jq ".[0].databaseId"
-gh run download $id -n xcalls-debug-apk -D "apk-$id"
+gh run download $id -n solace-debug-apk -D "apk-$id"
 explorer "apk-$id"
 ```
 
