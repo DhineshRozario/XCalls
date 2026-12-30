@@ -23,13 +23,14 @@ Every feature is checked against this one.
 | **r1.0** | Block a number, a range or a pattern. Activity and number test | Released to testers |
 | **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
 | **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | Released to testers |
-| **r2.2** | Shortcuts, widget, links to the website | In the internal test |
-| **r2.3** | Schedules: days and hours with a name, for any rule | Next, for testers |
-| **r2.4** | Voicemail for blocked callers | Planned, for testers |
+| **r2.2** | Shortcuts, widget, links to the website | Released to testers with r2.3 |
+| **r2.3** | Schedules: days and hours with a name, for any rule | Released to testers |
+| **r2.4** | Calls in other apps, such as WhatsApp and Messenger | Being planned. A trial comes first, no date |
 | **r3.0** | Optional backup to the user's own Google account | Planned, for testers |
 | **1.0.0** | The first official release: the newest version that testers have approved when Google opens production | Production |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
 | **iPhone** | The same features, as far as iOS allows them | Later, no date |
+| **Voicemail** | Voicemail for blocked callers | Later, no date |
 
 ### r2.2: for testers
 
@@ -55,14 +56,34 @@ Every feature is checked against this one.
 
 - [x] TIME-02: schedules with days, hours and a switch, for rules, unknown callers and hidden numbers
 - [x] TIME-03: the number test answers for any day and time
-- [ ] Tried on a real phone, then used by testers for some days
+- [x] Tried on a real phone
+- [ ] Used by testers for some days
 
-### r2.4: voicemail
+### r2.4: calls in other apps
 
-- [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost while roaming
-- [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about roaming cost and opens the phone's own
-  call-forwarding settings. Off by default
-- [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
+Nothing is built for release before the trial has answers. What is possible, and why, is in [APP-01](#app-01--calls-in-other-apps-planned).
+
+Step 1, trial on real phones, with a test version that is not published:
+
+- [ ] APPTRIAL-01: does pressing the app's own Decline button from Solace end the call, on Android 10 and on the newest
+  Android, with the screen on, off and locked
+- [ ] APPTRIAL-02: how long the phone rings before that
+- [ ] APPTRIAL-03: what the notification says about the caller: a saved contact, a number that is not saved, a group call, a
+  video call
+- [ ] APPTRIAL-04: the same for WhatsApp, WhatsApp Business, Messenger, Telegram, Signal and Viber. The result is a list of apps
+  that work
+- [ ] APPTRIAL-05: can a single call be silenced without muting the whole phone
+- [ ] Decision: go on, only for the apps that work, or stop
+
+Step 2, the feature:
+
+- [ ] APP-01 to APP-05
+- [ ] A small test app that shows call notifications like these apps do, for the automatic tests on Android 10 and 14
+
+Step 3, before it goes to anyone:
+
+- [ ] Privacy policy, store answers, store description and help page say what notification access is used for
+- [ ] The current Google Play rules for notification access are checked again
 
 ### r3.0: backup
 
@@ -84,6 +105,11 @@ Every feature is checked against this one.
 
 - [ ] iPhone: finish the code on the branch `archive/ios-r2`. iOS cannot silence a single number for an app, and wants every
   blocked number listed in advance
+- [ ] Voicemail for blocked callers, not before the owner asks for it again:
+  - [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost while roaming
+  - [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about roaming cost and opens the phone's own
+    call-forwarding settings. Off by default
+  - [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
 - [ ] VIDEO-01: a short product video and a guide, with sample numbers only
 - [ ] SPEED-04: remove the test that updates from r1.0, once nobody uses r1.0
 
@@ -276,6 +302,56 @@ The number tester uses the same order and names the step that decided the result
 ### TIME-03 — Test a number at another time (r2.3)
 
 - If the time makes a difference, the number test can answer for any day and time, not only for now.
+
+### APP-01 — Calls in other apps (planned)
+
+Android asks Solace only about normal phone calls. Its own code skips the check for calls that apps such as WhatsApp handle
+themselves, so rules cannot reach them. The ways that are left:
+
+| Way | Result |
+|---|---|
+| The check Android offers to call-blocking apps | Not possible. Android skips it for these calls, on Android 10 as well as in the newest code |
+| Remove the app's call notification | Not possible. Android does not let another app remove a notification that is marked as ongoing |
+| **Notification access:** see the call notification and press the app's own Decline button | Possible in principle, to be proven in the trial. Other apps say they do it for WhatsApp |
+| Accessibility access: read the screen and tap Decline | Not chosen. It can read the whole screen and is meant for people with disabilities |
+| The app's own setting, such as **Silence unknown callers** in WhatsApp | Works today without Solace. The help page and the setup should mention it first |
+
+Requirements:
+
+- Off by default. The user turns it on for each app, and only then does Solace explain and ask for notification access.
+- For each app: ring or block, everyone or only callers who are not saved contacts, always or during schedules (TIME-02).
+- Only an incoming call is declined. Never an outgoing or a running call, never a call of the phone app itself, never a message.
+- If the notification has no clear Decline button, or anything else fails, the call rings. Solace never answers.
+- The protection switch and "Use exceptions" count here too.
+
+### APP-02 — Who is calling in another app (planned)
+
+- These apps give a name, not always a number. Rules for numbers, ranges and countries therefore do not apply, and the screen
+  says so.
+- "Not a saved contact" compares the shown name or number with the contacts. Without Contacts access this choice is not offered.
+- A caller can choose any name. A caller who uses the name of a saved contact rings.
+- Favourites, groups and exceptions ring when their saved name or number is the one shown.
+
+### APP-03 — Which apps (planned)
+
+- The list shows the apps from the trial that are installed. Another app is offered after its first call with a Decline
+  button, and is marked as not tested by us.
+- After an update of such an app it can stop working. The list shows when a call was last declined.
+
+### APP-04 — Honest about the limits (planned)
+
+- The phone may ring or light up for a moment, because Solace sees the call only once it is shown.
+- The caller sees a declined call. The call stays in the other app's own list, and other devices with that account may ring.
+- "Silence" is offered only if the trial finds a way that does not mute other calls.
+- Activity shows these calls with the name of the app.
+
+### APP-05 — Privacy (planned)
+
+- Android's notification access covers the notifications of all apps, not only calls. Solace looks at the app and the type first,
+  and drops everything that is not a call from a chosen app. It never saves or logs the text of a message.
+- The explanation before Android asks says this in plain words. When the last app is turned off, Solace stops listening and
+  offers the way to take the access back.
+- Turning it off or refusing it changes nothing for normal phone calls.
 
 ### EXCEPT-01 — Exception list (r2.1, replaces ALLOW-01)
 
@@ -500,7 +576,9 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | The package name stays `io.github.dhineshrozario.xcalls`. Everything people see is named Solace | A new package name would be a new app, and testers would have to start again |
 | 30 Dec 2026 | The company name is DR Services everywhere | |
 | 30 Dec 2026 | The production release is 1.0.0, the first official one. Every feature goes to testers first, in r2.2, r2.3, r3.0 and so on | A fix found in testing must not use up the number 1.0.0. Google Play goes by the build number, which keeps rising |
-| 30 Dec 2026 | Schedules are r2.3, voicemail moves to r2.4 | They help against night calls at once, and do not depend on the carrier |
+| 30 Dec 2026 | Voicemail waits, without a date. Calls in other apps take its place in the plan, first as a trial | The owner wants to wait with voicemail. Calls in other apps also ring at night |
+| 30 Dec 2026 | No new release for now | r2.3 is with the testers |
+| 30 Dec 2026 | Schedules are r2.3, voicemail moves to r2.4. Replaced on the same day | They help against night calls at once, and do not depend on the carrier |
 
 ### Project
 
@@ -518,7 +596,10 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 
 | Question | Proposal | For |
 |---|---|---|
-| Voicemail while roaming | Only if the carrier confirms that it costs nothing | r2.4 |
+| Go on with calls in other apps | After the trial, only for apps where Decline works each time | r2.4 |
+| When calls in other apps are released | After 1.0.0. New access to all notifications could make Google's review for production harder | r2.4 |
+| Notification access together with internet access | Not in the same version without a new look at privacy: today nothing can leave the phone, because Solace has no internet access | r2.4 and r3.0 |
+| Voicemail while roaming | Only if the carrier confirms that it costs nothing | Voicemail |
 | Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r3.0 |
 | A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r3.0 |
 | First languages | Hindi and Tamil, then Spanish, French and Arabic | Languages |
