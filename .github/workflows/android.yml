@@ -1,11 +1,12 @@
 name: Android
 # Once per change: on the pull request, and on main after the merge. Other branches can be started by hand.
+# Only for the app, its tests and this file. The website and texts have their own, short workflow: pages.yml.
 on:
   push:
     branches: [main]
-    paths: ["android/**", "tools/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "tools/ci_tests.sh", "tools/e2e.sh", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", "tools/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "tools/ci_tests.sh", "tools/e2e.sh", ".github/workflows/android.yml"]
   workflow_dispatch:
 concurrency:
   group: android-${{ github.ref }}
@@ -75,8 +76,7 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [29, 34]
-        # screens and forms are the tests that need no calls: AppScreenTest, and all others.
-        # Independent, so they run side by side. Split a part when its job takes more than 7 minutes.
+        # Independent, so they run side by side. Move a part to another job when one takes more than 10 minutes.
         suite: [rules, settings, pictures, update, screens] # what is in each: tools/ci_tests.sh
     runs-on: ubuntu-latest
     timeout-minutes: 15 # e2e.sh itself stops when the emulator hangs
