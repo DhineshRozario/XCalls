@@ -14,9 +14,13 @@ result=0
 for part in $parts; do
   echo "=== $part, after $SECONDS s"
   if [ "$part" = app ]; then
+    # Keeps "Pixel Launcher isn't responding" out of the pictures, as in e2e.sh. A crash of Solace still fails its test.
+    adb shell settings put global hide_error_dialogs 1
+    home_app=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
+    adb shell am force-stop "$home_app" # closes a message that is already there
     gradle -p android connectedDebugAndroidTest; code=$?; gradle --stop >/dev/null
-    mkdir -p screenshots # pictures of the widget, made by HomeScreenTest
-    find android/app/build/outputs -name 'widget-*.png' -exec cp {} screenshots/ \;
+    mkdir -p screenshots # made by HomeScreenTest and AppScreenTest
+    find android/app/build/outputs \( -name 'widget-*.png' -o -name update-available.png \) -exec cp {} screenshots/ \;
   else bash tools/e2e.sh "$part"; code=$?; fi
   [ "$code" = 0 ] || { result=1; echo "FAILED  $part"; }
   [ "$code" = 3 ] && break # the emulator hangs, so the other parts cannot run

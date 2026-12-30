@@ -2,15 +2,22 @@ package io.github.dhineshrozario.xcalls
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
@@ -28,7 +35,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.core.app.ActivityOptionsCompat
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Rule as TestRule
 import org.junit.Test
 
@@ -41,7 +51,10 @@ class AppScreenTest {
     private val opened = mutableListOf<String>()
     private val asked = mutableListOf<Access>()
 
-    private fun show(contacts: ActivityResultRegistryOwner? = null, start: Start? = null) = screen.setContent {
+    private fun show(contacts: ActivityResultRegistryOwner? = null, start: Start? = null) = screen.setContent { App(contacts, start) }
+
+    @Composable
+    private fun App(contacts: ActivityResultRegistryOwner? = null, start: Start? = null) {
         val links = object : UriHandler {
             override fun openUri(uri: String) { opened += uri }
         }
@@ -62,6 +75,18 @@ class AppScreenTest {
     private fun press(text: String) {
         screen.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
         screen.waitForIdle()
+    }
+
+    /** Keeps a picture of the whole screen. Android's test run copies it to the computer, for the website. */
+    private fun keepPicture(name: String) {
+        screen.waitForIdle()
+        SystemClock.sleep(1000) // Android itself fades messages in
+        val picture = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        assertNotNull("no picture of the screen", picture)
+        // Set by the Gradle test run.
+        val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
+        File(folder).mkdirs()
+        File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** Google Play requires the privacy policy to be reachable from inside the app. */
@@ -377,8 +402,18 @@ class AppScreenTest {
 
     @Test fun updateDialogOffersUpdateTomorrowAndMute() {
         val answers = mutableListOf<UpdateAnswer>()
-        screen.setContent { UpdateDialog { answers += it } }
-        listOf("Update", "Remind me tomorrow", "Don't remind me").forEach { screen.onNodeWithText(it).performClick() }
+        state = UiState(roleHeld = true, contactsAllowed = true, rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        screen.setContent { // over the Rules tab, with the app's own colours, as when Solace is opened
+            val activity = LocalContext.current as ComponentActivity
+            LaunchedEffect(Unit) { activity.enableEdgeToEdge() }
+            SolaceTheme(dark = false) {
+                App()
+                UpdateDialog { answers += it }
+            }
+        }
+        screen.onNodeWithText("Update available").assertIsDisplayed()
+        keepPicture("update-available")
+        listOf("Update", "Remind me tomorrow", "Don't remind me").forEach { screen.onNodeWithText(it).assertIsDisplayed().performClick() }
         assertEquals(listOf(UpdateAnswer.UPDATE, UpdateAnswer.TOMORROW, UpdateAnswer.MUTE), answers)
     }
 }

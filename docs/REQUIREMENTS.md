@@ -198,6 +198,8 @@ The number tester uses the same order and names the step that decided the result
   tomorrow, or don't remind me. The app stays usable, whatever the user chooses.
 - "Remind me tomorrow" asks again after a day. "Don't remind me" stops the automatic check until the
   user turns reminders back on in settings.
+- A test shows the message over the Rules tab, taps all three answers, and keeps a picture for the
+  website and the README.
 - The user can check for an update from settings at any time.
 - The Google Play Store app does the check. Solace itself still has no internet permission and sends
   no rules, numbers, contacts, or call history.

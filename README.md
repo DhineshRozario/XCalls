@@ -51,6 +51,7 @@
   <img src="https://dhineshrozario.github.io/solace/latest/android-14/activity.png" alt="Checked calls" width="180">
   <img src="https://dhineshrozario.github.io/solace/latest/android-14/widget.png" alt="The Solace widget on a home screen" width="180">
   <img src="https://dhineshrozario.github.io/solace/latest/android-14/icon-menu.png" alt="The menu after a long press on the Solace icon" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/update-available.png" alt="The message that a new version is on Google Play" width="180">
 </p>
 </details>
 

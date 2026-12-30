@@ -68,7 +68,8 @@ TOPICS = [  # title, what the tests check, then each picture: name, title, what 
         "show-unknown": ("Unknown callers", "Ring, Silence or Block."),
         "show-settings": ("Settings", "Protection, exceptions and contacts."),
         "show-dark": ("Dark mode", "The same rules in dark colours.")}),
-    ("Update from r1.0", "The rules of the old version must still be there.", {
+    ("Updates", "Solace offers a new version, and the rules of the old one must still be there.", {
+        "update-available": ("A new version is on Google Play", "Update, wait until tomorrow, or turn the reminder off. The test taps all three."),
         "after-upgrade": ("After the update", "The rules from r1.0 are kept.")}),
 ]
 OLD_NAMES = {"2-protection-on": "protection-turned-on", "3-rules": "rules-before-the-test",  # until 30 December 2026
