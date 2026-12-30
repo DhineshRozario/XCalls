@@ -71,7 +71,19 @@ incoming() { # name, number, expected: blocked | rings
   sleep 1
 }
 
+finish() {
+  check "Solace never crashed or stopped responding" 0 "$(adb logcat -d -b events | grep -E 'am_(anr|crash)' | grep -c "$PKG")"
+  echo "$failures failure(s)"
+  [ "$failures" -eq 0 ]; exit
+}
+
 adb shell svc power stayon true # do not let the screen switch off by itself
+# A slow emulator says that its own home screen "isn't responding", on top of Solace and in every picture. Android then
+# hides such messages about Solace too, so finish() looks for those in the log.
+adb shell settings put global hide_error_dialogs 1
+home_app=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
+adb shell am force-stop "$home_app" # closes a message that is already there
+adb logcat -b events -c
 adb uninstall "$PKG" >/dev/null 2>&1 # left by an earlier part on the same emulator
 case "$SUITE" in upgrade|first-region) adb install -r "$R1_APK" ;; *) adb install -r "$APK" ;; esac
 open_app; shot 1-first-launch
@@ -189,8 +201,7 @@ if [ "$SUITE" = upgrade ]; then
   check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
   updated "next update"
 
-  echo "$failures failure(s)"
-  [ "$failures" -eq 0 ]; exit
+  finish
 fi
 
 if [ "$SUITE" = first-region ]; then
@@ -203,8 +214,7 @@ if [ "$SUITE" = first-region ]; then
   open_app; check "the screen says what the choice means" 1 "$(on_screen '2 saved rules have no country code')"
   shot 21-first-choice; tap "Save regions"; home
   incoming "after choosing the US, the saved rule works" +12025550123 blocked
-  echo "$failures failure(s)"
-  [ "$failures" -eq 0 ]; exit
+  finish
 fi
 
 check "no internet permission" 0 "$(adb shell dumpsys package "$PKG" | grep -c 'android.permission.INTERNET')"
@@ -489,5 +499,4 @@ demo exit
 *) echo "Unknown part: $SUITE" >&2; exit 2 ;;
 esac
 
-echo "$failures failure(s)"
-[ "$failures" -eq 0 ]
+finish
