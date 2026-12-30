@@ -8,7 +8,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ["docs/help/**", "docs/site/**", "README.md", "store/PRIVACY.md", "SECURITY.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "tools/home_page.py", ".github/workflows/pages.yml"]
+    paths: ["docs/help/**", "docs/site/**", "README.md", "store/PRIVACY.md", "SECURITY.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "tools/home_page.py", "tools/test_pages.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 concurrency: { group: pages, cancel-in-progress: true }
 permissions: {}
