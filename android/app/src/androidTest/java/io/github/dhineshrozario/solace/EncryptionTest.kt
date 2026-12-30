@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider

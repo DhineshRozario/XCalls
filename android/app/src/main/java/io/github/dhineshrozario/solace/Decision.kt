@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 /** What happens to an incoming call, mildest first. A silenced call is not rejected, it just does not ring. */
 enum class CallAction { RING, SILENCE, BLOCK }

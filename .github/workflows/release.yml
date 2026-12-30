@@ -39,5 +39,5 @@ jobs:
           KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" gradle -p android bundleRelease
       - uses: actions/upload-artifact@v6
         with:
-          name: xcalls-release-aab
+          name: solace-release-aab
           path: android/app/build/outputs/bundle/release/*.aab

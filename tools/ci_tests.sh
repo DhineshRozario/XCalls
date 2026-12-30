@@ -6,8 +6,8 @@ case "${1:?which group}" in
   rules) parts="rules exceptions" ;;
   settings) parts="settings access" ;;
   pictures) parts="photos store groups" ;;
-  update) parts="upgrade first-region" ;;
-  screens) parts="app alerts" ;; # app: the tests that need no calls
+  update) parts="upgrade alerts" ;;
+  screens) parts="app" ;; # the tests that need no calls
   *) parts=$1 ;;
 esac
 result=0

@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 /**
  * What happens to calls from saved contacts while Solace has no Contacts access. It depends on the Android

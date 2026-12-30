@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

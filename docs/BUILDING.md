@@ -18,10 +18,10 @@ gh auth login
 ## 2. Get the code
 Open PowerShell in the folder where you keep your projects:
 ```powershell
-gh repo clone DhineshRozario/XCalls
-cd XCalls
+gh repo clone DhineshRozario/solace
+cd solace
 ```
-To update it later, run `git pull` inside the `XCalls` folder.
+To update it later, run `git pull` inside the `solace` folder.
 
 ## 3. Build the Android app online
 ```powershell
@@ -33,7 +33,7 @@ gh run watch
 Pick the running build when asked (about 3 minutes). Then download the APK:
 ```powershell
 $id = gh run list --workflow android.yml --status success --limit 1 --json databaseId --jq ".[0].databaseId"
-gh run download $id -n xcalls-debug-apk -D "apk-$id"
+gh run download $id -n solace-debug-apk -D "apk-$id"
 explorer "apk-$id"
 ```
 

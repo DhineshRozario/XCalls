@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties

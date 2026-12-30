@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | exceptions | groups | settings | access | alerts | photos | store | upgrade | first-region. The parts are independent, so CI runs groups of them at the same time.
+# Usage: e2e.sh rules | exceptions | groups | settings | access | alerts | photos | store | upgrade. The parts are independent, so CI runs groups of them at the same time.
 set -uo pipefail
 SUITE=${1:?which part, see above}
-PKG=io.github.dhineshrozario.xcalls
-APK=solace.apk # the release build, as users get it, but signed with the same throwaway key as r1.apk
-R1_APK=r1.apk # the r1.0 code, for the upgrade part
+PKG=io.github.dhineshrozario.solace
+APK=solace.apk # the release build, as users get it, but signed with a throwaway key
 SHOTS=screenshots
 mkdir -p "$SHOTS"
 failures=0
@@ -89,7 +88,7 @@ home_app=$(adb shell cmd package resolve-activity --brief -a android.intent.acti
 adb shell am force-stop "$home_app" # closes a message that is already there
 adb logcat -b events -c
 adb uninstall "$PKG" >/dev/null 2>&1 # left by an earlier part on the same emulator
-case "$SUITE" in upgrade|first-region) adb install -r "$R1_APK" ;; *) adb install -r "$APK" ;; esac
+adb install -r "$APK"
 open_app; shot_once first-launch
 
 role_holders() {
@@ -138,7 +137,7 @@ if os.environ.get("ONLY_EXTRA"): rules = []
 data = json.dumps([{"type": t, "value": v, "end": e} for t, v, e in rules] + json.loads(os.environ.get("EXTRA_RULES", "[]")))
 extra = "".join(sys.argv[1:])
 # Without a saved country code, Solace first asks for the region.
-if 'name="cc"' not in extra and not os.environ.get("NO_COUNTRY"): extra += '<string name="cc">44</string>'
+if 'name="cc"' not in extra: extra += '<string name="cc">44</string>'
 print(f'<?xml version="1.0" encoding="utf-8"?>\n<map><string name="rules">{html.escape(data)}</string>{extra}</map>')
 PY
   adb push rules.xml /data/local/tmp/rules.xml >/dev/null
@@ -161,7 +160,7 @@ home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 dark() { # the Rules tab in dark colours
   if [ "$sdk" -ge 30 ]; then adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app
   else # the Android 10 emulator stays light with that command, so use the choice in Solace
-    open_app; tap "Settings"; adb shell input swipe 500 1700 500 600; sleep 1; tap "Dark"; tap "Rules"
+    open_app; tap "Settings"; for _ in 1 2; do adb shell input swipe 500 1700 500 600; sleep 1; done; tap "Dark"; tap "Rules"
   fi
 }
 logged() { # how many entries in the Activity tab contain this text; saved data itself is encrypted
@@ -184,46 +183,24 @@ notices() { adb shell dumpsys notification --noredact | grep -c "android.title=S
 setting() { echo "<string name=\"$1\">$2</string>"; }
 flag() { echo "<boolean name=\"$1\" value=\"$2\" />"; }
 
-# Install r1.0, let it save its own data, then install this version over it, as Google Play does.
+# Install the app over itself, as an update from Google Play does. Nothing may get lost.
 if [ "$SUITE" = upgrade ]; then
   # Country code 91 instead of the default, so that losing it would be noticed.
   seed "$(setting cc 91)"; home
-  incoming "r1.0 blocks a fixed number" 07700900123 blocked
-  incoming "r1.0 lets other callers through" 07700900999 rings
-  check "r1.0 wrote its own history" 1 "$(prefs | grep -c 'blocked&quot;:true')"
-
-  updated() { # a call first, without opening the app: that alone must be enough
-    incoming "$1: fixed number still blocked, app not opened" 07700900123 blocked
-    incoming "$1: range still blocked" 02079460500 blocked
-    incoming "$1: pattern still blocked" 08451234567 blocked
-    incoming "$1: fourth rule still blocked" 07700900555 blocked
-    incoming "$1: country code kept" 917700900123 blocked
-    incoming "$1: other callers still ring" 07700900999 rings
-    check "$1: still the call-screening app" "$PKG" "$(role_holders)"
-    check "$1: saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
-    check "$1: no readable copy is left" 0 "$(prefs | grep -c '07700900')"
-  }
-  check "update from r1.0 installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
-  updated "r1.0 to this version"
-  # One blocked call from r1.0 and two since, under both ways of writing the number.
-  check "history from r1.0 is kept" 1 "$(logged ' · 3 calls')"
-  open_app; shot after-upgrade; home
-  check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
-  updated "next update"
-
-  finish
-fi
-
-if [ "$SUITE" = first-region ]; then
-  # Someone who never changed the country code in r1.0, so none was saved. The emulator's own region is the US.
-  check "r1.0 is the call-screening app" "$PKG" "$(role_holders)"
-  NO_COUNTRY=1 ONLY_EXTRA=1 EXTRA_RULES='[{"type":"EXACT","value":"2025550123","end":""},{"type":"EXACT","value":"07700900123","end":""}]' seed; home
-  incoming "r1.0 without a country code misses a US number saved without +1" +12025550123 rings
-  check "update without a country code installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
-  incoming "before choosing a region, rules work as in r1.0" +447700900123 blocked
-  open_app; check "the screen says what the choice means" 1 "$(on_screen '2 saved rules have no country code')"
-  shot first-choice; tap "Save regions"; home
-  incoming "after choosing the US, the saved rule works" +12025550123 blocked
+  incoming "before the update: fixed number blocked" 07700900123 blocked
+  check "the update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
+  # Calls first, without opening the app: that alone must be enough.
+  incoming "after the update: fixed number still blocked, app not opened" 07700900123 blocked
+  incoming "after the update: range still blocked" 02079460500 blocked
+  incoming "after the update: pattern still blocked" 08451234567 blocked
+  incoming "after the update: country code kept" 917700900123 blocked
+  incoming "after the update: other callers still ring" 07700900999 rings
+  check "after the update: still the call-screening app" "$PKG" "$(role_holders)"
+  check "after the update: saved data is encrypted" 1 "$(prefs | grep -c 'name="sealed"')"
+  check "after the update: no readable copy is left" 0 "$(prefs | grep -c '07700900')"
+  # One blocked call from before and two since, under both ways of writing the number.
+  check "history from before the update is kept" 1 "$(logged ' · 3 calls')"
+  open_app; shot after-upgrade
   finish
 fi
 

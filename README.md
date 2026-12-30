@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <b>Block unwanted calls by number, range, first digits or pattern.</b><br>
+  <b>Block unwanted calls by number, range, first digits, country or pattern.</b><br>
   No account. No ads. No tracking. Your rules and call history stay on your phone, encrypted.
 </p>
 
 <p align="center">
-  <a href="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml"><img src="https://github.com/DhineshRozario/XCalls/actions/workflows/android.yml/badge.svg?branch=main" alt="Android build status"></a>
+  <a href="https://github.com/DhineshRozario/solace/actions/workflows/android.yml"><img src="https://github.com/DhineshRozario/solace/actions/workflows/android.yml/badge.svg?branch=main" alt="Android build status"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-1F2A5C" alt="Android 10 or newer">
   <img src="https://img.shields.io/badge/internet%20permission-none-2E7D4F" alt="No internet permission on Android">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FF6B57" alt="MIT license"></a>
@@ -19,16 +19,17 @@
   <a href="#how-a-call-is-decided">How it works</a> &nbsp;·&nbsp;
   <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
-  <a href="https://dhineshrozario.github.io/XCalls/help/">Help</a> &nbsp;·&nbsp;
+  <a href="https://dhineshrozario.github.io/solace/">Website</a> &nbsp;·&nbsp;
+  <a href="https://dhineshrozario.github.io/solace/help/">Help</a> &nbsp;·&nbsp;
   <a href="docs/BUILDING.md">Build it</a>
 </p>
 
 <table align="center">
   <tr>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-rules.png" alt="Rules tab: each rule silences or blocks and has its own switch" width="200"></td>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
-    <td align="center"><img src="https://dhineshrozario.github.io/XCalls/latest/android-14/show-dark.png" alt="Rules tab in dark mode" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-rules.png" alt="Rules tab: each rule silences or blocks and has its own switch" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-add-rule.png" alt="Adding a rule that silences numbers starting with the same digits" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-settings.png" alt="Settings for protection, contacts, notifications and permissions" width="200"></td>
+    <td align="center"><img src="https://dhineshrozario.github.io/solace/latest/android-14/show-dark.png" alt="Rules tab in dark mode" width="200"></td>
   </tr>
   <tr>
     <td align="center"><b>Your rules</b></td>
@@ -41,12 +42,12 @@
 <details>
 <summary><b>Pictures from the latest test run</b></summary>
 <br>
-<p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/XCalls/">test pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
+<p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/solace/pictures/">pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
 <p>
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rule-list.png" alt="Rules, one of them turned off" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/rules-with-hours.png" alt="A country blocked at night" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/exceptions.png" alt="Exceptions" width="180">
-  <img src="https://dhineshrozario.github.io/XCalls/latest/android-14/activity.png" alt="Checked calls" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/rule-list.png" alt="Rules, one of them turned off" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/rules-with-hours.png" alt="A country blocked at night" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/exceptions.png" alt="Exceptions" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/activity.png" alt="Checked calls" width="180">
 </p>
 </details>
 
@@ -163,6 +164,16 @@
         <li>Rules, settings and history are encrypted</li>
         <li>They can only be opened on the same phone</li>
         <li>Uninstalling Solace deletes them</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <h3>🎨 Easy on the eyes <sub>r2.1</sub></h3>
+      <ul>
+        <li>Light, dark, or the same as your phone</li>
+        <li>Close the sections you do not need; Solace remembers it</li>
+        <li><a href="https://dhineshrozario.github.io/solace/help/">Help</a> with examples, one tap away in Settings</li>
       </ul>
     </td>
   </tr>

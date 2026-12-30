@@ -1,4 +1,4 @@
-package io.github.dhineshrozario.xcalls
+package io.github.dhineshrozario.solace
 
 import android.Manifest
 import android.app.role.RoleManager
@@ -98,9 +98,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val dark = state.settings.appearance.isDark()
             LaunchedEffect(dark) { matchSystemBars(dark) }
-            XCallsTheme(dark) {
+            SolaceTheme(dark) {
                 if (state.locked) LockedScreen(onRetry = ::refresh, onReset = { store.reset(); refresh() })
-                else XCallsApp(
+                else SolaceApp(
                     state = state,
                     onProtection = ::changeProtection,
                     onRules = { save { save(it) } },
