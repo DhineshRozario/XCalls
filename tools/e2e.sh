@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test on an emulator: real incoming calls through Android's telephony stack.
-# Usage: e2e.sh rules | exceptions | settings | access | alerts | photos | store | upgrade. The parts are independent, so CI runs them on separate emulators.
+# Usage: e2e.sh rules | exceptions | groups | settings | access | alerts | photos | store | upgrade | first-region. The parts are independent, so CI runs groups of them at the same time.
 set -uo pipefail
-SUITE=${1:?rules, exceptions, settings, access, alerts, photos, store or upgrade}
+SUITE=${1:?which part, see above}
 PKG=io.github.dhineshrozario.xcalls
 APK=solace.apk # the release build, as users get it, but signed with the same throwaway key as r1.apk
 R1_APK=r1.apk # the r1.0 code, for the upgrade part
@@ -56,8 +56,8 @@ check() { # name, expected, actual
   need_android
   if [ "$2" = "$3" ]; then echo "PASS  $1 ($3)"; else
     echo "FAIL  $1: expected $2, got $3"; failures=$((failures+1))
-    adb exec-out screencap -p > "$SHOTS/failed-$failures.png"
-    adb logcat -d -b all -v time -t 6000 > "$SHOTS/failed-$failures.log" # shows what Android and Solace did
+    adb exec-out screencap -p > "$SHOTS/failed-$SUITE-$failures.png"
+    adb logcat -d -b all -v time -t 6000 > "$SHOTS/failed-$SUITE-$failures.log" # shows what Android and Solace did
   fi
 }
 incoming() { # name, number, expected: blocked | rings
@@ -71,8 +71,21 @@ incoming() { # name, number, expected: blocked | rings
   sleep 1
 }
 
+finish() {
+  check "Solace never crashed or stopped responding" 0 "$(adb logcat -d -b events | grep -E 'am_(anr|crash)' | grep -c "$PKG")"
+  echo "$failures failure(s)"
+  [ "$failures" -eq 0 ]; exit
+}
+
 adb shell svc power stayon true # do not let the screen switch off by itself
-if [ "$SUITE" = upgrade ]; then adb install -r "$R1_APK"; else adb install -r "$APK"; fi
+# A slow emulator says that its own home screen "isn't responding", on top of Solace and in every picture. Android then
+# hides such messages about Solace too, so finish() looks for those in the log.
+adb shell settings put global hide_error_dialogs 1
+home_app=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | cut -d/ -f1)
+adb shell am force-stop "$home_app" # closes a message that is already there
+adb logcat -b events -c
+adb uninstall "$PKG" >/dev/null 2>&1 # left by an earlier part on the same emulator
+case "$SUITE" in upgrade|first-region) adb install -r "$R1_APK" ;; *) adb install -r "$APK" ;; esac
 open_app; shot 1-first-launch
 
 role_holders() {
@@ -188,9 +201,12 @@ if [ "$SUITE" = upgrade ]; then
   check "next update installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
   updated "next update"
 
+  finish
+fi
+
+if [ "$SUITE" = first-region ]; then
   # Someone who never changed the country code in r1.0, so none was saved. The emulator's own region is the US.
-  adb uninstall "$PKG" >/dev/null; adb install -r "$R1_APK" >/dev/null
-  open_app; give_role; check "r1.0 is the call-screening app again" "$PKG" "$(role_holders)"
+  check "r1.0 is the call-screening app" "$PKG" "$(role_holders)"
   NO_COUNTRY=1 ONLY_EXTRA=1 EXTRA_RULES='[{"type":"EXACT","value":"2025550123","end":""},{"type":"EXACT","value":"07700900123","end":""}]' seed; home
   incoming "r1.0 without a country code misses a US number saved without +1" +12025550123 rings
   check "update without a country code installs" Success "$(adb install -r "$APK" 2>&1 | tail -1 | tr -d '\r')"
@@ -198,8 +214,7 @@ if [ "$SUITE" = upgrade ]; then
   open_app; check "the screen says what the choice means" 1 "$(on_screen '2 saved rules have no country code')"
   shot 21-first-choice; tap "Save regions"; home
   incoming "after choosing the US, the saved rule works" +12025550123 blocked
-  echo "$failures failure(s)"
-  [ "$failures" -eq 0 ]; exit
+  finish
 fi
 
 check "no internet permission" 0 "$(adb shell dumpsys package "$PKG" | grep -c 'android.permission.INTERNET')"
@@ -278,6 +293,10 @@ seed "$(flag contactRules true)$(flag favourites true)$(flag exceptions false)";
 incoming "the whole list is off, so the pattern blocks" 08451234567 blocked
 incoming "the whole list is off, so a favourite is blocked by its rule" 07700900555 blocked
 
+;;
+groups)
+save_contact
+adb shell pm grant "$PKG" android.permission.READ_CONTACTS
 # A contact group, chosen on the screen. Favourites are off, so only the group can let this contact ring.
 adb shell content insert --uri content://com.android.contacts/groups --bind title:s:Family --bind account_type:n: --bind account_name:n:
 group=$(adb shell content query --uri content://com.android.contacts/groups --projection _id:title | grep 'title=Family' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
@@ -440,11 +459,12 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
 adb shell cmd uimode night no
 
-# Two regions: the rule list, the new rule form and the choice itself.
-EXTRA_RULES='[{"type":"EXACT","value":"9876543210","end":"","active":true},
+# Two regions: the rule list, the new rule form and the choice itself. These pictures are public, so use only numbers
+# reserved for examples. India has none; the United States has 555 0100 to 0199.
+EXTRA_RULES='[{"type":"EXACT","value":"2025550123","end":"","active":true},
   {"type":"EXACT","value":"07700900777","end":"","active":true,"region":"44"}]' \
-  ONLY_EXTRA=1 seed "$(setting cc 91)$(setting regions 91,44)"; shot 18-two-regions
-tap "Add rule"; tap "Phone number"; adb shell input text 9876543210; sleep 1
+  ONLY_EXTRA=1 seed "$(setting cc 1)$(setting regions 1,44)"; shot 18-two-regions
+tap "Add rule"; tap "Phone number"; adb shell input text 2025550123; sleep 1
 adb shell input keyevent KEYCODE_BACK; shot 19-rule-region # Back only closes the keyboard here
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Settings"; tap "Regions"; shot 20-regions
@@ -473,10 +493,10 @@ tap "Rules"; tap "Unknown callers"; shot show-unknown; adb shell input keyevent 
 tap "Add rule"; tap "Starts with"; tap "Silence"; shot show-add-rule
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot show-dark
+adb shell cmd uimode night no
 demo exit
 ;;
 *) echo "Unknown part: $SUITE" >&2; exit 2 ;;
 esac
 
-echo "$failures failure(s)"
-[ "$failures" -eq 0 ]
+finish

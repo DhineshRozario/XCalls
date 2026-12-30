@@ -254,10 +254,10 @@ rule for this use case.
 | Manual | Real SIM, dual SIM, phone maker's own dialler | Your phone |
 
 They install the release build, optimized by R8 as on Google Play but signed with a throwaway key. The screen tests
-use the debug build. The parts of `tools/e2e.sh` run side by side. **Each job must finish within 7 minutes**; if one takes longer,
-split it and keep every check.
+use the debug build. `tools/ci_tests.sh` puts similar parts together: five groups, each on Android 10 and Android 14, side by side.
+**Each job must finish within 10 minutes**, with as few jobs as possible and every check kept.
 
-A damaged emulator download is tried again up to three times. After the tests, `tools/ci_tests.sh` ends an emulator that
+If no test could start, usually because of a damaged emulator download, the job deletes the emulator and tries once more. After the tests, `tools/ci_tests.sh` ends an emulator that
 does not stop by itself.
 
 If the emulator itself crashes or hangs, `tools/e2e.sh` stops within 5 minutes with `STOPPED`. That says nothing
