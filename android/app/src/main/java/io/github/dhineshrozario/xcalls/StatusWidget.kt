@@ -59,7 +59,7 @@ class StatusWidget : AppWidgetProvider() {
             // The date too, because the widget is not updated at midnight.
             return WidgetText.of(roleHeld, saved?.first, saved?.second.orEmpty()) {
                 DateUtils.formatDateTime(context, it,
-                    DateUtils.FLAG_SHOW_DATE or DateUtils.FLAG_ABBREV_MONTH or DateUtils.FLAG_NO_YEAR or DateUtils.FLAG_SHOW_TIME)
+                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR or DateUtils.FORMAT_SHOW_TIME)
             }
         }
 
