@@ -7,12 +7,18 @@ enum class CallAction { RING, SILENCE, BLOCK }
 enum class Appearance { PHONE, LIGHT, DARK }
 
 /** The parts of the screens that can be collapsed. */
-enum class Section { CONTACT_NOTICE, FROM_CONTACTS, RULES, OTHER_CALLERS, EXCEPTIONS, CALLS, HISTORY, PERMISSIONS, APP }
+enum class Section { CONTACT_NOTICE, FROM_CONTACTS, RULES, OTHER_CALLERS, SCHEDULES, EXCEPTIONS, CALLS, HISTORY, PERMISSIONS, APP }
 
 data class AppSettings(
     val protection: Boolean = true,
     val unknownCallers: CallAction = CallAction.RING,
     val hiddenNumbers: CallAction = CallAction.RING,
+    /** Used by rules and by the two choices above. */
+    val schedules: List<Schedule> = emptyList(),
+    /** The ids of the schedules during which [unknownCallers] applies. At other times they ring. Empty means always. */
+    val unknownSchedules: Set<Int> = emptySet(),
+    /** The same for [hiddenNumbers]. */
+    val hiddenSchedules: Set<Int> = emptySet(),
     val rulesApplyToContacts: Boolean = false,
     /** Off: the whole exception list is ignored, favourites included. The list itself is kept. */
     val useExceptions: Boolean = true,
@@ -65,14 +71,16 @@ object Decider {
         rules: List<Rule>,
         countryCode: String,
         settings: AppSettings,
-        minute: Int = Hours.now(),
+        moment: Moment = Moment.now(),
         checkContact: () -> ContactCheck,
     ): Decision {
         if (!settings.protection) return Decision(CallAction.RING, Reason.PROTECTION_OFF)
+        fun during(schedules: Set<Int>, action: CallAction) =
+            if (Schedule.allow(schedules, settings.schedules, moment)) action else CallAction.RING
         // Rules and contacts need a number, so a hidden one can go straight to its own setting.
-        if (number.isBlank()) return Decision(settings.hiddenNumbers, Reason.HIDDEN_NUMBER)
+        if (number.isBlank()) return Decision(during(settings.hiddenSchedules, settings.hiddenNumbers), Reason.HIDDEN_NUMBER)
 
-        val rule = Matcher.match(rules, number, countryCode, settings.useExceptions, minute)
+        val rule = Matcher.match(rules, number, countryCode, settings.useExceptions, settings.schedules, moment)
         if (rule?.exception == true) return Decision(rule.action, Reason.EXCEPTION, rule)
 
         val contact = checkContact()
@@ -85,7 +93,7 @@ object Decider {
             ContactCheck.FAILED -> Decision(CallAction.RING, Reason.CONTACT_CHECK_FAILED)
             // Possibly a contact, so never treat the caller as unknown.
             ContactCheck.NO_ACCESS -> Decision(CallAction.RING, Reason.NO_CONTACTS_ACCESS)
-            ContactCheck.NOT_SAVED -> Decision(settings.unknownCallers, Reason.UNKNOWN_CALLER)
+            ContactCheck.NOT_SAVED -> Decision(during(settings.unknownSchedules, settings.unknownCallers), Reason.UNKNOWN_CALLER)
         }
         val protectedFromRules = when (contact) {
             ContactCheck.SAVED, ContactCheck.IN_GROUP, ContactCheck.FAVOURITE -> !settings.rulesApplyToContacts

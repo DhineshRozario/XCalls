@@ -9,6 +9,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.DayOfWeek
 
 /** Uses the real Android Keystore. */
 class EncryptionTest {
@@ -113,6 +114,17 @@ class EncryptionTest {
     @Test fun hoursOfARuleAreRemembered() {
         val rules = listOf(rule, rule.copy(hours = Hours(22 * 60, 0)))
         RuleStore(context).save(rules)
+        assertEquals(rules, RuleStore(context).load())
+    }
+
+    @Test fun schedulesAndWhatUsesThemAreRemembered() {
+        val settings = AppSettings(unknownCallers = CallAction.SILENCE, unknownSchedules = setOf(7), hiddenSchedules = setOf(7, 8),
+            schedules = listOf(Schedule(7, "Night, \"quiet\"", DayOfWeek.entries.toSet(), Hours(22 * 60, 9 * 60)),
+                Schedule(8, "Weekend", setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), active = false)))
+        val rules = listOf(rule.copy(schedules = setOf(7, 8)), rule)
+        RuleStore(context).settings = settings
+        RuleStore(context).save(rules)
+        assertEquals(settings, RuleStore(context).settings)
         assertEquals(rules, RuleStore(context).load())
     }
 }

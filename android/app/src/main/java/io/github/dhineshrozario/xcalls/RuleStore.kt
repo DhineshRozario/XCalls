@@ -3,6 +3,7 @@ package io.github.dhineshrozario.xcalls
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DayOfWeek
 
 /**
  * Everything the app saves, as one encrypted text. Reading or changing it throws if it cannot be opened;
@@ -42,6 +43,9 @@ class RuleStore(private val context: Context) {
                 protection = optBoolean("protection", true),
                 unknownCallers = action(optString("unknown")),
                 hiddenNumbers = action(optString("hidden")),
+                schedules = JSONArray(optString("schedules", "[]")).let { a -> (0 until a.length()).map { schedule(a.getJSONObject(it)) } },
+                unknownSchedules = ids(optString("unknownSchedules")),
+                hiddenSchedules = ids(optString("hiddenSchedules")),
                 rulesApplyToContacts = optBoolean("contactRules", false),
                 useExceptions = optBoolean("exceptions", true),
                 ringingGroups = optJSONArray("groups")?.let { a -> (0 until a.length()).map(a::getString).toSet() }.orEmpty(),
@@ -58,6 +62,12 @@ class RuleStore(private val context: Context) {
             put("protection", v.protection)
             put("unknown", v.unknownCallers.name)
             put("hidden", v.hiddenNumbers.name)
+            put("schedules", JSONArray(v.schedules.map {
+                JSONObject().put("id", it.id).put("name", it.name).put("days", it.days.joinToString(",") { d -> d.name })
+                    .put("active", it.active).putHours(it.hours)
+            }).toString())
+            put("unknownSchedules", v.unknownSchedules.joinToString(","))
+            put("hiddenSchedules", v.hiddenSchedules.joinToString(","))
             put("contactRules", v.rulesApplyToContacts)
             put("exceptions", v.useExceptions)
             put("groups", JSONArray(v.ringingGroups))
@@ -85,7 +95,8 @@ class RuleStore(private val context: Context) {
             // r2.0 had no exception list. A rule that always rings did the same.
             exception = it.optBoolean("exception") || action == CallAction.RING,
             name = it.optString("name"),
-            hours = if (it.has("from")) Hours(it.getInt("from"), it.getInt("to")) else null)
+            hours = hours(it),
+            schedules = ids(it.optString("schedules")))
     }
 
     fun save(rules: List<Rule>) = put("rules", rules.map {
@@ -93,7 +104,8 @@ class RuleStore(private val context: Context) {
             .put("action", it.action.name).put("exception", it.exception).put("name", it.name)
             .apply {
                 if (it.region != null) put("region", it.region)
-                if (it.hours != null) put("from", it.hours.from).put("to", it.hours.to)
+                putHours(it.hours)
+                if (it.schedules.isNotEmpty()) put("schedules", it.schedules.joinToString(","))
             }
     })
 
@@ -143,6 +155,15 @@ class RuleStore(private val context: Context) {
     private fun mainRegion(data: JSONObject) = data.optString("cc", Regions.DEFAULT)
 
     private fun action(name: String) = CallAction.entries.find { it.name == name } ?: CallAction.RING
+
+    private fun hours(from: JSONObject) = if (from.has("from")) Hours(from.getInt("from"), from.getInt("to")) else null
+
+    private fun JSONObject.putHours(hours: Hours?) = apply { if (hours != null) put("from", hours.from).put("to", hours.to) }
+
+    private fun ids(text: String) = text.split(",").mapNotNull(String::toIntOrNull).toSet()
+
+    private fun schedule(from: JSONObject) = Schedule(from.getInt("id"), from.getString("name"),
+        DayOfWeek.entries.filter { it.name in from.getString("days").split(",") }.toSet(), hours(from), from.optBoolean("active", true))
 
     private fun array(key: String): List<JSONObject> {
         val a = JSONArray(read().optString(key, "[]"))

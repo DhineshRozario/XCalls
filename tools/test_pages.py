@@ -33,6 +33,10 @@ TOPICS = [  # title, what the tests check, then each picture: name, title, what 
     ("Certain hours", "A rule for a whole country that works only at night. The tests also change the clock and the time zone.", {
         "country-at-night": ("Block a country at night", "Certain hours is chosen, from 10 PM to 9 AM."),
         "rules-with-hours": ("The rule in the list", "The United Kingdom rule shows its hours.")}),
+    ("Schedules", "Days and hours with a name. The tests call on a day of the schedule and on another day.", {
+        "schedules": ("Your schedules", "Each has its own switch. Weekend is off."),
+        "schedule-form": ("New schedule", "Work is one of three ready-made ideas. Everything can be changed."),
+        "rule-with-schedule": ("A schedule in a rule", "The rule works during Night only.")}),
     ("Numbers from two regions", "The same digits can exist in two countries, so a rule knows its region.", {
         "regions": ("Your regions", "Choose one or more in Settings."),
         "number-which-region": ("Which region?", "A new number rule without a country code asks where the number belongs."),

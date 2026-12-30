@@ -57,7 +57,7 @@
 
 > [!NOTE]
 > Version r2.1 is in an invitation-only closed test on Google Play. **r2.0** marks what is new since r1.0.
-> **r2.2** comes next. **1.0.0** will be the first official release. Screenshots come from the latest build, so they
+> **r2.2** and **r2.3** come next. **1.0.0** will be the first official release. Screenshots come from the latest build, so they
 > can show those already.
 
 ## Features
@@ -80,6 +80,7 @@
         <li>Turn a rule off without deleting it <sub><b>r2.0</b></sub></li>
         <li>Block a whole country <sub><b>r2.1</b></sub></li>
         <li>Let a rule work only at certain hours, such as 22:00 to 09:00 <sub><b>r2.1</b></sub></li>
+        <li>Make schedules with days and hours, such as Night, Work or Weekend, and use them in any rule <sub><b>r2.3</b></sub></li>
         <li>Tap a rule to edit it <sub><b>r2.0</b></sub></li>
         <li>Delete a rule, and undo if it was a mistake</li>
         <li>Block a caller straight from the call history</li>

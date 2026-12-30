@@ -4,6 +4,7 @@
 <li><a href="#setup">Set up Solace</a></li>
 <li><a href="#rules">Which rule do I need?</a></li>
 <li><a href="#roaming">Night calls to a SIM that is roaming</a></li>
+<li><a href="#schedules">Schedules: days and hours with a name</a></li>
 <li><a href="#range">Calls from a block of similar numbers</a></li>
 <li><a href="#family">Let family through</a></li>
 <li><a href="#unknown">Unknown and hidden callers</a></li>
@@ -14,7 +15,7 @@
 <li><a href="#contact">Ask a question</a></li>
 </ul></nav>
 <div class="text">
-<p><small class="new">r2.1</small> and <small class="new">r2.2</small> mark what comes with those versions. Your version is in the app under
+<p><small class="new">r2.1</small>, <small class="new">r2.2</small> and <small class="new">r2.3</small> mark what comes with those versions. Your version is in the app under
 <b>Settings</b>, in the <b>App</b> section.</p>
 
 
@@ -77,6 +78,27 @@ See <a href="#contacts">Your saved contacts</a>.</li>
 <li>Some carriers can stop all incoming calls while you are roaming. Ask yours, and check that text messages still arrive.</li>
 </ul>
 
+<h2 id="schedules">Schedules: days and hours with a name <small class="new">r2.3</small></h2>
+<p>Make a schedule once, such as Night, Work or Weekend, and use it in as many rules as you like. Change it, and all those
+rules follow.</p>
+<ol>
+<li>At the end of the <b>Rules</b> tab, under <b>Schedules</b>, tap <b>Add schedule</b>.</li>
+<li>Start with <b>Night</b>, <b>Work</b> or <b>Weekend</b>, or type your own name. Choose the days and hours, then tap <b>Save schedule</b>.</li>
+<li>Open a rule. Under <b>When it works</b>, tap <b>Schedule</b> and choose one or more.</li>
+</ol>
+<div class="pictures">
+<figure><img src="../latest/android-14/schedules.png" alt="The list of schedules, each with a switch" onerror="this.parentNode.remove()"><figcaption>Your schedules</figcaption></figure>
+<figure><img src="../latest/android-14/schedule-form.png" alt="A new schedule with days and hours" onerror="this.parentNode.remove()"><figcaption>Days and hours</figcaption></figure>
+<figure><img src="../latest/android-14/rule-with-schedule.png" alt="A rule that uses a schedule" onerror="this.parentNode.remove()"><figcaption>Chosen in a rule</figcaption></figure>
+</div>
+<ul>
+<li><b>The switch</b> of a schedule pauses it everywhere. A rule with no other schedule that is on then does nothing.</li>
+<li><b>Past midnight</b>, the night belongs to the day it starts: Friday 22:00 to 09:00 ends on Saturday morning.</li>
+<li><b>Unknown callers and hidden numbers</b> can use a schedule too, for example to silence them only at night.</li>
+<li><b>Exceptions</b> ring at any time.</li>
+<li>To check a rule, open <b>Settings &gt; Test a number</b>, tap <b>Another day or time</b> and choose, for example, Sunday at 04:30.</li>
+</ul>
+
 <h2 id="range">Calls from a block of similar numbers</h2>
 <p>Many sales calls come from numbers that differ only in the last digits. Instead of blocking them one by one:</p>
 <ul>
@@ -105,7 +127,7 @@ See <a href="#contacts">Your saved contacts</a>.</li>
 <p>Add a rule for the number and choose <b>Ring</b>. After the update to r2.1 you find it in the Exceptions tab.</p>
 
 <h2 id="unknown">Unknown and hidden callers</h2>
-<p>At the end of the <b>Rules</b> tab, under <b>Other callers</b>, choose <b>Ring</b>, <b>Silence</b> or <b>Block</b> for:</p>
+<p>On the <b>Rules</b> tab, below your rules, under <b>Other callers</b>, choose <b>Ring</b>, <b>Silence</b> or <b>Block</b> for:</p>
 <ul>
 <li><b>Unknown callers</b>: not in your contacts, and no rule matches. On Android 10, this needs Contacts access.</li>
 <li><b>Hidden numbers</b>: callers who withhold their number.</li>
@@ -160,7 +182,7 @@ Solace updates it at once.</p>
 <h2 id="problems">If something does not work</h2>
 <h3>A call rang that should be blocked</h3>
 <ol>
-<li>Check that the <b>Rules</b> tab says <b>Protection is on</b>, that the switch of the rule is on, and that the rule works at that hour.</li>
+<li>Check that the <b>Rules</b> tab says <b>Protection is on</b>, that the switch of the rule is on, and that the rule works at that day and hour.</li>
 <li>Type the number in <b>Settings &gt; Test a number</b>. It names the rule or setting that decides.</li>
 <li>Check whether the caller is a <a href="#contacts">saved contact</a> or an exception.</li>
 <li>Look in <b>Activity</b>. If the call is missing there, Android did not ask Solace about it.</li>

@@ -409,6 +409,18 @@ incoming "a country during its hours" +919876543210 blocked
 incoming "an exception during those hours" +919876543211 rings
 zone Asia/Kolkata # the clock moves by hours, and the app is not opened
 incoming "after travelling, the phone's new clock counts" +919876543210 rings
+
+# A schedule: the same country, on some days of the week.
+days=(MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY)
+today=$(($(adb shell date +%u | tr -d '\r') - 1))
+on_days() {
+  EXTRA_RULES='[{"type":"PREFIX","value":"+91","end":"","schedules":"1"}]' ONLY_EXTRA=1 \
+    seed "$(setting schedules "[{\"id\":1,\"name\":\"Test\",\"days\":\"$1\"}]")"; home
+}
+on_days "${days[(today + 3) % 7]}"
+incoming "a schedule for another day" +919876543210 rings
+on_days "${days[today]},${days[(today + 1) % 7]}" # tomorrow too, in case midnight passes
+incoming "a schedule for today" +919876543210 blocked
 ;;
 alerts)
 save_contact
