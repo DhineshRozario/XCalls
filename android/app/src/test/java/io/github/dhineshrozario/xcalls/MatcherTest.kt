@@ -10,6 +10,7 @@ import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.DayOfWeek.THURSDAY
+import java.util.Locale
 
 class MatcherTest {
     private val exact = Rule(RuleType.EXACT, "07700 900123")
@@ -259,6 +260,16 @@ class MatcherTest {
         // Without its schedules a rule must not start to work all day.
         assertFalse("both deleted", works(emptyList(), Moment(SUNDAY, at(12))))
         assertFalse("another rule's schedule", works(listOf(weekend.copy(id = 9)), Moment(SUNDAY, at(12))))
+    }
+
+    @Test fun theWeekStartsAsChosenOrAsOnThePhone() {
+        fun start(phone: String) = Week.start(null, Locale.forLanguageTag(phone))
+        assertEquals(MONDAY, start("en-GB"))
+        assertEquals(SUNDAY, start("en-US"))
+        assertEquals("the phone's own setting for it", MONDAY, start("en-US-u-fw-mon"))
+        assertEquals("the choice in Solace", SATURDAY, Week.start(SATURDAY, Locale.forLanguageTag("en-US-u-fw-mon")))
+        assertEquals(listOf(SATURDAY, SUNDAY, MONDAY), Week.days(SATURDAY).take(3))
+        assertEquals(7, Week.days(SATURDAY).distinct().size)
     }
 
     @Test fun aScheduleNeedsANameADayAndTwoTimes() {

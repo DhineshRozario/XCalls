@@ -54,6 +54,7 @@ class RuleStore(private val context: Context) {
                 updateReminders = optBoolean("updateReminders", true),
                 notifyCalls = optBoolean("notifyCalls", false),
                 appearance = Appearance.entries.find { it.name == optString("appearance") } ?: Appearance.PHONE,
+                weekStart = DayOfWeek.entries.find { it.name == optString("weekStart") },
                 closedSections = Section.entries.filter { it.name in optString("closed").split(",") }.toSet(),
                 contactNotice = optBoolean("contactNotice", true),
             )
@@ -76,6 +77,7 @@ class RuleStore(private val context: Context) {
             put("updateReminders", v.updateReminders)
             put("notifyCalls", v.notifyCalls)
             put("appearance", v.appearance.name)
+            put("weekStart", v.weekStart?.name.orEmpty())
             put("closed", v.closedSections.joinToString(",") { it.name })
             put("contactNotice", v.contactNotice)
         }

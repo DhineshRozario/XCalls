@@ -1,10 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package io.github.dhineshrozario.xcalls
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -35,6 +38,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 import java.util.Date
 
 @Composable
@@ -96,6 +101,7 @@ internal fun SettingsPanel(
         HorizontalDivider()
         SettingsSection("App", Section.APP, settings, onSettings) {
             VersionDetails()
+            WeekStartChoice(settings.weekStart) { onSettings(settings.copy(weekStart = it)) }
             AppearanceChoice(settings.appearance) { onSettings(settings.copy(appearance = it)) }
             SwitchRow("Update reminders", "Ask once a day when a new version is on Google Play.",
                 settings.updateReminders) { onSettings(settings.copy(updateReminders = it)) }
@@ -156,6 +162,18 @@ private fun AppearanceChoice(value: Appearance, onPick: (Appearance) -> Unit) = 
         Appearance.LIGHT -> "Always light, only in Solace."
         Appearance.DARK -> "Always dark, only in Solace."
     })
+}
+
+/** The days on which weeks start somewhere in the world, or as on the phone. */
+@Composable
+private fun WeekStartChoice(value: DayOfWeek?, onPick: (DayOfWeek?) -> Unit) = Column {
+    Text("Week starts on")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(null, DayOfWeek.MONDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY).forEach { day ->
+            FilterChip(value == day, { onPick(day) }, { Text(if (day == null) "As on phone" else name(day, TextStyle.FULL)) })
+        }
+    }
+    Hint((if (value == null) "Your phone uses ${name(Week.start(null), TextStyle.FULL)}. " else "") + "Only the order of the days in schedules changes.")
 }
 
 @Composable

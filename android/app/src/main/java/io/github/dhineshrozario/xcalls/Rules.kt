@@ -2,6 +2,8 @@ package io.github.dhineshrozario.xcalls
 
 import java.time.DayOfWeek
 import java.time.LocalDateTime
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 /** Pure matching logic, no Android imports, so it can be unit tested on the JVM. */
 enum class RuleType { EXACT, RANGE, PREFIX, REGEX }
@@ -12,6 +14,16 @@ enum class RuleType { EXACT, RANGE, PREFIX, REGEX }
  */
 data class Hours(val from: Int, val to: Int) {
     operator fun contains(minute: Int) = if (from <= to) minute in from until to else minute >= from || minute < to
+}
+
+object Week {
+    /** The first day in lists of days: the user's choice, or else what the phone uses. */
+    fun start(chosen: DayOfWeek?, phone: Locale = Locale.getDefault()): DayOfWeek = chosen
+        // Android 14 and newer have a setting of their own for this. It is a part of the locale, such as "mon".
+        ?: phone.getUnicodeLocaleType("fw")?.let { fw -> DayOfWeek.entries.find { it.name.take(3).equals(fw, ignoreCase = true) } }
+        ?: WeekFields.of(phone).firstDayOfWeek
+
+    fun days(start: DayOfWeek): List<DayOfWeek> = (0L..6L).map(start::plus)
 }
 
 /** A day of the week, and minutes after midnight on that day. */

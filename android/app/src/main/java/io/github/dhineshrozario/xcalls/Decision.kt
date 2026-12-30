@@ -1,5 +1,7 @@
 package io.github.dhineshrozario.xcalls
 
+import java.time.DayOfWeek
+
 /** What happens to an incoming call, mildest first. A silenced call is not rejected, it just does not ring. */
 enum class CallAction { RING, SILENCE, BLOCK }
 
@@ -30,6 +32,8 @@ data class AppSettings(
     val updateReminders: Boolean = true,
     val notifyCalls: Boolean = false,
     val appearance: Appearance = Appearance.PHONE,
+    /** The first day in lists of days. Null means as on the phone. It never changes when a rule works. */
+    val weekStart: DayOfWeek? = null,
     /** Say on the Rules tab what missing Contacts access means, until the user closes it. */
     val contactNotice: Boolean = true,
     /** Parts of the screens that the user collapsed. */

@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
 import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 private val WORK_DAYS = DayOfWeek.entries.take(5).toSet()
@@ -61,20 +60,17 @@ private val IDEAS = listOf(
     Schedule(0, "Weekend", setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)),
 )
 
-/** The days in the order of the phone's calendar. */
-private fun week() = WeekFields.of(Locale.getDefault()).firstDayOfWeek.let { first -> (0L..6L).map(first::plus) }
+internal fun name(day: DayOfWeek, style: TextStyle = TextStyle.SHORT) = day.getDisplayName(style, Locale.getDefault())
 
-private fun name(day: DayOfWeek, style: TextStyle = TextStyle.SHORT) = day.getDisplayName(style, Locale.getDefault())
-
-private fun daysText(days: Set<DayOfWeek>) = when (days) {
+private fun daysText(days: Set<DayOfWeek>, weekStart: DayOfWeek) = when (days) {
     DayOfWeek.entries.toSet() -> "Every day"
     WORK_DAYS -> "${name(DayOfWeek.MONDAY)}–${name(DayOfWeek.FRIDAY)}"
-    else -> week().filter { it in days }.joinToString { name(it) }
+    else -> Week.days(weekStart).filter { it in days }.joinToString { name(it) }
 }
 
 @Composable
-private fun scheduleText(schedule: Schedule) =
-    "${daysText(schedule.days)} · ${schedule.hours?.let { hoursText(it) } ?: "All day"}"
+private fun scheduleText(schedule: Schedule, weekStart: DayOfWeek) =
+    "${daysText(schedule.days, weekStart)} · ${schedule.hours?.let { hoursText(it) } ?: "All day"}"
 
 /** The names of these schedules. One that is off says so. */
 internal fun scheduleNames(ids: Set<Int>, schedules: List<Schedule>) =
@@ -84,7 +80,8 @@ internal fun scheduleNames(ids: Set<Int>, schedules: List<Schedule>) =
 internal fun canWork(ids: Set<Int>, schedules: List<Schedule>) = ids.isEmpty() || schedules.any { it.id in ids && it.active }
 
 @Composable
-internal fun ScheduleCard(schedule: Schedule, onEdit: () -> Unit, onDelete: () -> Unit, onActive: (Boolean) -> Unit) =
+internal fun ScheduleCard(schedule: Schedule, weekStart: DayOfWeek, onEdit: () -> Unit, onDelete: () -> Unit,
+                          onActive: (Boolean) -> Unit) =
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
             modifier = Modifier.clickable(onClickLabel = "Edit schedule", onClick = onEdit),
@@ -93,7 +90,7 @@ internal fun ScheduleCard(schedule: Schedule, onEdit: () -> Unit, onDelete: () -
                     color = if (schedule.active) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
                     textDecoration = if (schedule.active) null else TextDecoration.LineThrough)
             },
-            supportingContent = { Text(scheduleText(schedule) + if (schedule.active) "" else " · Off") },
+            supportingContent = { Text(scheduleText(schedule, weekStart) + if (schedule.active) "" else " · Off") },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(schedule.active, onActive, Modifier.semantics { contentDescription = "Use schedule ${schedule.name}" })
@@ -105,16 +102,17 @@ internal fun ScheduleCard(schedule: Schedule, onEdit: () -> Unit, onDelete: () -
 
 /** Picks days, one or several. */
 @Composable
-internal fun DayChips(chosen: Collection<DayOfWeek>, onPick: (DayOfWeek) -> Unit) =
+internal fun DayChips(chosen: Collection<DayOfWeek>, weekStart: DayOfWeek, onPick: (DayOfWeek) -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        week().forEach { day ->
+        Week.days(weekStart).forEach { day ->
             FilterChip(day in chosen, { onPick(day) }, { Text(name(day)) },
                 Modifier.semantics { contentDescription = name(day, TextStyle.FULL) })
         }
     }
 
 @Composable
-internal fun ScheduleSheet(old: Schedule?, schedules: List<Schedule>, onDismiss: () -> Unit, onSave: (Schedule) -> Unit) {
+internal fun ScheduleSheet(old: Schedule?, settings: AppSettings, onDismiss: () -> Unit, onSave: (Schedule) -> Unit) {
+    val schedules = settings.schedules
     val start = old ?: IDEAS.first()
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
     var days by rememberSaveable { mutableStateOf(start.days.toList()) }
@@ -147,7 +145,7 @@ internal fun ScheduleSheet(old: Schedule?, schedules: List<Schedule>, onDismiss:
             }
             OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Name") })
             Text("Days", style = MaterialTheme.typography.titleSmall)
-            DayChips(days) { days = if (it in days) days - it else days + it }
+            DayChips(days, Week.start(settings.weekStart)) { days = if (it in days) days - it else days + it }
             Text("Hours", style = MaterialTheme.typography.titleSmall)
             HoursChoice(timed, from, to, onTimed = { timed = it }, onFrom = { from = it }, onTo = { to = it })
             Hint((if (timed && to < from) "Ends the next morning. The night belongs to the day it starts. " else "") +
@@ -187,10 +185,10 @@ internal fun SchedulePicker(chosen: List<Int>, settings: AppSettings, onSettings
         AssistChip({ adding = true }, { Text("New schedule") }, leadingIcon = { Icon(Icons.Filled.Add, null) })
     }
     settings.schedules.filter { it.id in chosen }.forEach {
-        Hint("${it.name}: ${scheduleText(it)}" + if (it.active) "" else ". It is off, so it does nothing now.")
+        Hint("${it.name}: ${scheduleText(it, Week.start(settings.weekStart))}" + if (it.active) "" else ". It is off, so it does nothing now.")
     }
     Hint(otherwise)
-    if (adding) ScheduleSheet(null, settings.schedules, onDismiss = { adding = false }) {
+    if (adding) ScheduleSheet(null, settings, onDismiss = { adding = false }) {
         onSettings(settings.copy(schedules = settings.schedules + it))
         onChosen(chosen + it.id)
         adding = false

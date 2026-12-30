@@ -270,6 +270,8 @@ The number tester uses the same order and names the step that decided the result
   nothing and is crossed out. Deleting says so and offers Undo.
 - Unknown callers and hidden numbers can use schedules too. At other times they ring.
 - Exceptions have no schedules and win at any time.
+- Settings has **Week starts on**: as on the phone (the default), Monday, Saturday or Sunday. It only changes the order in which
+  days are shown, never when a rule works.
 
 ### TIME-03 — Test a number at another time (r2.3)
 
@@ -458,6 +460,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 29 Dec 2026 | A country can be blocked as a whole, and a rule can work at certain hours only | The main scenario |
 | 29 Dec 2026 | Saved contacts ring by default. One contact is stopped with an exception, all of them with "Apply rules to saved contacts" | A rule for a country must not stop family by accident |
 | 30 Dec 2026 | Schedules have a name and are shared by rules, instead of days in each rule | One change is enough for all rules. Hours inside a rule stay, for simple cases |
+| 30 Dec 2026 | The first day of the week follows the phone, and can be changed in Settings | Calendars differ between countries |
 | 30 Dec 2026 | A rule whose schedules are all off or deleted does nothing | It must not suddenly block all day |
 
 ### Privacy and permissions

@@ -364,6 +364,22 @@ class AppScreenTest {
         assertEquals(emptySet<Int>(), state.settings.unknownSchedules)
     }
 
+    @Test fun theFirstDayOfTheWeekCanBeChosen() {
+        state = state.copy(settings = AppSettings(schedules = listOf(weekend)))
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        listOf("Sunday" to "Sun, Sat · All day", "Monday" to "Sat, Sun · All day").forEach { (day, text) ->
+            choose(day)
+            assertEquals(day.uppercase(), state.settings.weekStart?.name)
+            screen.onNodeWithText("Rules").performClick()
+            scrollTo(hasText("Add schedule"))
+            screen.onNodeWithText(text).assertExists()
+            screen.onNodeWithText("Settings").performClick()
+        }
+        choose("As on phone")
+        assertEquals(null, state.settings.weekStart)
+    }
+
     @Test fun theNumberTestAnswersForAChosenDay() {
         state = state.copy(settings = AppSettings(schedules = listOf(weekend)),
             rules = listOf(Rule(RuleType.PREFIX, "0845", schedules = setOf(2))))

@@ -118,7 +118,7 @@ class EncryptionTest {
     }
 
     @Test fun schedulesAndWhatUsesThemAreRemembered() {
-        val settings = AppSettings(unknownCallers = CallAction.SILENCE, unknownSchedules = setOf(7), hiddenSchedules = setOf(7, 8),
+        val settings = AppSettings(unknownCallers = CallAction.SILENCE, unknownSchedules = setOf(7), weekStart = DayOfWeek.SATURDAY, hiddenSchedules = setOf(7, 8),
             schedules = listOf(Schedule(7, "Night, \"quiet\"", DayOfWeek.entries.toSet(), Hours(22 * 60, 9 * 60)),
                 Schedule(8, "Weekend", setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), active = false)))
         val rules = listOf(rule.copy(schedules = setOf(7, 8)), rule)

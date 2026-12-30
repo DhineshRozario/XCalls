@@ -234,7 +234,7 @@ fun SolaceApp(
                     if (isOpen(Section.SCHEDULES)) {
                         item { Hint("Days and hours with a name, such as Night. Choose them in a rule under When it works.") }
                         itemsIndexed(schedules) { _, schedule ->
-                            ScheduleCard(schedule, onEdit = { editingSchedule = schedule.id }, onDelete = { delete(schedule) }) { on ->
+                            ScheduleCard(schedule, Week.start(state.settings.weekStart), onEdit = { editingSchedule = schedule.id }, onDelete = { delete(schedule) }) { on ->
                                 onSettings(state.settings.copy(schedules = schedules.map { if (it == schedule) it.copy(active = on) else it }))
                             }
                         }
@@ -318,12 +318,12 @@ fun SolaceApp(
             choosing = null
         }
     }
-    if (addingSchedule) ScheduleSheet(null, state.settings.schedules, onDismiss = { addingSchedule = false }) {
+    if (addingSchedule) ScheduleSheet(null, state.settings, onDismiss = { addingSchedule = false }) {
         onSettings(state.settings.copy(schedules = state.settings.schedules + it))
         addingSchedule = false
     }
     state.settings.schedules.find { it.id == editingSchedule }?.let { old ->
-        ScheduleSheet(old, state.settings.schedules, onDismiss = { editingSchedule = null }) { new ->
+        ScheduleSheet(old, state.settings, onDismiss = { editingSchedule = null }) { new ->
             onSettings(state.settings.copy(schedules = state.settings.schedules.map { if (it.id == new.id) new else it }))
             editingSchedule = null
         }
@@ -642,7 +642,7 @@ private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
                 FilterChip(another, { another = true }, { Text("Another day or time") })
             }
             if (another) {
-                DayChips(listOf(day)) { day = it }
+                DayChips(listOf(day), Week.start(state.settings.weekStart)) { day = it }
                 OutlinedButton({ changingTime = true }) { Text("At ${timeText(minute)}") }
             }
         }
