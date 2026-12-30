@@ -402,7 +402,10 @@ private fun regionNote(rule: Rule, regions: List<String>): String {
     return if (rule.needsRegion && (regions.size > 1 || region != regions.first())) " · ${Regions.label(region)}" else ""
 }
 
-private fun title(rule: Rule) = if (rule.type == RuleType.RANGE) "${rule.value} – ${rule.end}" else rule.value
+private fun title(rule: Rule) = when {
+    rule.type == RuleType.RANGE -> "${rule.value} – ${rule.end}"
+    else -> rule.country?.let(Regions::label) ?: rule.value
+}
 
 private fun nameOrTitle(rule: Rule) = rule.name.ifEmpty { title(rule) }
 
@@ -412,7 +415,7 @@ private fun name(action: CallAction) = when (action) {
     CallAction.BLOCK -> "Block"
 }
 
-private fun kind(type: RuleType) = when (type) {
+private fun kind(rule: Rule) = if (rule.country != null) "Whole country" else when (rule.type) {
     RuleType.EXACT -> "Fixed number"
     RuleType.RANGE -> "Number range"
     RuleType.PREFIX -> "Starts with"
@@ -431,8 +434,8 @@ private fun RuleCard(rule: Rule, regions: List<String>, works: Boolean, onEdit: 
                     color = if (works) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
                     textDecoration = if (works) null else TextDecoration.LineThrough)
             },
-            supportingContent = { Text("${if (rule.name.isEmpty()) kind(rule.type) else title(rule)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
-                (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
+            supportingContent = { Text("${if (rule.name.isEmpty()) kind(rule) else title(rule)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
+                (if (rule.hours == null) "" else " · ${hoursText(rule.hours)}") + (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use $word ${nameOrTitle(rule)}" })
@@ -563,13 +566,21 @@ private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
         if (state.regions.size > 1) Hint("Without a country code, it is read as ${Regions.label(state.countryCode)}, like a real call.")
         if (number.isNotBlank()) {
             val valid = Numbers.normalise(number, state.countryCode) != null
-            val decision = remember(number, state) {
-                Decider.decide(number, state.rules, state.countryCode, state.settings) { checkContact(number) }
+            val now = Hours.now()
+            fun decide(minute: Int) = Decider.decide(number, state.rules, state.countryCode, state.settings, minute) { checkContact(number) }
+            val decision = remember(number, state, now) { decide(now) }
+            // What rules for certain hours do when it is their time.
+            val later = remember(number, state, now) {
+                state.rules.mapNotNull { it.hours }.filter { now !in it }.distinct()
+                    .map { decide(it.from) }.filter { d -> d.rule?.hours?.let { now !in it } == true }.distinct()
             }
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
                 if (valid && decision.action == CallAction.BLOCK) MaterialTheme.colorScheme.errorContainer
                 else MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Text(if (valid) describe(decision) else "Not a complete phone number", Modifier.padding(16.dp))
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (valid) describe(decision) + timeOf(decision) else "Not a complete phone number")
+                    if (valid) later.forEach { Text("At another time: " + describe(it).replaceFirstChar(Char::lowercase) + timeOf(it)) }
+                }
             }
             if (!state.roleHeld) Text("Calls ring for now, because protection is not turned on yet.",
                 style = MaterialTheme.typography.bodySmall)
@@ -578,6 +589,9 @@ private fun TestPanel(state: UiState, checkContact: (String) -> ContactCheck) {
         }
     }
 }
+
+@Composable
+private fun timeOf(decision: Decision) = decision.rule?.hours?.let { ", ${hoursText(it)}" }.orEmpty()
 
 /** Names the step that decided, so the user knows what to change. */
 internal fun describe(decision: Decision): String {
@@ -588,8 +602,9 @@ internal fun describe(decision: Decision): String {
     }
     return when (decision.reason) {
         Reason.RULE -> decision.rule!!.let {
-            if (it.type == RuleType.PREFIX) "$result: starts with ${it.value}"
-            else "$result by ${kind(it.type).lowercase()} ${title(it)}"
+            if (it.country != null) "$result: number from ${title(it)}"
+            else if (it.type == RuleType.PREFIX) "$result: starts with ${it.value}"
+            else "$result by ${kind(it).lowercase()} ${title(it)}"
         }
         Reason.EXCEPTION -> "$result: exception for ${nameOrTitle(decision.rule!!)}"
         Reason.CONTACT_GROUP -> "$result: in a contact group you chose"
@@ -636,6 +651,11 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
     var value by rememberSaveable { mutableStateOf(old?.value.orEmpty()) }
     var end by rememberSaveable { mutableStateOf(old?.end.orEmpty()) }
     var action by rememberSaveable { mutableStateOf(old?.action ?: if (exception) CallAction.RING else CallAction.BLOCK) }
+    /** A country is a "Starts with" rule that is easier to fill in. */
+    var byCountry by rememberSaveable { mutableStateOf(old?.country != null) }
+    var timed by rememberSaveable { mutableStateOf(old?.hours != null) }
+    var from by rememberSaveable { mutableIntStateOf(old?.hours?.from ?: (22 * 60)) }
+    var to by rememberSaveable { mutableIntStateOf(old?.hours?.to ?: (9 * 60)) }
     var contactName by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
     var showRecent by rememberSaveable { mutableStateOf(false) }
     var pickFailed by rememberSaveable { mutableStateOf(false) }
@@ -644,10 +664,11 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
     var region by rememberSaveable { mutableStateOf(old?.let { it.region ?: regions.first() }) }
     val choices = (regions + listOfNotNull(old?.region)).distinct()
     val typed = Rule(type, value.trim(), if (type == RuleType.RANGE) end.trim() else "", action = action,
-        exception = exception, name = contactName)
+        exception = exception, name = contactName, hours = if (timed) Hours(from, to) else null)
     val askRegion = choices.size > 1 && typed.value.isNotEmpty() && typed.needsRegion
     val rule = if (askRegion) typed.copy(region = region) else typed
-    val error = if (askRegion && region == null) "Choose the region of this number"
+    val error = if (byCountry && value.isEmpty()) "Choose a country"
+        else if (askRegion && region == null) "Choose the region of this number"
         else Matcher.validate(rule, regions.first())
             ?: "This number is already an exception".takeIf { exception && Matcher.isListed(state.rules.filter { it !== old }, rule, regions.first()) }
 
@@ -673,11 +694,13 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
         ) {
             Text(if (old == null) "New $word" else "Edit $word", style = MaterialTheme.typography.titleLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Number", "Range", "Starts with", "Pattern").forEachIndexed { i, label ->
-                    val choice = RuleType.entries[i]
+                listOf("Number" to RuleType.EXACT, "Range" to RuleType.RANGE, "Starts with" to RuleType.PREFIX,
+                    "Country" to RuleType.PREFIX, "Pattern" to RuleType.REGEX).forEach { (label, choice) ->
+                    val country = label == "Country"
+                    val selected = type == choice && byCountry == country
                     FilterChip(
-                        selected = type == choice,
-                        onClick = { if (type != choice) { type = choice; value = ""; end = ""; contactName = ""; tried = false } },
+                        selected = selected,
+                        onClick = { if (!selected) { type = choice; byCountry = country; value = ""; end = ""; contactName = ""; tried = false } },
                         label = { Text(label) },
                     )
                 }
@@ -712,7 +735,7 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
                     NumberField(value, { value = it }, "First number", "020 7946 0000")
                     NumberField(end, { end = it }, "Last number", "020 7946 0999")
                 }
-                RuleType.PREFIX -> {
+                RuleType.PREFIX -> if (byCountry) CountryChoice(value.removePrefix("+"), regions) { value = "+$it" } else {
                     NumberField(value, { value = it }, "First digits", "0845")
                     Text("Matches every number that begins this way. Start with 0 or +.",
                         style = MaterialTheme.typography.bodySmall)
@@ -737,12 +760,16 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onDismiss:
                 }
             }
             ActionChoice(action, ring = if (exception) "Always rings, even if a rule or setting would stop the call." else null) { action = it }
+            // An exception works at any time, so that "always ring" means always.
+            if (!exception) HoursChoice(timed, from, to, onTimed = { timed = it }, onFrom = { from = it }, onTo = { to = it })
             // On Android 10 without access, neither is true: it passes these calls to Solace anyway.
             if (action != CallAction.RING && !state.contactsNeeded) {
                 if (!state.contactsAllowed) Hint("A saved contact still rings, because Android does not ask Solace about " +
                     "contacts without Contacts access." + if (exception) "" else " A rule also needs Apply rules to saved contacts in Settings.")
                 else if (!exception && !state.settings.rulesApplyToContacts) Hint(
                     "A saved contact still rings, unless you turn on Apply rules to saved contacts in Settings.")
+                else if (!exception && byCountry) Hint("This includes your saved contacts there, because Apply rules to saved " +
+                    "contacts is on. To let someone ring, add an exception.")
             }
             if (tried && error != null) Text(error, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error)

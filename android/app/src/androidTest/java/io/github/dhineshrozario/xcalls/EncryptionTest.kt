@@ -109,4 +109,10 @@ class EncryptionTest {
         RuleStore(context).reset()
         assertEquals(emptyList<Rule>(), RuleStore(context).load())
     }
+
+    @Test fun hoursOfARuleAreRemembered() {
+        val rules = listOf(rule, rule.copy(hours = Hours(22 * 60, 0)))
+        RuleStore(context).save(rules)
+        assertEquals(rules, RuleStore(context).load())
+    }
 }

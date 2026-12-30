@@ -1,7 +1,22 @@
 package io.github.dhineshrozario.xcalls
 
+import java.time.LocalTime
+
 /** Pure matching logic, no Android imports, so it can be unit tested on the JVM. */
 enum class RuleType { EXACT, RANGE, PREFIX, REGEX }
+
+/**
+ * A part of every day, in minutes after midnight on the phone's clock. [to] itself is outside. It goes past midnight
+ * if [to] is earlier than [from].
+ */
+data class Hours(val from: Int, val to: Int) {
+    operator fun contains(minute: Int) = if (from <= to) minute in from until to else minute >= from || minute < to
+
+    companion object {
+        /** Asked at each call, so it follows a change of the clock or the time zone. */
+        fun now(): Int = LocalTime.now().run { hour * 60 + minute }
+    }
+}
 
 /** EXACT: value. RANGE: value..end. PREFIX: numbers that start with value. REGEX: value. */
 data class Rule(
@@ -16,7 +31,12 @@ data class Rule(
     val exception: Boolean = false,
     /** The contact this number was picked from. Only for showing. */
     val name: String = "",
+    /** When the rule works. Null means all day. */
+    val hours: Hours? = null,
 ) {
+    /** The calling code if this is a rule for a whole country, such as "+91". */
+    val country get() = value.takeIf { type == RuleType.PREFIX && it.startsWith("+") }?.drop(1)?.takeIf(Regions::isKnown)
+
     /** False if every number in the rule already says which country it belongs to. */
     val needsRegion get() =
         if (type == RuleType.REGEX) !value.startsWith("\\+")
@@ -66,7 +86,8 @@ object Matcher {
     /** Returns a message the user can act on, or null if the rule is valid. [mainRegion] is for rules without their own. */
     fun validate(rule: Rule, mainRegion: String = "44"): String? = check(rule, rule.region ?: mainRegion)
 
-    private fun check(rule: Rule, countryCode: String): String? = when (rule.type) {
+    private fun check(rule: Rule, countryCode: String): String? = if (rule.hours != null && rule.hours.from == rule.hours.to)
+        "Choose two different times" else when (rule.type) {
         RuleType.EXACT ->
             if (Numbers.normalise(rule.value, countryCode) == null) "Enter a valid phone number" else null
         RuleType.RANGE -> {
@@ -109,10 +130,11 @@ object Matcher {
     /**
      * The rule that decides about this number. Exceptions come first, and among those a single number before a wider
      * one. Otherwise ring wins over block, and block over silence, so the order of the rules never matters. Rules
-     * that are turned off never match a call, and no exception does without [useExceptions].
+     * that are turned off or outside their hours never match a call, and no exception does without [useExceptions].
      */
-    fun match(rules: List<Rule>, number: String, countryCode: String = "44", useExceptions: Boolean = true): Rule? =
-        rules.filter { it.active && (useExceptions || !it.exception) && matches(it, number, countryCode) }.minWithOrNull(
+    fun match(rules: List<Rule>, number: String, countryCode: String = "44", useExceptions: Boolean = true,
+              minute: Int = Hours.now()): Rule? =
+        rules.filter { it.active && (useExceptions || !it.exception) && (it.hours == null || minute in it.hours) && matches(it, number, countryCode) }.minWithOrNull(
             compareBy<Rule>({ !it.exception }, { it.exception && it.type != RuleType.EXACT }, { STRONGEST.indexOf(it.action) }))
 
     /** Whether this single number is already on the exception list, maybe written in another way. */
@@ -126,7 +148,7 @@ object Matcher {
 
     /**
      * Adds a rule with this action for this number, or changes the existing one. It becomes an exception if it must
-     * always ring, or if another exception decides about the number now.
+     * always ring, or if another exception decides about the number now. It then works all day.
      */
     fun set(rules: List<Rule>, number: String, action: CallAction, countryCode: String = "44", useExceptions: Boolean = true): List<Rule> {
         val exception = action == CallAction.RING || match(rules, number, countryCode, useExceptions)?.exception == true
@@ -134,7 +156,7 @@ object Matcher {
             it.type == RuleType.EXACT && it.exception == exception && matches(it, number, countryCode)
         }
         return if (i < 0) rules + Rule(RuleType.EXACT, number, action = action, exception = exception)
-        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = action) else rule }
+        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = action, hours = null) else rule }
     }
 
     /**
@@ -144,7 +166,8 @@ object Matcher {
     fun opposite(rules: List<Rule>, call: CallEntry, countryCode: String = "44", useExceptions: Boolean = true): CallAction? {
         if (Numbers.normalise(call.number, countryCode) == null) return null
         val action = if (call.action == CallAction.RING) CallAction.BLOCK else CallAction.RING
-        fun actionWith(list: List<Rule>) = match(list, call.number, countryCode, useExceptions)?.action
+        // Without rules for certain hours. Otherwise the button would come and go with the time of day.
+        fun actionWith(list: List<Rule>) = match(list.filter { it.hours == null }, call.number, countryCode, useExceptions)?.action
         val works = actionWith(set(rules, call.number, action, countryCode, useExceptions)) == action
         return action.takeIf { works && actionWith(rules) != action }
     }

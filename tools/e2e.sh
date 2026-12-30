@@ -348,6 +348,24 @@ incoming "Indian number saved without a 0" +919876543210 blocked
 incoming "the same without a country code" 09876543210 blocked
 incoming "British rule, British caller" +447700900777 blocked
 incoming "British rule, caller without a country code is Indian" 07700900777 rings
+
+# Certain hours, on the phone's own clock: a whole country, with one exception.
+adb shell settings put global auto_time_zone 0
+zone() { adb shell su 0 cmd alarm set-timezone "$1" >/dev/null; sleep 2; check "time zone" "$1" "$(adb shell getprop persist.sys.timezone | tr -d '\r')"; }
+zone Europe/London
+IFS=: read -r hour minute < <(adb shell date +%H:%M | tr -d '\r')
+now=$((10#$hour * 60 + 10#$minute))
+window() { # block India from and until so many minutes from now
+  EXTRA_RULES="[{\"type\":\"PREFIX\",\"value\":\"+91\",\"end\":\"\",\"active\":true,\"action\":\"BLOCK\",\"from\":$(((now + $1 + 1440) % 1440)),\"to\":$(((now + $2 + 1440) % 1440))},
+    {\"type\":\"EXACT\",\"value\":\"+919876543211\",\"end\":\"\",\"active\":true,\"action\":\"RING\",\"exception\":true}]" ONLY_EXTRA=1 seed; home
+}
+window 60 120
+incoming "a country outside its hours" +919876543210 rings
+window -60 60
+incoming "a country during its hours" +919876543210 blocked
+incoming "an exception during those hours" +919876543211 rings
+zone Asia/Kolkata # the clock moves by hours, and the app is not opened
+incoming "after travelling, the phone's new clock counts" +919876543210 rings
 ;;
 alerts)
 save_contact
@@ -416,6 +434,8 @@ tap "Settings"; shot 10-settings
 tap "Test a number"; shot 6-test; adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input swipe 500 1700 500 600; shot 11-settings-end
 tap "Rules"; tap "Add rule"; shot 7-add-rule
+tap "Country"; tap "United Kingdom +44"; tap "Certain hours"; shot 27-country-at-night
+adb shell input swipe 500 1700 500 600; tap "Save rule"; shot 28-rules-with-hours
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app; shot 8-dark
 adb shell cmd uimode night no

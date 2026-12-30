@@ -1,8 +1,10 @@
 package io.github.dhineshrozario.xcalls
 
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -140,5 +142,53 @@ class AddRuleTest {
         screen.onNodeWithContentDescription("Delete rule 07700900123").performClick()
         screen.waitForIdle()
         assertEquals(0, RuleStore(context).load().size)
+    }
+
+    @Test fun aCountryIsBlockedAtNightWithAFewTaps() {
+        screen.onNodeWithContentDescription("Add rule").performClick()
+        choose("Country")
+        save()
+        screen.onNodeWithText("Choose a country").assertExists()
+        screen.onNodeWithText("Find a country").performTextInput("+91")
+        screen.onNodeWithText(Regions.label("91")).performSemanticsAction(SemanticsActions.OnClick)
+        screen.onNodeWithText("Every number that begins with +91.").assertExists()
+        choose("Certain hours")
+        save()
+        val night = Rule(RuleType.PREFIX, "+91", hours = Hours(22 * 60, 9 * 60))
+        assertEquals(listOf(night), RuleStore(context).load())
+        screen.onNodeWithText(Regions.label("91")).assertIsDisplayed()
+
+        // Change the first time, then make it work all day.
+        screen.onNodeWithText("Whole country · Block · ", substring = true).performClick()
+        screen.onNodeWithText("From ", substring = true).performSemanticsAction(SemanticsActions.OnClick)
+        screen.onNode(hasContentDescription("11 ", substring = true)).performClick() // on the clock face
+        screen.onNodeWithText("OK").performSemanticsAction(SemanticsActions.OnClick)
+        screen.waitForIdle()
+        save()
+        // The evening stays the evening on a phone with a 12-hour clock.
+        val eleven = if (DateFormat.is24HourFormat(context)) 11 else 23
+        assertEquals(listOf(night.copy(hours = Hours(eleven * 60, 9 * 60))), RuleStore(context).load())
+
+        screen.onNodeWithText("Whole country · Block · ", substring = true).performClick()
+        choose("All day")
+        save()
+        assertEquals(listOf(night.copy(hours = null)), RuleStore(context).load())
+    }
+
+    @Test fun onlyRulesOfferCertainHours() {
+        screen.onNodeWithText("Exceptions").performClick()
+        screen.onNodeWithContentDescription("Add exception").performClick()
+        screen.onNodeWithText("Certain hours").assertDoesNotExist()
+    }
+
+    @Test fun theNumberTestAlsoSaysWhatHappensAtAnotherTime() {
+        val now = Hours.now()
+        RuleStore(context).save(listOf(Rule(RuleType.PREFIX, "0845", hours = Hours((now + 60) % 1440, (now + 120) % 1440))))
+        screen.activityRule.scenario.recreate() // reads the rule that was just saved
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("Test a number").performScrollTo().performClick()
+        screen.onNodeWithText("Phone number").performTextInput("08451234567")
+        screen.onNodeWithText("Rings: no rule matches").assertExists()
+        screen.onNodeWithText("At another time: blocked: starts with 0845, ", substring = true).assertExists()
     }
 }

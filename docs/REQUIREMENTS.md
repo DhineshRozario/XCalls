@@ -84,7 +84,7 @@ Apply the first step that matches:
 4. The caller is in a chosen contact group, or is a favourite while "favourites always ring" is on: ring
    (EXCEPT-03, EXCEPT-04).
 5. The caller is a saved contact and "apply rules to saved contacts" is off: ring.
-6. An active rule matches: do what the rule says (RULE-03).
+6. An active rule matches, at a time when it works (TIME-01): do what the rule says (RULE-03).
 7. The caller is unknown: use the unknown-caller setting.
 8. Otherwise: ring. If screening fails for any reason, let the call ring.
 
@@ -128,6 +128,24 @@ The number tester uses the same order and names the step that decided the result
 
 - The user can block numbers that start with given digits without writing a regular expression.
 - Match prefixes directly; never expand them into a list of numbers.
+
+### ROAM-01 — Block a whole country (r2.1)
+
+- The form for a rule or exception offers Country. The user's own regions are one tap away; others are found by name or code.
+- It saves a "starts with" rule for the calling code, so existing rules such as "+91" are also shown as a country.
+- Countries that share a code, such as the United States and Canada, are named together. For the main region, the form says
+  that calls without a country code are included.
+- The form says whether saved contacts in that country still ring.
+- Android does not tell a call-blocking app which SIM a call is for, so Solace cannot block all calls to one SIM.
+
+### TIME-01 — Rules for certain hours (r2.1)
+
+- A rule works all day (the default, also for saved rules) or between two times of every day. The second time is not included.
+  If it is earlier than the first, the rule works past midnight. Two equal times are refused.
+- Outside its hours, a rule does nothing: other rules and settings decide.
+- The phone's clock at the moment of the call counts, also after a change of the clock or time zone.
+- The rule list shows the hours in the phone's 12 or 24-hour style. The number test says what happens now and at another time.
+- Exceptions have no hours and win at any time. **Block** in Activity makes a rule for the number that works all day.
 
 ### EXCEPT-01 — Exception list (r2.1, replaces ALLOW-01)
 
@@ -282,5 +300,7 @@ The number tester uses the same order and names the step that decided the result
     rejected. Set to ring, it rings.
 14. **Edit a rule:** Given a saved rule, editing and saving it changes which numbers it matches.
     Canceling leaves it unchanged.
-15. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
+15. **Quiet hours:** Given India is blocked from 22:00 to 09:00, a call from +91 at 04:30 is blocked and one at 12:00 rings.
+    A number on the exception list rings at 04:30.
+16. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
     `0846 123 4567` is not.

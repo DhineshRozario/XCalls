@@ -174,4 +174,64 @@ class MatcherTest {
         assertEquals(CallAction.BLOCK, offer(CallAction.RING, listOf(block.copy(action = CallAction.RING, exception = true))))
         assertEquals(null, offer(CallAction.BLOCK, emptyList(), "Hidden number"))
     }
+
+    private fun at(hour: Int, minute: Int = 0) = hour * 60 + minute
+
+    @Test fun hoursCanGoPastMidnightAndTheEndIsOutside() {
+        val night = Hours(at(22), at(9))
+        listOf(at(22), at(23, 59), at(0), at(4, 30), at(8, 59)).forEach { assertTrue("$it", it in night) }
+        listOf(at(9), at(12), at(21, 59)).forEach { assertFalse("$it", it in night) }
+        val day = Hours(at(9), at(17))
+        assertTrue(at(9) in day)
+        assertFalse(at(17) in day)
+        assertFalse(at(0) in day)
+        assertTrue("until midnight", at(23, 59) in Hours(at(22), 0))
+        assertFalse("until midnight", at(0) in Hours(at(22), 0))
+        assertTrue(Hours.now() in 0 until 24 * 60)
+    }
+
+    @Test fun twoEqualTimesAreRefusedAndNeverMatch() {
+        val rule = Rule(RuleType.PREFIX, "+91", hours = Hours(540, 540))
+        assertEquals("Choose two different times", Matcher.validate(rule))
+        assertEquals(null, Matcher.match(listOf(rule), "+919876543210", minute = 540))
+    }
+
+    /** The case Solace is made for: calls from India at 4 or 5 in the morning. */
+    @Test fun aCountryIsBlockedAtNightAndAnExceptionStillRings() {
+        val india = Rule(RuleType.PREFIX, "+91", hours = Hours(at(22), at(9)))
+        val family = Rule(RuleType.EXACT, "+919876543210", action = CallAction.RING, exception = true)
+        val rules = listOf(india, family)
+        fun action(number: String, minute: Int) = Matcher.match(rules, number, minute = minute)?.action
+        assertEquals(CallAction.BLOCK, action("+919876500000", at(4, 30)))
+        assertEquals(null, action("+919876500000", at(12)))
+        assertEquals(CallAction.RING, action("+919876543210", at(4, 30)))
+        assertEquals("another country", null, action("+447700900123", at(4, 30)))
+    }
+
+    @Test fun outsideItsHoursARuleLeavesTheDecisionToOthers() {
+        val night = Rule(RuleType.PREFIX, "0845", hours = Hours(at(22), at(9)))
+        val silence = Rule(RuleType.PREFIX, "0845", action = CallAction.SILENCE)
+        fun action(minute: Int) = Matcher.match(listOf(silence, night), "08451234567", minute = minute)?.action
+        assertEquals(CallAction.BLOCK, action(at(23)))
+        assertEquals(CallAction.SILENCE, action(at(10)))
+    }
+
+    /** Whatever the time is when the user looks at Activity. */
+    @Test fun blockInActivityMeansAllDay() {
+        val number = "08451234567"
+        val now = Hours.now()
+        fun aroundNow(rule: Rule) = rule.copy(hours = Hours((now + 1430) % 1440, (now + 10) % 1440))
+        val rang = CallEntry(number, CallAction.RING, 1)
+        assertEquals(CallAction.BLOCK, Matcher.opposite(listOf(aroundNow(Rule(RuleType.PREFIX, "0845"))), rang))
+        val exact = Rule(RuleType.EXACT, number)
+        assertEquals(CallAction.BLOCK, Matcher.opposite(listOf(aroundNow(exact)), rang))
+        assertEquals(listOf(exact), Matcher.set(listOf(aroundNow(exact)), number, CallAction.BLOCK))
+    }
+
+    @Test fun onlyAWholeCallingCodeIsACountry() {
+        assertEquals("91", Rule(RuleType.PREFIX, "+91").country)
+        assertEquals("1", Rule(RuleType.PREFIX, "+1").country)
+        listOf(Rule(RuleType.PREFIX, "+9198"), Rule(RuleType.PREFIX, "0845"), Rule(RuleType.EXACT, "+91"), Rule(RuleType.REGEX, "+91"))
+            .forEach { assertEquals(null, it.country) }
+    }
 }
