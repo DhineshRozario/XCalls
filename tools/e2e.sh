@@ -161,7 +161,7 @@ home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 dark() { # the Rules tab in dark colours
   if [ "$sdk" -ge 30 ]; then adb shell cmd uimode night yes; adb shell am force-stop "$PKG"; open_app
   else # the Android 10 emulator stays light with that command, so use the choice in Solace
-    open_app; tap "Settings"; adb shell input swipe 500 1700 500 600; sleep 1; tap "Dark"; tap "Rules"
+    open_app; tap "Settings"; for _ in 1 2; do adb shell input swipe 500 1700 500 600; sleep 1; done; tap "Dark"; tap "Rules"
   fi
 }
 logged() { # how many entries in the Activity tab contain this text; saved data itself is encrypted
