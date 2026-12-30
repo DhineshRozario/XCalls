@@ -39,7 +39,7 @@
   </tr>
 </table>
 
-<details>
+<details open>
 <summary><b>Pictures from the latest test run</b></summary>
 <br>
 <p>Taken on simulated phones with every new version. They load from the <a href="https://dhineshrozario.github.io/solace/pictures/">pictures page</a>, which has the newest runs, Android 10 and Android 14.</p>
@@ -179,7 +179,7 @@
   </tr>
 </table>
 
-<details>
+<details open>
 <summary><b>How to write rules</b></summary>
 <br>
 
