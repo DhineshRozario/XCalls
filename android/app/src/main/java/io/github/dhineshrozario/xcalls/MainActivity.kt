@@ -1,7 +1,9 @@
 package io.github.dhineshrozario.xcalls
 
 import android.Manifest
+import android.app.PendingIntent
 import android.app.role.RoleManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -249,7 +251,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        const val NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+    companion object {
+        private const val NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
+
+        /**
+         * Opens Solace from outside. Without [start], an open Solace comes back as it was, and there is never a second
+         * one behind it. With [start], it begins anew, as Android does for the shortcuts on the icon.
+         */
+        fun open(context: Context, start: Start? = null): PendingIntent = PendingIntent.getActivity(context, 0,
+            Intent(context, MainActivity::class.java).setAction(start?.action).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
+                if (start != null) Intent.FLAG_ACTIVITY_CLEAR_TASK
+                else Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE)
     }
 }

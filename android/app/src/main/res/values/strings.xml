@@ -5,5 +5,5 @@
     <string name="shortcut_add_exception">Add exception</string>
     <string name="shortcut_test_number">Test a number</string>
     <string name="shortcut_activity">Activity</string>
-    <string name="widget_description">Shows whether protection is on and when a call was last stopped</string>
+    <string name="widget_description">Turn protection on or off, see when a call was last stopped, and add a rule</string>
 </resources>

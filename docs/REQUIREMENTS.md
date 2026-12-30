@@ -22,7 +22,7 @@ Every feature is checked against this one.
 |---|---|---|
 | **r1.0** | Block a number, a range or a pattern. Activity and number test | Released to testers |
 | **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
-| **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | In review for the closed test |
+| **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | Released to testers |
 | **r2.2** | Shortcuts, widget, links to the website | Next, for testers |
 | **r2.3** | Voicemail for blocked callers | Planned, for testers |
 | **r3.0** | Optional backup to the user's own Google account | Planned, for testers |
@@ -33,7 +33,7 @@ Every feature is checked against this one.
 ### r2.2: for testers
 
 - [x] HOME-01: shortcuts on the launcher icon
-- [x] HOME-02: home screen widget
+- [x] HOME-02: home screen widget, with a switch and four actions
 - [x] WEB-09: the privacy policy and licences open on the website, and Settings has a **Contact us** link
 - [ ] Testers use it for some days in the closed test
 
@@ -143,11 +143,14 @@ Every feature is checked against this one.
 
 ### HOME-02 — Home screen widget (r2.2)
 
-- It shows whether calls are really being checked: protection on, and the Android role held. A symbol and words say so,
-  not only a colour.
+- It shows the Solace icon and whether calls are really being checked: protection on, and the Android role held. Words and
+  the position of the switch say so, not only a colour.
 - While protection is on, it shows when a call was last blocked or silenced, never a number or a name.
-- While only the protection switch is off, **Turn on** switches it on. It cannot switch protection off.
-- A touch anywhere else opens Solace.
+- Its switch turns protection on or off at once. While the role is missing or the saved data cannot be opened, there is a
+  warning sign in its place, and a touch opens Solace.
+- While it is high enough, it has the same four actions as the icon.
+- A touch anywhere else opens Solace. Solace is never open twice, whether it is opened from the icon, the widget or a
+  notification, so Back leaves it at once.
 - It follows the phone's light or dark mode, and is updated after every stopped call and every change in Solace. A role taken
   away in Android's settings shows within about an hour, because Android does not tell the app.
 
@@ -403,8 +406,8 @@ The number tester uses the same order and names the step that decided the result
     A number on the exception list rings at 04:30.
 16. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
     `0846 123 4567` is not.
-17. **Widget:** Given protection is off, a touch on Turn on in the widget switches it on and the next matching call is blocked.
-    No touch on the widget switches it off.
+17. **Widget:** Given protection is off, a touch on the widget's switch turns it on and the next matching call is blocked.
+    Another touch turns it off, and that call rings.
 
 ## Decisions
 
@@ -447,7 +450,8 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 29 Dec 2026 | Light, dark or as on the phone. The phone's setting is the default | Not everyone wants the same as on the phone |
 | 29 Dec 2026 | Texts show only what applies to this phone's Android version | Nobody should read about other versions |
 | 29 Dec 2026 | Sections collapse, notices have a cross, and rules that are off are crossed out | More room, and the state is clear at a glance |
-| 30 Dec 2026 | The widget can turn protection on, not off | One accidental touch must not let calls ring at night |
+| 30 Dec 2026 | The widget can turn protection on, not off | One accidental touch must not let calls ring at night. Replaced on the same day |
+| 30 Dec 2026 | The widget has a switch for on and off | After trying it on a real phone: a switch is expected there, and it shows its state |
 | 30 Dec 2026 | The widget shows no numbers | Anyone near the phone can see a home screen |
 
 ### Releases and updates

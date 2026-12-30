@@ -49,12 +49,14 @@
   <img src="https://dhineshrozario.github.io/solace/latest/android-14/rules-with-hours.png" alt="A country blocked at night" width="180">
   <img src="https://dhineshrozario.github.io/solace/latest/android-14/exceptions.png" alt="Exceptions" width="180">
   <img src="https://dhineshrozario.github.io/solace/latest/android-14/activity.png" alt="Checked calls" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/widget.png" alt="The Solace widget on a home screen" width="180">
+  <img src="https://dhineshrozario.github.io/solace/latest/android-14/icon-menu.png" alt="The menu after a long press on the Solace icon" width="180">
 </p>
 </details>
 
 > [!NOTE]
-> Version r2.0 is in an invitation-only closed test on Google Play. **r2.0** marks what is new since r1.0.
-> **r2.1** and **r2.2** come next, then **1.0.0**, the first official release. Screenshots come from the latest build, so they
+> Version r2.1 is in an invitation-only closed test on Google Play. **r2.0** marks what is new since r1.0.
+> **r2.2** comes next. **1.0.0** will be the first official release. Screenshots come from the latest build, so they
 > can show those already.
 
 ## Features
@@ -175,8 +177,9 @@
       <h3>🏠 On your home screen <sub>r2.2</sub></h3>
       <ul>
         <li>Long press the Solace icon to add a rule or an exception, test a number, or see checked calls</li>
-        <li>A widget shows whether protection is on and when a call was last stopped, never a number</li>
-        <li>If protection is off, turn it on from the widget</li>
+        <li>A widget with a switch for protection. It shows when a call was last stopped, never a number</li>
+        <li>Made larger, the widget has the same four actions as the icon</li>
+        <li><a href="https://dhineshrozario.github.io/solace/help/#home">How to add the widget</a></li>
       </ul>
     </td>
     <td valign="top">
