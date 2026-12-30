@@ -402,7 +402,7 @@ class AppScreenTest {
 
     @Test fun updateDialogOffersUpdateTomorrowAndMute() {
         val answers = mutableListOf<UpdateAnswer>()
-        state = UiState(roleHeld = true, rules = listOf(Rule(RuleType.EXACT, "07700900123")))
+        state = UiState(roleHeld = true, contactsAllowed = true, rules = listOf(Rule(RuleType.EXACT, "07700900123")))
         screen.setContent { // over the Rules tab, with the app's own colours, as when Solace is opened
             val activity = LocalContext.current as ComponentActivity
             LaunchedEffect(Unit) { activity.enableEdgeToEdge() }
