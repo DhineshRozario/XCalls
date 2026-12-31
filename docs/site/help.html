@@ -3,7 +3,7 @@
 <ul>
 <li><a href="#setup">Set up Solace</a></li>
 <li><a href="#rules">Which rule do I need?</a></li>
-<li><a href="#roaming">Night calls to a SIM that is roaming</a></li>
+<li><a href="#country">Block a whole country</a></li>
 <li><a href="#schedules">Schedules: days and hours with a name</a></li>
 <li><a href="#range">Calls from a block of similar numbers</a></li>
 <li><a href="#family">Let family through</a></li>
@@ -41,7 +41,7 @@
 <tr><td>One caller</td><td><b>Number</b></td><td>07700 900123</td></tr>
 <tr><td>A block of numbers</td><td><b>Range</b></td><td>020 7946 0000 to 020 7946 0999</td></tr>
 <tr><td>Numbers that begin the same way</td><td><b>Starts with</b></td><td>0845</td></tr>
-<tr><td>A whole country <small class="new">r2.1</small></td><td><b>Country</b></td><td>India +91</td></tr>
+<tr><td>A whole country <small class="new">r2.1</small></td><td><b>Country</b></td><td>France +33</td></tr>
 <tr><td>Anything more special</td><td><b>Pattern</b>, a regular expression</td><td>0845.*</td></tr>
 </table></div>
 <p>For each rule, choose what happens:</p>
@@ -51,12 +51,11 @@
 </ul>
 <p>Not sure yet? Start with <b>Silence</b>. You will still see who called.</p>
 
-<h2 id="roaming">Night calls to a SIM that is roaming</h2>
-<p>You live or travel abroad and keep your home SIM in the phone. Spam calls arrive at 4 or 5 in the morning, because it is
-already working time at home. Answering one by accident can cost roaming charges.</p>
+<h2 id="country">Block a whole country</h2>
+<p>One rule stops all calls from a country code, all day or only at certain hours.</p>
 <h3>With r2.1</h3>
 <ol>
-<li>Tap <b>Add rule &gt; Country</b> and choose your home country, for example India.</li>
+<li>Tap <b>Add rule &gt; Country</b> and choose the country, for example France.</li>
 <li>Under <b>When it works</b>, choose <b>Certain hours</b>, for example 22:00 to 09:00. Choose <b>All day</b> if you never want these calls.</li>
 <li>Choose <b>Block</b> and tap <b>Save rule</b>.</li>
 </ol>
@@ -65,7 +64,7 @@ already working time at home. Answering one by accident can cost roaming charges
 <figure><img src="../latest/android-14/rules-with-hours.png" alt="The rule in the list, with its hours" onerror="this.parentNode.remove()"><figcaption>The rule in your list</figcaption></figure>
 </div>
 <h3>With r2.0</h3>
-<p>Add a <b>Starts with</b> rule for the country code, for example <b>+91</b>, and choose <b>Block</b>. It works all day.</p>
+<p>Add a <b>Starts with</b> rule for the country code, for example <b>+33</b>, and choose <b>Block</b>. It works all day.</p>
 <h3>Good to know</h3>
 <ul>
 <li>The hours follow your phone's clock, also after it changes to another time zone.</li>
@@ -74,8 +73,7 @@ already working time at home. Answering one by accident can cost roaming charges
 See <a href="#unknown">Unknown and hidden callers</a>.</li>
 <li>Your saved contacts still ring, unless you choose otherwise. On Android 10 this needs Contacts access.
 See <a href="#contacts">Your saved contacts</a>.</li>
-<li>Solace never answers a call. Ask your carrier whether a rejected or forwarded call costs anything while roaming.</li>
-<li>Some carriers can stop all incoming calls while you are roaming. Ask yours, and check that text messages still arrive.</li>
+<li>Solace never answers a call.</li>
 </ul>
 
 <h2 id="schedules">Schedules: days and hours with a name <small class="new">r2.3</small></h2>
@@ -97,7 +95,7 @@ rules follow.</p>
 <li><b>Unknown callers and hidden numbers</b> can use a schedule too, for example to silence them only at night.</li>
 <li><b>Exceptions</b> ring at any time.</li>
 <li><b>The order of the days</b> follows your phone. Change it with <b>Settings &gt; Week starts on</b>.</li>
-<li>To check a rule, open <b>Settings &gt; Test a number</b>, tap <b>Another day or time</b> and choose, for example, Sunday at 04:30.</li>
+<li>To check a rule, open <b>Settings &gt; Test a number</b>, tap <b>Another day or time</b> and choose, for example, Sunday at 02:00.</li>
 </ul>
 
 <h2 id="range">Calls from a block of similar numbers</h2>
