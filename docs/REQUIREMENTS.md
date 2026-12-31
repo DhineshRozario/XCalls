@@ -24,16 +24,16 @@ Updated 31 December 2026. **Done**: built and tested. **In progress**: being wor
 | r1.0 to r2.3 | Everything in those releases | Done |
 | Closed test | r2.3 with the testers. They need to stay 14 days in a row | In progress |
 | This plan | Requirements for r2.4 to r2.6 and the website | In progress |
-| ACT-01 | Activity: numbers always fit, also with large text | In progress, r2.4: written, phone tests still to run |
-| ACT-02 | Activity: tap or long press for all actions, such as save contact, exception, rule | In progress, r2.4: written, phone tests still to run |
-| ACT-03 | Activity: days, filters and the reason | In progress, r2.4: written, phone tests still to run |
-| HOME-03 | Widgets without empty space, in several kinds | In progress, r2.4: written, phone tests still to run |
-| HOME-04 | Choose what a widget shows | In progress, r2.4: written, phone tests still to run |
-| UX-01 | Every screen looked at again, with large text | In progress, r2.4: written, phone tests still to run |
+| ACT-01 | Activity: numbers always fit, also with large text | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| ACT-02 | Activity: tap or long press for all actions, such as save contact, exception, rule | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| ACT-03 | Activity: days, filters and the reason | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| HOME-03 | Widgets without empty space, in several kinds | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| HOME-04 | Choose what a widget shows | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| UX-01 | Every screen looked at again, with large text | In progress, r2.4: large text and search are done. New order of Rules and Settings: pictures first |
 | WEB-10 | Website: one page, the same menu everywhere | In progress |
 | WEB-11 | Website: tabs like in the app | In progress. Decided: design B |
 | IDEA-01 to IDEA-07 | The best ideas from similar apps | To decide, r2.5 |
-| LEGAL-01 | India's rules for call-blocking apps | Confirmed. In progress, r2.4: written, phone tests still to run |
+| LEGAL-01 | India's rules for call-blocking apps | Confirmed. Done, r2.4. Not released |
 | LEGAL-02 | Rules in other countries | Decided: the same four limits everywhere |
 | LEGAL-03 | Google Play's rule for access to contacts | Answers for the form are drafted. Pending, with A17 |
 | A17-01 to A17-05 | Made for Android 17 | Planned, r2.7 |
