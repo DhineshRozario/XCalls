@@ -819,6 +819,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 28 Dec 2026 | A change is merged only when all checks pass, and only by the owner | |
 | 29 Dec 2026 | Test pictures are not stored in the repository. The newest go from the test run to the website | The repository stays small |
 | 31 Dec 2026 | Examples in the app, website and repository are general. No personal story behind the app is published | It is private |
+| 31 Dec 2026 | No drawn diagrams in the documents, only lists and tables | GitHub draws them with a separate service that fails in some browsers |
 | 30 Dec 2026 | Few test jobs, similar tests together, each under 10 minutes, every check kept | Earlier limits of 6 and 7 minutes needed too many jobs |
 | 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
 | 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, security and licences. It is made from the files here | Each text exists once |

@@ -14,17 +14,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILES = "https://github.com/DhineshRozario/solace/blob/main/"
 SITE = "https://dhineshrozario.github.io/solace/"
 PAGES = {"store/PRIVACY.md": "privacy/", "SECURITY.md": "security/", "THIRD_PARTY_NOTICES.md": "licences/", "LICENSE": "licences/#solace"}  # files with a page on the website
-# The README draws this as a chart, which only GitHub can show. Keep the same order.
-STEPS = """<ol class="steps">
-<li><b>Protection is off:</b> the call rings.</li>
-<li><b>The number is hidden:</b> your choice for hidden numbers.</li>
-<li><b>The number is on your exception list:</b> ring, silence or block, as the exception says.</li>
-<li><b>A favourite or a contact group that always rings:</b> the call rings.</li>
-<li><b>A saved contact:</b> the call rings, unless you turned on <b>Apply rules to saved contacts</b>. To stop just one contact, see <a href="#block-contact">Block a saved contact</a>.</li>
-<li><b>A rule matches at this time:</b> block or silence, as the rule says.</li>
-<li><b>Any other saved contact:</b> the call rings.</li>
-<li><b>Everyone else:</b> your choice for unknown callers.</li></ol>
-<p>The first step that applies decides. If anything goes wrong, the call rings.</p>"""
 
 
 def to_html(text, home="./"):
@@ -61,8 +50,8 @@ def parts():
         "STATUS": '<div class="status">' + to_html(quote(part(r"^> \[!NOTE\]\n(?:>[^\n]*\n)+", readme))) + "</div>",
         "FEATURES": '<div class="features">' + to_html("\n".join(f"<div><h3>{c}</div>\n" for c in cards)) + "</div>",
         "WRITING": to_html(part(r"How to write rules</b></summary>\n<br>\n(.*?)</details>", section["Features"])),
-        "STEPS": STEPS,
-        "MATCHES": to_html(part(r"```mermaid.*?```\n(.*)", section["How a call is decided"])),
+        "STEPS": to_html(part(r"^1\. .*?(?=\n\n)", section["How a call is decided"])).replace("<ol>", '<ol class="steps">'),
+        "MATCHES": to_html(part(r"^8\. [^\n]*\n(.*)", section["How a call is decided"])),
         "PRIVACY": to_html(section["Privacy"]),
         "START": to_html(section["Get started"].replace(note, quote(note).join(["<blockquote>\n\n", "\n</blockquote>\n"]))),
         "PROJECT": to_html(section["Project"]),
@@ -78,13 +67,15 @@ def topics(text):
     return "\n".join(f'<details id="{name}"><summary><h3>{title}</h3></summary><div class="in">{body.strip()}</div></details>' for name, title, body in found)
 
 
-def moved(out, folder, names):
-    """The app, the store page and emails link to help/ and contact/. names: parts that have another name now."""
+def moved(out, folder, page, names):
+    """The app, the store page and emails link to help/ and contact/. names: parts that have another name now.
+    A part that page, the home page, does not have opens the whole tab."""
+    names = {name: name for name in re.findall(r'\bid="([^"]+)"', page)} | names
     (out / folder).mkdir(exist_ok=True)
     (out / folder / "index.html").write_text(f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Solace: {folder}</title>
 <link rel="canonical" href="{SITE}#{folder}">
-<script>const names = {json.dumps(names)}, part = location.hash.slice(1); location.replace("../#" + (names[part] || part || "{folder}"))</script>
+<script>const names = {json.dumps(names)}, part = location.hash.slice(1); location.replace("../#" + (names[part] || "{folder}"))</script>
 <noscript><meta http-equiv="refresh" content="0;url=../#{folder}"></noscript>
 <p><a href="../#{folder}">Continue to Solace</a></p></html>
 """, encoding="utf-8")
@@ -131,5 +122,5 @@ if __name__ == "__main__":
     if pictures.exists():
         pictures.write_text(shared(pictures.read_text(encoding="utf-8"), "../", "pictures"), encoding="utf-8")
     other_pages(out)
-    moved(out, "help", {"rules": "which-rule"})
-    moved(out, "contact", {})
+    moved(out, "help", page, {"rules": "which-rule"})
+    moved(out, "contact", page, {})

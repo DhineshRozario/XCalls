@@ -216,24 +216,14 @@ a rule for a number without a country code says which one it means. In India, `9
 
 The first step that applies decides. If anything goes wrong, the call rings.
 
-```mermaid
-flowchart LR
-  A([Incoming call]) --> B{Protection on?}
-  B -- No --> R([Ring])
-  B -- Yes --> H{Number hidden?}
-  H -- Yes --> HS([Your hidden-number choice])
-  H -- No --> E{On your exception list?}
-  E -- Yes --> ES([Ring, silence or block,<br/>as the exception says])
-  E -- No --> F{Favourite or contact group<br/>that always rings?}
-  F -- Yes --> R
-  F -- No --> C{Saved contact, and rules<br/>do not apply to contacts?}
-  C -- Yes --> R
-  C -- No --> M{Rule matches<br/>at this time?}
-  M -- Yes --> X([Block or silence,<br/>as the rule says])
-  M -- No --> K{Saved contact?}
-  K -- Yes --> R
-  K -- No --> U([Your unknown-caller choice])
-```
+1. **Protection is off:** the call rings.
+2. **The number is hidden:** your choice for hidden numbers.
+3. **The number is on your exception list:** ring, silence or block, as the exception says.
+4. **A favourite or a contact group that always rings:** the call rings.
+5. **A saved contact:** the call rings, unless you turned on **Apply rules to saved contacts**. To stop just one contact, see [Block a saved contact](https://dhineshrozario.github.io/solace/help/#block-contact).
+6. **A rule matches at this time:** block or silence, as the rule says.
+7. **Any other saved contact:** the call rings.
+8. **Everyone else:** your choice for unknown callers.
 
 If several rules match, block wins over silence. If several exceptions match, a single number wins over a range or
 pattern, then ring over block, and block over silence. Outgoing calls are never touched.
