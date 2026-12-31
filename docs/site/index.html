@@ -9,184 +9,129 @@
 <meta property="og:description" content="A private call blocker for Android. No account, no ads, no tracking.">
 <meta property="og:image" content="https://raw.githubusercontent.com/DhineshRozario/solace/main/store/images/feature-graphic-1024x500.png">
 <link rel="icon" href="icon.png">
-<!-- Everything between two comment marks in capitals comes from the README, see tools/home_page.py. -->
+<!-- Everything between two comment marks in capitals is filled in by tools/home_page.py: from the README, help.html and contact.html. -->
 <link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.add("js")</script>
 <style>
-.phone{width:100%;max-width:268px;height:auto;border-radius:32px;border:7px solid #0b0f24;box-shadow:0 0 0 1.5px #56619a,0 24px 50px -18px #060a2099;background:#0b0f24}
-
-.hero{position:relative;overflow:hidden;background:linear-gradient(#141b42,#26336f 62%,#43508f);padding-block:0}
-.hero>svg{position:absolute;inset:0;width:100%;height:100%}
-#sky use{fill:#fff;animation:glitter 4s ease-in-out infinite}@keyframes glitter{50%{opacity:.15}}
-.hero .in{position:relative;display:grid;grid-template-columns:1.12fr 1fr;gap:40px;align-items:center;min-height:min(720px,92vh);padding-block:56px}
-.hero h1{font-size:clamp(2.5rem,5.6vw,4.3rem);line-height:1.03;margin-bottom:20px}.hero .lead{font-size:1.25rem;color:#dde2fa;max-width:32em;margin-bottom:28px}.hero small{display:block;font-size:.98rem;color:#dde2fa;margin-top:6px}
-.scene{position:relative;justify-self:center;width:min(100%,430px);padding:0 0 0 30px}.scene .phone{margin:auto;max-width:270px}
-.call{position:absolute;display:flex;gap:12px;align-items:center;background:#fff;color:#171b33;border-radius:18px;padding:11px 18px 11px 12px;box-shadow:0 16px 34px -10px #060a20cc;font-size:.92rem;line-height:1.35}.call b{display:block}.call svg{width:38px;height:38px;flex:none}.call.a{left:0;top:52%}.call.b{right:0;top:71%}
-.facts{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;margin:0;padding-block:26px;gap:8px 24px;background:#141b42;color:#fff}.facts li{font-weight:650;line-height:1.35}.facts span{display:block;font-weight:400;font-size:.93rem;color:#ccd3f3}
-
-.two{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(32px,6vw,88px);align-items:center}.two .phone{margin:auto}.two.flip>:first-child{order:2}.two.flip{grid-template-columns:1fr 1.25fr}
-.day{margin:32px 0 8px}.day div{display:flex;height:58px;border-radius:14px;overflow:hidden;font-weight:650;font-size:.95rem}.day span{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;padding:4px}.day .off{background:#33407f;color:#fff}.day .on{background:#ffd9d2;color:#5a1a10}
+html{scroll-padding-top:0}body{background:var(--tint)}
+.app{max-width:1140px;margin:34px auto 48px;background:var(--page);border-radius:30px;overflow:clip;box-shadow:0 30px 70px -34px #1f2a5c88}
+.head{background:#1f2a5c;color:#fff;padding:36px 44px 22px}.head h1{font-size:clamp(1.9rem,4.4vw,3rem);margin-bottom:12px}.head p{color:#dde2fa;font-size:1.12rem;margin:0 0 8px}.head small{color:#ccd3f3;font-size:.95rem}
+.tabs{position:sticky;top:var(--under);z-index:3;display:flex;gap:6px;background:#1f2a5c;padding:6px 44px 0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;padding:13px 22px;border-radius:16px 16px 0 0;color:#dfe4fb;font-weight:650;text-decoration:none;white-space:nowrap}.tabs a:hover{background:#33407f}.tabs a[aria-selected=true]{background:var(--page);color:var(--ink)}.tabs a:focus-visible{outline-offset:-4px}
+.panel{padding:clamp(28px,4vw,48px) 44px;scroll-margin-top:calc(var(--under) + 53px);border-bottom:1px solid var(--line)}.panel:focus{outline:none}
+.panel [id]{scroll-margin-top:calc(var(--under) + 65px)}
+.js .panel:not(.on),.js .kind:not(.on){display:none}.js .panel.on{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.panel h2{font-size:clamp(1.6rem,3.2vw,2.3rem)}.part{border-top:1px solid var(--line);margin-top:40px;padding-top:36px}
+.phone{width:100%;max-width:250px;height:auto;border-radius:30px;border:7px solid #0b0f24;box-shadow:0 0 0 1.5px #56619a,0 24px 50px -18px #060a2099;background:#0b0f24}
+.pane{display:grid;grid-template-columns:270px 1fr;gap:clamp(28px,5vw,64px);align-items:center}.pane+.pane{margin-top:44px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 26px}.chips button{font:inherit;font-weight:600;color:var(--ink);background:none;border:2px solid var(--line);border-radius:99px;padding:8px 18px;cursor:pointer}.chips button[aria-pressed=true]{border-color:var(--coral);background:#ff6b571f}html:not(.js) .chips{display:none}
+.kind+.kind{margin-top:36px}.js .kind+.kind{margin-top:0}.kind h3{font-size:1.35rem;margin-bottom:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}.pair p{margin:6px 0 0;color:var(--soft)}
+.day{margin:26px 0 8px}.day div{display:flex;height:54px;border-radius:14px;overflow:hidden;font-weight:650;font-size:.95rem}.day span{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;padding:4px}.day .off{background:#33407f;color:#fff}.day .on{background:#ffd9d2;color:#5a1a10}
 .day p{position:relative;height:1.6em;font-size:.9rem;color:var(--soft);margin:6px 0 16px;max-width:none}.day i{position:absolute;font-style:normal;transform:translateX(-50%)}
-.ways{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin:36px 0 0;padding:0;list-style:none}.ways .phone{max-width:none;border-width:5px;border-radius:24px;margin-bottom:18px}.ways p{font-size:.98rem;margin:6px 0 0;color:var(--soft)}.ways code{white-space:nowrap}.four{grid-template-columns:repeat(4,1fr);gap:36px;margin-top:20px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px;border-top:1px solid var(--line);padding-top:22px}.pair p{margin:6px 0 0;color:var(--soft)}
-
-.demo{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(28px,5vw,64px);margin-top:32px;align-items:start}.callers{display:grid;gap:10px}
+.demo{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(28px,5vw,56px);margin-top:28px;align-items:start}.callers{display:grid;gap:10px}
 .callers button{font:inherit;text-align:left;color:var(--ink);background:var(--page);border:2px solid var(--line);border-radius:16px;padding:12px 18px;cursor:pointer;line-height:1.4}.callers button b{display:block}.callers button span{color:var(--soft);font-size:.95rem}.callers button[aria-pressed=true]{border-color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral)}
-.answer{background:var(--page);border-radius:18px;padding:16px 22px;margin:18px 0 0}.answer b{font-size:1.5rem;display:block}.answer .block{color:var(--stop)}.answer .silence{color:var(--quiet)}.answer .rings{color:var(--ring)}
+.answer{background:var(--tint);border-radius:18px;padding:16px 22px;margin:18px 0 0}.answer b{font-size:1.5rem;display:block}.answer .block{color:var(--stop)}.answer .silence{color:var(--quiet)}.answer .rings{color:var(--ring)}
 .steps{list-style:none;counter-reset:s;margin:0;padding:0}.steps li{counter-increment:s;position:relative;padding:0 0 20px 54px}.steps li:before{content:counter(s);position:absolute;left:0;top:-3px;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;text-align:center;line-height:34px;z-index:1}
-.steps li:not(:last-child):after{content:"";position:absolute;left:16px;top:20px;bottom:-6px;width:2px;background:var(--line)}.steps.live li{opacity:.55}.steps.live .past,.steps.live .hit{opacity:1}.steps.live .hit:before{background:var(--coral);color:#1b1230;box-shadow:0 0 0 6px #ff6b5740}
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(28px,5vw,64px);margin-top:36px}.three .phone{margin:0 0 22px}.three p{color:var(--soft);margin:8px 0 0}
-
-.zero{display:grid;grid-template-columns:auto 1fr;gap:clamp(28px,6vw,84px);align-items:center}.zero svg{width:clamp(150px,24vw,280px)}.zero ul{padding-left:1.15em;margin:0 0 18px}.zero li{margin:8px 0}
-.features{columns:3 300px;column-gap:48px;margin-top:32px}.features>div{break-inside:avoid;padding:18px 0 22px;border-top:2px solid var(--line)}.features ul{margin:10px 0 0;padding-left:1.1em}.features li{margin:6px 0}
-.status{border:0;padding:0;margin:0}.status p{color:var(--soft)}
-.start ol{list-style:none;counter-reset:g;padding:0;margin:32px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.start ol li{counter-increment:g}.start ol li:before{content:counter(g);display:block;font-size:3.4rem;font-weight:750;line-height:1.1;color:var(--coral)}
+.steps li:not(:last-child):after{content:"";position:absolute;left:16px;top:20px;bottom:-6px;width:2px;background:var(--line)}.steps.live li{opacity:.6}.steps.live .past,.steps.live .hit{opacity:1}.steps.live .hit:before{background:var(--coral);color:#1b1230;box-shadow:0 0 0 6px #ff6b5740}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:clamp(24px,4vw,48px);margin-top:28px}.three .phone{margin:0 0 20px}.three p{color:var(--soft);margin:8px 0 0}
+.zero{display:grid;grid-template-columns:auto 1fr;gap:clamp(28px,6vw,72px);align-items:center}.zero svg{width:clamp(130px,20vw,230px)}.zero ul{padding-left:1.15em;margin:0 0 18px}.zero li{margin:8px 0}
+.features{columns:2 300px;column-gap:48px;margin-top:20px}.features>div{break-inside:avoid;padding:16px 0 20px;border-top:2px solid var(--line)}.features ul{margin:10px 0 0;padding-left:1.1em}.features li{margin:6px 0}
+.start ol{list-style:none;counter-reset:g;padding:0;margin:24px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.start ol li{counter-increment:g}.start ol li:before{content:counter(g);display:block;font-size:3rem;font-weight:750;line-height:1.1;color:var(--coral)}
 .start blockquote{margin:0 0 22px;padding:20px 26px;border-radius:18px;background:var(--navy);color:#fff}.start blockquote p{margin:0;max-width:none}
-.ask{display:grid;grid-template-columns:1fr 1.7fr;gap:clamp(28px,5vw,64px)}details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font-weight:650;font-size:1.08rem}details p{margin:12px 0 0;color:var(--soft)}
-@media(max-width:1100px){.moon{display:none}}
-@media(max-width:940px){.ways{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 14px}.ways li{flex:0 0 218px;scroll-snap-align:center}.facts{grid-template-columns:repeat(2,1fr)}.start ol{grid-template-columns:1fr 1fr}.ask{grid-template-columns:1fr}}
-@media(max-width:760px){.hero .in,.two,.two.flip,.demo,.zero{grid-template-columns:1fr}.two.flip>:first-child{order:0}.hero .in{padding-block:44px 0;gap:36px}.scene{height:430px;padding:0}.call.a{left:0;top:45%}.call.b{top:67%}.three{grid-template-columns:1fr}.three .phone{aspect-ratio:9/12;object-fit:cover;object-position:top}.three .low{object-position:bottom}}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:650;font-size:1.12rem;padding:16px 40px 16px 0;position:relative;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"+";position:absolute;right:8px;top:50%;translate:0 -50%;font-size:1.7rem;font-weight:400;color:var(--stop)}details[open]>summary:after{content:"–"}summary h3{display:inline;font-size:inherit}details>.in{padding:2px 0 24px}details>.in>p,details>.in li{color:var(--soft)}
+.text p{max-width:none}.text h4{margin:1.5em 0 .4em;font-size:1.08rem}.text li{margin:.45em 0}.text ul,.text ol{padding-left:1.3em}
+.all{font:inherit;font-weight:650;color:var(--link);background:none;border:2px solid var(--line);border-radius:99px;padding:7px 18px;cursor:pointer;margin-bottom:12px}html:not(.js) .all{display:none}
+small.new{background:var(--coral);color:#1b1230;border-radius:6px;padding:1px 7px;font-size:.75rem;font-weight:650;white-space:nowrap;vertical-align:2px}
+.note{border-left:4px solid var(--coral);background:var(--tint);padding:14px 20px;border-radius:0 14px 14px 0}
+.pictures{display:flex;gap:20px;overflow-x:auto;padding-bottom:8px}figure{margin:12px 0;flex:0 0 190px}figure img{border:5px solid #0b0f24;border-radius:24px}figcaption{font-size:.9rem;color:var(--soft);margin-top:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;margin-top:22px}.card{display:flex;flex-direction:column;align-items:flex-start;background:var(--tint);border-radius:20px;padding:24px}.card h3{margin-bottom:8px}.card p{flex:1;color:var(--soft)}.card .button{margin:0;padding:11px 22px}.wide{margin-top:20px}.card ul{margin:0;padding-left:1.2em}
+.next{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:18px 44px}.next a{color:var(--link);font-weight:650;text-decoration:none;padding:8px 0}.next a:last-child{justify-self:end}.dots{display:flex;gap:9px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots .on{background:var(--coral)}html:not(.js) .next{display:none}
+@media(max-width:760px){.app{margin:0;border-radius:0}.head{padding:26px 20px 14px}.tabs{padding-inline:12px}.tabs a{padding:12px 15px}.panel{padding-inline:20px}.next{padding-inline:20px}.pane,.demo,.zero{grid-template-columns:1fr}.pane .phone{order:2;margin:auto}.three .phone{margin-inline:auto}.start ol{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.start ol,.pair{grid-template-columns:1fr}.day div{font-size:.82rem}}
-@media(prefers-reduced-motion:reduce){#sky use{animation:none}}
+@media(prefers-reduced-motion:reduce){.js .panel.on{animation:none}}
 </style>
 
 <!--BAR-->
 
-<main id="top">
-<section class="band night hero">
-<svg id="sky" aria-hidden="true"><defs><circle id="dot" r="1"/><path id="sparkle" d="M0-1Q.08-.08 1 0 .08 .08 0 1-.08 .08-1 0-.08-.08 0-1z"/></defs><g></g><svg class="moon" x="50%" y="138" overflow="visible"><circle r="96" fill="#fff" opacity=".07"/><circle r="58" fill="#f4f1e6"/><g fill="#dedbd6"><circle cx="20" cy="-20" r="11"/><circle cx="-18" cy="-10" r="6"/><circle cx="6" cy="22" r="8"/></g></svg></svg>
-<svg viewBox="0 0 1440 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<path d="M0 560c160-70 300-84 460-36s300 40 460-30 340-60 520 10v216H0z" fill="#3a478a"/><path d="M0 622c200-66 380-30 560 4s380 0 540-40 240-20 340 10v124H0z" fill="#2a3673"/><g transform="translate(96 602)"><path d="M0 34h74v46H0z" fill="#10163a"/><path d="M-9 36 37 0l46 36z" fill="#0c112e"/><path d="M14 48h16v16H14zM46 48h14v14H46z" fill="#26336f"/></g>
-<path d="M0 676c240-40 460-22 700-4s520-24 740-30v78H0z" fill="#141b42"/>
-</svg>
-<div class="in"><div>
-<h1>A calmer way to block calls</h1>
-<p class="lead">Solace stops the calls you don’t want, by number, country or time of day. The people who matter still get through.</p>
-<a class="button" href="#get-started">Get started</a><a class="button line" href="#how-a-call-is-decided">Try it here</a>
-<small>For Android 10 and newer. Now in an invitation-only test on Google Play.</small>
-</div>
-<div class="scene"><img class="phone" src="latest/android-14/show-dark.png" alt="Solace in dark mode, with protection on and two rules">
-<div class="call a"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="19" fill="#ff6b57"/><path d="m12 12 14 14M26 12 12 26" stroke="#1b1230" stroke-width="3.4" stroke-linecap="round"/></svg><span><b>Spam call, 14:10</b>Blocked. It never rang.</span></div>
-<div class="call b"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="19" fill="#2e9d5c"/><path d="m11 20 6 6 11-13" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>A friend, 14:15</b>Rings, as always.</span></div>
-</div></div></section>
-<ul class="band facts"><li>No account<span>Open it and start</span></li><li>No ads<span>None, anywhere</span></li><li>No tracking<span>No analytics either</span></li><li>No internet permission<span>It cannot go online</span></li><li>Encrypted<span>Readable only on your phone</span></li></ul>
+<main class="app" id="top">
+<div class="head"><h1>A calmer way to block calls</h1>
+<p>Solace stops the calls you don’t want, by number, country or time of day. The people who matter still get through.</p>
+<small>For Android 10 and newer. Now in an invitation-only test on Google Play.</small></div>
+<nav class="tabs" id="tabs" aria-label="Parts of this page"><a href="#rules">Rules</a><a href="#exceptions">Exceptions</a><a href="#activity">Activity</a><a href="#settings">Settings</a><a href="#privacy">Privacy</a><a href="#help">Help</a></nav>
 
-<section class="band"><div class="two"><div>
-<h2>Quiet when you want it</h2>
-<p class="lead">Block a whole country, all day or only at certain hours.</p>
-<p>One rule is enough: choose the country, choose the hours, tap <b>Block</b>. Your saved contacts still ring, unless you want rules to cover them too. <sub>r2.1</sub></p>
-<p>Need it only on some days? Give your days and hours a name, such as Night, Work or Weekend, and use it in any rule. <a href="help/#schedules">How schedules work</a> <sub>r2.3</sub></p>
-<div class="day" role="img" aria-label="A day with a rule from 22:00 to 09:00: calls from the country are blocked at night and follow your other choices during the day"><div><span class="off" style="width:37.5%">Blocked</span><span class="on" style="width:54.2%">Your other choices decide</span><span class="off" style="width:8.3%"></span></div><p><i style="left:0;transform:none">Midnight</i><i style="left:37.5%">09:00</i><i style="left:91.7%">22:00</i></p></div>
-<p><a href="help/#country">Set this up step by step</a></p>
-</div><img class="phone" loading="lazy" src="latest/android-14/country-at-night.png" alt="A new rule in Solace that blocks a whole country at certain hours"></div></section>
+<section class="panel" id="rules"><h2>Say which calls you don’t want</h2>
+<p class="lead">Choose a kind of rule to see how it looks.</p>
+<div class="chips" id="kinds"></div>
+<div class="pane kind" data-kind="One number"><img class="phone" src="latest/android-14/form-number.png" alt="A rule for one number"><div><h3>One number</h3><p>The caller who never gives up, such as <code>07700 900123</code>.</p></div></div>
+<div class="pane kind" data-kind="A range"><img class="phone" loading="lazy" src="latest/android-14/form-range.png" alt="A rule for a range of numbers"><div><h3>A range</h3><p>A whole block of sales lines, from the first number to the last.</p></div></div>
+<div class="pane kind" data-kind="Starts with"><img class="phone" loading="lazy" src="latest/android-14/form-starts-with.png" alt="A rule for numbers that start with the same digits"><div><h3>Starts with</h3><p>Every number that begins the same way, such as <code>0845</code>.</p></div></div>
+<div class="pane kind" data-kind="A country"><img class="phone" loading="lazy" src="latest/android-14/form-country.png" alt="A rule for a whole country"><div><h3>A country <sub>r2.1</sub></h3><p>All calls from one country code, all day or at certain hours. Your saved contacts still ring, unless you want rules to cover them too.</p><p><a href="#country">Set this up step by step</a></p></div></div>
+<div class="pane kind" data-kind="A pattern"><img class="phone" loading="lazy" src="latest/android-14/form-pattern.png" alt="A rule with a pattern"><div><h3>A pattern</h3><p>A regular expression, when you want full control.</p></div></div>
+<div class="pair part"><div><h3>Block</h3><p>The call is rejected and your phone does not ring.</p></div><div><h3>Silence</h3><p>Your phone does not ring, but the call still shows on screen and in your call log. A good way to start.</p></div></div>
+<div class="part"><h2>Only when you want it</h2>
+<p>Each rule works all day or between two times. You can also give days and hours a name, such as Night, Work or Weekend, and use it in any rule. <a href="#schedules">How schedules work</a> <sub>r2.3</sub></p>
+<div class="day" role="img" aria-label="A day with a rule from 22:00 to 09:00: calls are blocked at night and follow your other choices during the day"><div><span class="off" style="width:37.5%">Blocked</span><span class="on" style="width:54.2%">Your other choices decide</span><span class="off" style="width:8.3%"></span></div><p><i style="left:0;transform:none">Midnight</i><i style="left:37.5%">09:00</i><i style="left:91.7%">22:00</i></p></div></div>
+<details class="part"><summary>How to write numbers in a rule</summary><div class="in"><!--WRITING--></div></details></section>
 
-<section class="band tint" id="rules"><h2>Five ways to say “not this call”</h2>
-<p class="lead">From one annoying number to a whole country. Each rule has its own switch, so you can pause it without deleting it.</p>
-<ul class="ways">
-<li><img class="phone" loading="lazy" src="latest/android-14/form-number.png" alt="A rule for one number"><h3>One number</h3><p>The caller who never gives up: <code>07700 900123</code></p></li>
-<li><img class="phone" loading="lazy" src="latest/android-14/form-range.png" alt="A rule for a range of numbers"><h3>A range</h3><p>A whole block of sales lines, from the first number to the last</p></li>
-<li><img class="phone" loading="lazy" src="latest/android-14/form-starts-with.png" alt="A rule for numbers that start with the same digits"><h3>Starts with</h3><p>Every number that begins the same way, such as <code>0845</code></p></li>
-<li><img class="phone" loading="lazy" src="latest/android-14/form-country.png" alt="A rule for a whole country"><h3>A country <sub>r2.1</sub></h3><p>All calls from one country code, all day or at certain hours</p></li>
-<li><img class="phone" loading="lazy" src="latest/android-14/form-pattern.png" alt="A rule with a pattern"><h3>A pattern</h3><p>A regular expression, when you want full control</p></li>
-</ul>
-<div class="pair"><div><h3>Block</h3><p>The call is rejected and your phone does not ring.</p></div><div><h3>Silence</h3><p>Your phone does not ring, but the call still shows on screen and in your call log. A good way to start.</p></div></div>
-<details open><summary>How to write numbers in a rule</summary><!--WRITING--></details></section>
-
-<section class="band"><div class="two flip"><div>
+<section class="panel" id="exceptions"><div class="pane"><img class="phone" loading="lazy" src="latest/android-14/exceptions.png" alt="The Exceptions tab of Solace"><div>
 <h2>The right people always get through</h2>
 <p class="lead">Exceptions win over every rule, at any hour. <sub>r2.1</sub></p>
 <p>Pick a contact or a recent caller, or type a number. Let all your favourites ring, or a whole contact group such as Family. People you add to the group later ring too.</p>
-<p>People in your contacts ring by default, even without an exception. Android 10 needs Contacts access for this. You can still <a href="help/#block-contact">block a saved contact</a>.</p>
-<p><a href="help/#family">Let family through</a></p>
-</div><img class="phone" loading="lazy" src="latest/android-14/exceptions.png" alt="The Exceptions tab of Solace"></div></section>
-
-<section class="band tint" id="how-a-call-is-decided"><h2>Who is calling? See what Solace does.</h2>
+<p>People in your contacts ring by default, even without an exception. Android 10 needs Contacts access for this. You can still <a href="#block-contact">block a saved contact</a>.</p>
+<p><a href="#family">Let family through</a></p></div></div>
+<div class="part" id="how-a-call-is-decided"><h2>Who is calling? See what Solace does.</h2>
 <p class="lead">Say you block +1 numbers from 22:00 to 07:00, block hidden numbers and silence unknown callers. Your sister is an exception. Choose a call:</p>
-<div class="demo"><div><div class="callers" id="callers"></div><div class="answer" id="answer" aria-live="polite" hidden></div></div>
-<div><!--STEPS--></div></div>
-<div style="margin-top:36px"><!--MATCHES--></div></section>
+<div class="demo"><div><div class="callers" id="callers"></div><div class="answer" id="answer" aria-live="polite" hidden></div></div><div><!--STEPS--></div></div>
+<div style="margin-top:28px"><!--MATCHES--></div></div></section>
 
-<section class="band"><h2>Nothing happens behind your back</h2>
-<p class="lead">You can always see what was stopped, and check a number before it calls.</p>
-<div class="three" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-<div><img class="phone" loading="lazy" src="latest/android-14/show-activity.png" alt="Checked calls in the Activity tab"><h3>See every checked call</h3><p>The last 100, with a count for repeat callers. Block a caller, or always let them ring, right there.</p></div>
-<div><img class="phone low" loading="lazy" src="latest/android-14/show-test.png" alt="The number test in Settings"><h3>Test any number</h3><p>Type it in and Solace says what would happen, and which rule decides.</p></div>
-<div><img class="phone" loading="lazy" src="latest/android-14/show-settings.png" alt="The settings of Solace"><h3>You hold every switch</h3><p>Protection, exceptions, history, notifications and permissions, all in one place.</p></div>
-<div><img class="phone" loading="lazy" src="latest/android-14/update-available.png" alt="Solace says that an update is available, with the buttons Update, Remind me tomorrow and Don’t remind me"><h3>Updates when you want them</h3><p>Solace tells you when a new version is on Google Play. Update, wait until tomorrow, or turn the reminder off.</p></div>
-</div><p style="margin-top:36px"><a href="pictures/">See every screen, on Android 10 and Android 14</a></p></section>
+<section class="panel" id="activity"><div class="pane"><img class="phone" loading="lazy" src="latest/android-14/show-activity.png" alt="Checked calls in the Activity tab"><div>
+<h2>Nothing happens behind your back</h2>
+<p class="lead">See the last 100 calls that Solace checked, with a count for repeat callers.</p>
+<p>Block a caller, or always let them ring, right there. Was a call stopped by mistake? Tap <b>Always ring</b>.</p></div></div>
+<div class="pane part"><img class="phone" loading="lazy" src="latest/android-14/show-test.png" alt="The number test in Settings"><div>
+<h2>Test any number</h2><p class="lead">Type it in and Solace says what would happen, and which rule decides.</p></div></div>
+<p class="part"><a href="pictures/">See every screen, on Android 10 and Android 14</a></p></section>
 
-<section class="band tint" id="home-screen"><h2>Solace on your home screen</h2>
-<p class="lead">See that protection is on, and switch it, without opening Solace. <sub>r2.2</sub></p>
+<section class="panel" id="settings"><div class="pane"><img class="phone" loading="lazy" src="latest/android-14/show-settings.png" alt="The settings of Solace"><div>
+<h2>You hold every switch</h2><p class="lead">Protection, exceptions, history, notifications and permissions, all in one place.</p>
+<p>Light, dark, or the same as your phone. Solace tells you when a new version is on Google Play. Update, wait until tomorrow, or turn the reminder off.</p></div></div>
+<div class="part" id="home-screen"><h2>On your home screen <sub>r2.2</sub></h2>
+<p class="lead">See that protection is on, and switch it, without opening Solace.</p>
 <div class="three">
 <div><img class="phone" loading="lazy" src="latest/android-14/widget.png" alt="The Solace widget on a home screen"><h3>A widget with a switch</h3><p>It shows whether protection is on and when a call was last stopped. It never shows a phone number.</p></div>
 <div><img class="phone" loading="lazy" src="latest/android-14/icon-menu.png" alt="The menu after a long press on the Solace icon"><h3>Shortcuts on the icon</h3><p>Long press Solace to add a rule or an exception, test a number, or see checked calls.</p></div>
-<div><img class="phone low" loading="lazy" src="latest/android-14/widget-choice.png" alt="Android offers the Solace widget"><h3>Added in seconds</h3><p>Choose Widgets in the same menu, then drag the widget to where you want it.</p></div>
-</div><p style="margin-top:36px"><a href="help/#home">How to add the widget</a></p></section>
+<div><img class="phone" loading="lazy" src="latest/android-14/settings-end.png" alt="The permissions in Settings"><h3>Permissions</h3><p>What is allowed, and why. Tap one to change it.</p></div>
+</div><p style="margin-top:28px"><a href="#home">How to add the widget</a></p></div></section>
 
-<section class="band night" id="privacy"><div class="zero"><svg viewBox="0 0 200 220" aria-hidden="true"><path d="M100 6 186 36v66c0 56-36 92-86 112C50 194 14 158 14 102V36z" fill="#fff"/><path d="M100 6 186 36v66c0 56-36 92-86 112z" fill="#d6dcf7"/><path d="M70 98V78a30 30 0 0 1 60 0v20" fill="none" stroke="#1f2a5c" stroke-width="12"/><rect x="56" y="96" width="88" height="66" rx="12" fill="#ff6b57"/><path d="M100 96h32a12 12 0 0 1 12 12v42a12 12 0 0 1-12 12h-32z" fill="#e9543f"/><circle cx="100" cy="123" r="9" fill="#1f2a5c"/><path d="M96 126h8v18h-8z" fill="#1f2a5c"/></svg>
+<section class="panel" id="privacy"><div class="zero"><svg viewBox="0 0 200 220" aria-hidden="true"><path d="M100 6 186 36v66c0 56-36 92-86 112C50 194 14 158 14 102V36z" fill="#d6dcf7"/><path d="M100 6 186 36v66c0 56-36 92-86 112z" fill="#aeb8e6"/><path d="M70 98V78a30 30 0 0 1 60 0v20" fill="none" stroke="#1f2a5c" stroke-width="12"/><rect x="56" y="96" width="88" height="66" rx="12" fill="#ff6b57"/><path d="M100 96h32a12 12 0 0 1 12 12v42a12 12 0 0 1-12 12h-32z" fill="#e9543f"/><circle cx="100" cy="123" r="9" fill="#1f2a5c"/><path d="M96 126h8v18h-8z" fill="#1f2a5c"/></svg>
 <div><h2>Your calls are nobody else’s business</h2><!--PRIVACY--></div></div></section>
 
-<section class="band tint" id="features"><h2>Everything Solace can do</h2><!--STATUS--><!--FEATURES--></section>
+<section class="panel text" id="help"><h2>How can we help?</h2>
+<p><small class="new">r2.1</small>, <small class="new">r2.2</small> and <small class="new">r2.3</small> mark what comes with those versions. Your version is in the app under <b>Settings</b>, in the <b>App</b> section.</p>
+<button class="all" type="button" id="all" aria-expanded="false">Open all</button>
+<!--HELP-->
+<h2 class="part" id="questions">Good questions</h2>
+<details><summary>How do I get Solace?</summary><div class="in"><p>It is in a closed test on Google Play, so for now you need an invitation. You can <a href="#contact">ask us for one</a>.</p></div></details>
+<details><summary>Can Solace see my contacts?</summary><div class="in"><p>Only if you allow it. It then looks up the caller’s number on your phone. Nothing is uploaded, because Solace has no internet permission.</p></div></details>
+<details><summary>I have two SIMs. Can a rule work for one of them?</summary><div class="in"><p>No. Android does not tell Solace which SIM a call is for, so a rule works for both.</p></div></details>
+<details><summary>What if something goes wrong?</summary><div class="in"><p>Then the call rings. Solace is built so that a problem never costs you a wanted call.</p></div></details>
+<p style="margin-top:28px">Something else? <a href="#contact">Write to us</a>.</p></section>
 
-<section class="band start" id="get-started"><h2>Ready in four steps</h2><!--START-->
-<h3 style="margin-top:44px">What you will see</h3>
-<ul class="ways four">
-<li><img class="phone" loading="lazy" src="latest/android-14/first-launch.png" alt="The first start of Solace, asking for your region"><h3>First start</h3><p>Choose your region, then tap Turn on protection</p></li>
-<li><img class="phone" loading="lazy" src="latest/android-14/settings-end.png" alt="The permissions in Settings"><h3>Permissions</h3><p>What is allowed, and why. Tap one to change it</p></li>
-<li><img class="phone" loading="lazy" src="latest/android-14/all-types.png" alt="A list with one rule of each type"><h3>Your rules</h3><p>Tap to edit, switch off to pause, or delete</p></li>
-<li><img class="phone" loading="lazy" src="latest/android-14/calls-of-all-types.png" alt="Blocked calls in the Activity tab"><h3>Stopped calls</h3><p>Blocked by mistake? Tap Always ring</p></li>
-</ul></section>
+<section class="panel" id="contact" data-name="Contact"><h2>Contact us</h2><p class="lead">Solace is made by DR Services. Write to <a href="mailto:contactdrexpo@gmail.com">contactdrexpo@gmail.com</a>, or choose what it is about.</p>
+<!--CONTACT--></section>
 
-<section class="band tint ask" id="questions"><div><h2>Good questions</h2><p class="lead">More answers are on the <a href="help/">help page</a>.</p></div><div>
-<details open><summary>How do I get Solace?</summary><p>It is in a closed test on Google Play, so for now you need an invitation. You can <a href="contact/">ask us for one</a>.</p></details>
-<details open><summary>What does a blocked caller hear?</summary><p>That is up to your carrier: usually that you are busy, or your voicemail if you have it set up. Solace never answers a call.</p></details>
-<details open><summary>Can Solace see my contacts?</summary><p>Only if you allow it. It then looks up the caller’s number on your phone. Nothing is uploaded, because Solace has no internet permission.</p></details>
-<details open><summary>I have two SIMs. Can a rule work for one of them?</summary><p>No. Android does not tell Solace which SIM a call is for, so a rule works for both.</p></details>
-<details open><summary>What if something goes wrong?</summary><p>Then the call rings. Solace is built so that a problem never costs you a wanted call.</p></details>
-<details open><summary>Is there an iPhone version?</summary><p>Not now. Solace works on Android 10 and newer.</p></details>
-</div></section>
+<section class="panel start" id="get-started" data-name="Get started"><h2>Ready in four steps</h2><!--START-->
+<div class="three"><div><img class="phone" loading="lazy" src="latest/android-14/first-launch.png" alt="The first start of Solace, asking for your region"><h3>First start</h3><p>Choose your region, then tap Turn on protection.</p></div>
+<div><img class="phone" loading="lazy" src="latest/android-14/all-types.png" alt="A list with one rule of each type"><h3>Your rules</h3><p>Tap to edit, switch off to pause, or delete.</p></div>
+<div><img class="phone" loading="lazy" src="latest/android-14/calls-of-all-types.png" alt="Blocked calls in the Activity tab"><h3>Stopped calls</h3><p>Every one is in Activity.</p></div></div>
+<details class="part" id="features"><summary>Everything Solace can do</summary><div class="in"><!--STATUS--><!--FEATURES--></div></details>
+<details id="project"><summary>Open for anyone to check</summary><div class="in"><p>All of the code is public, with the tests that every version must pass.</p><!--PROJECT--></div></details></section>
 
-<section class="band" id="project"><h2>Open for anyone to check</h2><p class="lead">All of the code is public, with the tests that every version must pass.</p><!--PROJECT--></section>
+<nav class="next" id="next" aria-label="Previous and next part"><a href="#help"></a><span class="dots" aria-hidden="true"></span><a href="#exceptions"></a></nav>
 </main>
 
-<footer class="band night"><h2>Fewer calls. The right ones.</h2><a class="button" href="#get-started">Get started</a><a class="button line" href="help/">Read the help page</a>
-<!--LINKS--></footer>
+<footer class="band night"><!--LINKS--></footer>
 <script src="site.js"></script>
-
-<script>{
-// Who calls, when, the step that decides (as numbered in the list), the result and why.
-const calls = [
-  ["+1 202 555 0123", "A number you do not know, at 02:00", 6, "block", "Blocked", "Your +1 rule works from 22:00 to 07:00."],
-  ["The same number", "Again, at 14:00", 8, "silence", "Silenced", "The rule is resting, so your choice for unknown callers decides."],
-  ["Your sister", "At 02:05", 3, "rings", "Rings", "She is on your exception list, which wins over every rule."],
-  ["A friend in New York", "A saved contact with a +1 number, at 23:00", 5, "rings", "Rings", "Rules do not apply to saved contacts, unless you want that."],
-  ["Hidden number", "At any time", 2, "block", "Blocked", "Your choice for callers who hide their number."]];
-const box = document.getElementById("callers"), answer = document.getElementById("answer"), steps = document.querySelector(".steps");
-const buttons = calls.map(([who, when, step, kind, result, why]) => {
-  const b = document.createElement("button"); b.type = "button";
-  b.innerHTML = `<b>${who}</b><span>${when}</span>`;
-  b.onclick = () => {
-    buttons.forEach(x => x.setAttribute("aria-pressed", x === b));
-    answer.hidden = false; answer.innerHTML = `<b class="${kind}">${result}</b>${why}`;
-    steps.classList.add("live");
-    [...steps.children].forEach((li, i) => { li.classList.toggle("past", i < step - 1); li.classList.toggle("hit", i === step - 1); });
-  };
-  box.append(b); return b;
-});
-buttons[0].click();
-// The stars: always in the same places, more of them on a wide screen, some with a sparkle, none behind text or the moon.
-const sky = document.getElementById("sky");
-const drawStars = () => {
-  let seed = 7; const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const area = sky.getBoundingClientRect();
-  const taken = [...document.querySelectorAll(".hero h1, .hero .lead, .hero .button, .hero small, .moon")].map(e => e.getBoundingClientRect());
-  sky.querySelector("g").innerHTML = Array.from({length: Math.min(220, 50 + innerWidth / 9)}, (_, i) => {
-    const sparkle = i % 9 === 0, x = next() * 100, y = next() ** 1.4 * 66, size = sparkle ? 5 + next() * 5 : .7 + next() * 1.1;
-    const wait = next() * 8, time = sparkle ? 2 + next() * 2 : 3 + next() * 5;
-    const left = area.left + area.width * x / 100, top = area.top + area.height * y / 100;
-    if (taken.some(r => left > r.left - 12 && left < r.right + 12 && top > r.top - 12 && top < r.bottom + 12)) return "";
-    return `<svg x="${x.toFixed(1)}%" y="${y.toFixed(1)}%" overflow="visible"><use href="#${sparkle ? "sparkle" : "dot"}" transform="scale(${size.toFixed(1)})" style="animation-delay:-${wait.toFixed(1)}s;animation-duration:${time.toFixed(1)}s"/></svg>`;
-  }).join("");
-};
-drawStars(); addEventListener("resize", drawStars);
-}</script>
+<script src="tabs.js" onerror="document.documentElement.classList.remove('js')"></script>
 </html>

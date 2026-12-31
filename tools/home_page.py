@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Makes the website: the home page, docs/site/index.html with the details filled in from the README, and the help, contact,
-privacy, security and licences pages, docs/site/page.html with the text of the files in the repository. Every page, and the
-pictures page if it is there, gets the same bar at the top and the same links at the end: docs/site/bar.html and links.html.
+"""Makes the website: the home page, docs/site/index.html with the details filled in from the README, help.html and contact.html,
+and the privacy, security and licences pages, docs/site/page.html with the text of the files in the repository. Every page, and
+the pictures page if it is there, gets the same bar at the top and the same links at the end: docs/site/bar.html and links.html.
+The old addresses of the help and contact pages lead to their part of the home page.
 
   python tools/home_page.py FOLDER      writes FOLDER/index.html, what the pages share, and a folder for each other page
 
@@ -19,7 +20,7 @@ STEPS = """<ol class="steps">
 <li><b>The number is hidden:</b> your choice for hidden numbers.</li>
 <li><b>The number is on your exception list:</b> ring, silence or block, as the exception says.</li>
 <li><b>A favourite or a contact group that always rings:</b> the call rings.</li>
-<li><b>A saved contact:</b> the call rings, unless you turned on <b>Apply rules to saved contacts</b>. To stop just one contact, see <a href="./help/#block-contact">Block a saved contact</a>.</li>
+<li><b>A saved contact:</b> the call rings, unless you turned on <b>Apply rules to saved contacts</b>. To stop just one contact, see <a href="#block-contact">Block a saved contact</a>.</li>
 <li><b>A rule matches at this time:</b> block or silence, as the rule says.</li>
 <li><b>Any other saved contact:</b> the call rings.</li>
 <li><b>Everyone else:</b> your choice for unknown callers.</li></ol>
@@ -65,7 +66,28 @@ def parts():
         "PRIVACY": to_html(section["Privacy"]),
         "START": to_html(section["Get started"].replace(note, quote(note).join(["<blockquote>\n\n", "\n</blockquote>\n"]))),
         "PROJECT": to_html(section["Project"]),
+        "HELP": topics((ROOT / "docs/site/help.html").read_text(encoding="utf-8")),
+        "CONTACT": (ROOT / "docs/site/contact.html").read_text(encoding="utf-8"),
     }
+
+
+def topics(text):
+    """Each part of the help that starts with <h2 id="..."> becomes a topic to open."""
+    text = text.replace("<h3", "<h4").replace("</h3>", "</h4>")
+    found = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>(.*?)(?=<h2 |\Z)', text, re.S)
+    return "\n".join(f'<details id="{name}"><summary><h3>{title}</h3></summary><div class="in">{body.strip()}</div></details>' for name, title, body in found)
+
+
+def moved(out, folder, names):
+    """The app, the store page and emails link to help/ and contact/. names: parts that have another name now."""
+    (out / folder).mkdir(exist_ok=True)
+    (out / folder / "index.html").write_text(f"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Solace: {folder}</title>
+<link rel="canonical" href="{SITE}#{folder}">
+<script>const names = {json.dumps(names)}, part = location.hash.slice(1); location.replace("../#" + (names[part] || part || "{folder}"))</script>
+<noscript><meta http-equiv="refresh" content="0;url=../#{folder}"></noscript>
+<p><a href="../#{folder}">Continue to Solace</a></p></html>
+""", encoding="utf-8")
 
 
 def shared(page, root, folder=""):
@@ -83,8 +105,6 @@ def other_pages(out):
     body = lambda file: '<div class="text">' + to_html(re.sub(r"^# .*\n", "", text(file)), "../") + "</div>"
     licence = f'<div class="text wide" id="solace"><h2>Licence of Solace</h2><pre>{html.escape(text("LICENSE"))}</pre></div>'
     for folder, title, about, content in (
-        ("help", "Help", "How to set up Solace, and which rules help with which unwanted calls.", text("docs/site/help.html")),
-        ("contact", "Contact us", 'Solace is made by DR Services. Write to <a href="mailto:contactdrexpo@gmail.com">contactdrexpo@gmail.com</a>, or choose what it is about.', text("docs/site/contact.html")),
         ("privacy", "Privacy policy", "What Solace saves, where it stays, and how to delete it.", body("store/PRIVACY.md")),
         ("security", "Security", "How to report a security problem in Solace privately.", body("SECURITY.md")),
         ("licences", "Licences", "The licence of Solace, and of the libraries in it.", body("THIRD_PARTY_NOTICES.md") + licence),
@@ -103,10 +123,13 @@ if __name__ == "__main__":
         if page.count(f"<!--{name}-->") != 1:
             sys.exit(f"docs/site/index.html needs one <!--{name}-->")
         page = page.replace(f"<!--{name}-->", filled)
+    page = page.replace('href="./help/#', 'href="#').replace('href="./help/"', 'href="#help"')
     (out / "index.html").write_text(shared(page, ""), encoding="utf-8")
-    for file in ("icon.png", "site.css", "site.js"):
+    for file in ("icon.png", "site.css", "site.js", "tabs.js"):
         shutil.copy(ROOT / "docs/site" / file, out)
     pictures = out / "pictures/index.html"  # made by tools/test_pages.py, which also works without the website
     if pictures.exists():
         pictures.write_text(shared(pictures.read_text(encoding="utf-8"), "../", "pictures"), encoding="utf-8")
     other_pages(out)
+    moved(out, "help", {"rules": "which-rule"})
+    moved(out, "contact", {})
