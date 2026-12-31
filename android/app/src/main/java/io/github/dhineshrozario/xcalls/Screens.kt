@@ -875,6 +875,8 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onSettings
                 }
             }
             ActionChoice(action, ring = if (exception) "Always rings, even if a rule or setting would stop the call." else null) { action = it }
+            if (action != CallAction.RING && Matcher.coversIndianServices(rule, regions.first())) Hint(
+                "This includes numbers that start with 1600 or 1601 in India. Banks and government call from them.")
             // An exception works at any time, so that "always ring" means always.
             if (!exception) {
                 TimesChoice(times, Times.entries) { times = it }

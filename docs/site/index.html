@@ -65,18 +65,18 @@
 <small>For Android 10 and newer. Now in an invitation-only test on Google Play.</small>
 </div>
 <div class="scene"><img class="phone" src="latest/android-14/show-dark.png" alt="Solace in dark mode, with protection on and two rules">
-<div class="call a"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="19" fill="#ff6b57"/><path d="m12 12 14 14M26 12 12 26" stroke="#1b1230" stroke-width="3.4" stroke-linecap="round"/></svg><span><b>Spam call, 04:30</b>Blocked. You sleep on.</span></div>
-<div class="call b"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="19" fill="#2e9d5c"/><path d="m11 20 6 6 11-13" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Mum, 04:35</b>Rings, as always.</span></div>
+<div class="call a"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="19" fill="#ff6b57"/><path d="m12 12 14 14M26 12 12 26" stroke="#1b1230" stroke-width="3.4" stroke-linecap="round"/></svg><span><b>Spam call, 14:10</b>Blocked. It never rang.</span></div>
+<div class="call b"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="19" fill="#2e9d5c"/><path d="m11 20 6 6 11-13" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>A friend, 14:15</b>Rings, as always.</span></div>
 </div></div></section>
 <ul class="band facts"><li>No account<span>Open it and start</span></li><li>No ads<span>None, anywhere</span></li><li>No tracking<span>No analytics either</span></li><li>No internet permission<span>It cannot go online</span></li><li>Encrypted<span>Readable only on your phone</span></li></ul>
 
 <section class="band"><div class="two"><div>
-<h2>Working hours there. Half past four here.</h2>
-<p class="lead">Live or travel abroad with your home SIM, and sales calls from home arrive while you sleep. Answer one by accident and you may pay for roaming too.</p>
-<p>In Solace, one rule covers it: choose the country, choose the hours, tap <b>Block</b>. Your saved contacts still ring, unless you want rules to cover them too. <sub>r2.1</sub></p>
+<h2>Quiet when you want it</h2>
+<p class="lead">Block a whole country, all day or only at certain hours.</p>
+<p>One rule is enough: choose the country, choose the hours, tap <b>Block</b>. Your saved contacts still ring, unless you want rules to cover them too. <sub>r2.1</sub></p>
 <p>Need it only on some days? Give your days and hours a name, such as Night, Work or Weekend, and use it in any rule. <a href="help/#schedules">How schedules work</a> <sub>r2.3</sub></p>
 <div class="day" role="img" aria-label="A day with a rule from 22:00 to 09:00: calls from the country are blocked at night and follow your other choices during the day"><div><span class="off" style="width:37.5%">Blocked</span><span class="on" style="width:54.2%">Your other choices decide</span><span class="off" style="width:8.3%"></span></div><p><i style="left:0;transform:none">Midnight</i><i style="left:37.5%">09:00</i><i style="left:91.7%">22:00</i></p></div>
-<p><a href="help/#roaming">Set this up step by step</a></p>
+<p><a href="help/#country">Set this up step by step</a></p>
 </div><img class="phone" loading="lazy" src="latest/android-14/country-at-night.png" alt="A new rule in Solace that blocks a whole country at certain hours"></div></section>
 
 <section class="band tint" id="rules"><h2>Five ways to say “not this call”</h2>
@@ -100,7 +100,7 @@
 </div><img class="phone" loading="lazy" src="latest/android-14/exceptions.png" alt="The Exceptions tab of Solace"></div></section>
 
 <section class="band tint" id="how-a-call-is-decided"><h2>Who is calling? See what Solace does.</h2>
-<p class="lead">Say you block +1 numbers from 22:00 to 07:00, block hidden numbers and silence unknown callers. Mum is an exception. Choose a call:</p>
+<p class="lead">Say you block +1 numbers from 22:00 to 07:00, block hidden numbers and silence unknown callers. Your sister is an exception. Choose a call:</p>
 <div class="demo"><div><div class="callers" id="callers"></div><div class="answer" id="answer" aria-live="polite" hidden></div></div>
 <div><!--STEPS--></div></div>
 <div style="margin-top:36px"><!--MATCHES--></div></section>
@@ -148,16 +148,16 @@
 <section class="band" id="project"><h2>Open for anyone to check</h2><p class="lead">All of the code is public, with the tests that every version must pass.</p><!--PROJECT--></section>
 </main>
 
-<footer class="band night"><h2>Sleep well. Solace has the phone.</h2><a class="button" href="#get-started">Get started</a><a class="button line" href="help/">Read the help page</a>
+<footer class="band night"><h2>Fewer calls. The right ones.</h2><a class="button" href="#get-started">Get started</a><a class="button line" href="help/">Read the help page</a>
 <!--LINKS--></footer>
 <script src="site.js"></script>
 
 <script>{
 // Who calls, when, the step that decides (as numbered in the list), the result and why.
 const calls = [
-  ["+1 202 555 0123", "A number you do not know, at 04:30", 6, "block", "Blocked", "Your +1 rule works from 22:00 to 07:00."],
+  ["+1 202 555 0123", "A number you do not know, at 02:00", 6, "block", "Blocked", "Your +1 rule works from 22:00 to 07:00."],
   ["The same number", "Again, at 14:00", 8, "silence", "Silenced", "The rule is resting, so your choice for unknown callers decides."],
-  ["Mum", "At 04:35", 3, "rings", "Rings", "She is on your exception list, which wins over every rule."],
+  ["Your sister", "At 02:05", 3, "rings", "Rings", "She is on your exception list, which wins over every rule."],
   ["A friend in New York", "A saved contact with a +1 number, at 23:00", 5, "rings", "Rings", "Rules do not apply to saved contacts, unless you want that."],
   ["Hidden number", "At any time", 2, "block", "Blocked", "Your choice for callers who hide their number."]];
 const box = document.getElementById("callers"), answer = document.getElementById("answer"), steps = document.querySelector(".steps");

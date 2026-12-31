@@ -183,6 +183,33 @@ object Matcher {
     }
 
     /**
+     * Whether the rule reaches numbers that start with 1600 or 1601 in India, which banks and government call from.
+     * A pattern is only tried on some of them.
+     */
+    fun coversIndianServices(rule: Rule, mainRegion: String = "44"): Boolean {
+        val countryCode = rule.region ?: mainRegion
+        if (check(rule, countryCode) != null) return false
+        return INDIAN_SERVICES.any { series ->
+            val first = series.padEnd(INDIAN_LENGTH, '0')
+            val last = series.padEnd(INDIAN_LENGTH, '9')
+            when (rule.type) {
+                RuleType.EXACT -> Numbers.normalise(rule.value, countryCode)!!.startsWith(series)
+                RuleType.RANGE -> {
+                    val from = Numbers.normalise(rule.value, countryCode)!!
+                    from.length == INDIAN_LENGTH && from <= last && Numbers.normalise(rule.end, countryCode)!! >= first
+                }
+                RuleType.PREFIX -> Numbers.prefix(rule.value, countryCode)!!.let { it.startsWith(series) || series.startsWith(it) }
+                RuleType.REGEX -> listOf(first, last, series + "123456").any { matches(rule, it, mainRegion) }
+            }
+        }
+    }
+
+    private val INDIAN_SERVICES = listOf("+911600", "+911601")
+
+    /** "+91" and 10 digits. */
+    private const val INDIAN_LENGTH = 13
+
+    /**
      * The rule that decides about this number. Exceptions come first, and among those a single number before a wider
      * one. Otherwise ring wins over block, and block over silence, so the order of the rules never matters. Rules
      * that are turned off or outside their hours or schedules never match a call, and no exception does without [useExceptions].
