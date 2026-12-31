@@ -202,16 +202,16 @@ class MatcherTest {
         assertEquals(null, Matcher.match(listOf(rule), "+919876543210", moment = Moment(MONDAY, 540)))
     }
 
-    /** The case Solace is made for: calls from India at 4 or 5 in the morning. */
+    /** A country is blocked between two times, and an exception rings all the same. */
     @Test fun aCountryIsBlockedAtNightAndAnExceptionStillRings() {
-        val india = Rule(RuleType.PREFIX, "+91", hours = Hours(at(22), at(9)))
+        val country = Rule(RuleType.PREFIX, "+91", hours = Hours(at(22), at(9)))
         val family = Rule(RuleType.EXACT, "+919876543210", action = CallAction.RING, exception = true)
-        val rules = listOf(india, family)
+        val rules = listOf(country, family)
         fun action(number: String, minute: Int) = Matcher.match(rules, number, moment = Moment(MONDAY, minute))?.action
-        assertEquals(CallAction.BLOCK, action("+919876500000", at(4, 30)))
+        assertEquals(CallAction.BLOCK, action("+919876500000", at(2)))
         assertEquals(null, action("+919876500000", at(12)))
-        assertEquals(CallAction.RING, action("+919876543210", at(4, 30)))
-        assertEquals("another country", null, action("+447700900123", at(4, 30)))
+        assertEquals(CallAction.RING, action("+919876543210", at(2)))
+        assertEquals("another country", null, action("+447700900123", at(2)))
     }
 
     @Test fun outsideItsHoursARuleLeavesTheDecisionToOthers() {

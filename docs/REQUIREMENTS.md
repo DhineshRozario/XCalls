@@ -3,16 +3,14 @@
 The one place for what Solace must do, what comes next, and what was decided and why.
 [LOW_LEVEL_DESIGN.md](LOW_LEVEL_DESIGN.md) explains how it works. V1 means release r1.0.
 
-[Main scenario](#main-scenario) · [Release plan](#release-plan) · [Requirements](#functional-requirements) ·
+[Main goal](#main-goal) · [Release plan](#release-plan) · [Requirements](#functional-requirements) ·
 [Acceptance](#user-acceptance-scenarios) · [Decisions](#decisions) · [Open decisions](#open-decisions)
 
-## Main scenario
+## Main goal
 
 Every feature is checked against this one.
 
-- A phone abroad with two SIMs, one of them roaming. Spam calls from home arrive at 4 or 5 AM, because it is already
-  morning there.
-- Answering one by accident costs roaming charges, so Solace stops the call and never answers it.
+- Calls that the user does not want never ring, at any hour. Solace stops them and never answers.
 - The people who matter still ring.
 - The caller hears what the carrier plays: usually "user busy", or voicemail if it is set up.
 
@@ -59,8 +57,8 @@ Every feature is checked against this one.
 
 ### r2.4: voicemail
 
-- [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost while roaming
-- [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about roaming cost and opens the phone's own
+- [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost
+- [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about the cost and opens the phone's own
   call-forwarding settings. Off by default
 - [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
 
@@ -240,7 +238,7 @@ The number tester uses the same order and names the step that decided the result
 - The user can block numbers that start with given digits without writing a regular expression.
 - Match prefixes directly; never expand them into a list of numbers.
 
-### ROAM-01 — Block a whole country (r2.1)
+### COUNTRY-01 — Block a whole country (r2.1)
 
 - The form for a rule or exception offers Country. The user's own regions are one tap away; others are found by name or code.
 - It saves a "starts with" rule for the calling code, so existing rules such as "+91" are also shown as a country.
@@ -430,14 +428,14 @@ The number tester uses the same order and names the step that decided the result
     rejected. Set to ring, it rings.
 14. **Edit a rule:** Given a saved rule, editing and saving it changes which numbers it matches.
     Canceling leaves it unchanged.
-15. **Quiet hours:** Given India is blocked from 22:00 to 09:00, a call from +91 at 04:30 is blocked and one at 12:00 rings.
-    A number on the exception list rings at 04:30.
+15. **Quiet hours:** Given France is blocked from 22:00 to 09:00, a call from +33 at 02:00 is blocked and one at 12:00 rings.
+    A number on the exception list rings at 02:00.
 16. **Starts with:** Given a "starts with 0845" rule in the UK region, `0845 123 4567` is blocked and
     `0846 123 4567` is not.
 17. **Widget:** Given protection is off, a touch on the widget's switch turns it on and the next matching call is blocked.
     Another touch turns it off, and that call rings.
-18. **Schedule:** Given India is blocked during Night (every day, 22:00 to 09:00) and Weekend, a call from +91 is blocked on
-    Sunday at 12:00 and rings on Monday at 12:00. Turn Weekend off, and it rings on Sunday at 12:00 but not at 04:30.
+18. **Schedule:** Given France is blocked during Night (every day, 22:00 to 09:00) and Weekend, a call from +33 is blocked on
+    Sunday at 12:00 and rings on Monday at 12:00. Turn Weekend off, and it rings on Sunday at 12:00 but not at 02:00.
 
 ## Decisions
 
@@ -452,12 +450,12 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 28 Dec 2026 | Each rule has its own action, Block or Silence. Block wins if several rules match | One setting for all rules was not enough |
 | 28 Dec 2026 | If anything goes wrong, the call rings | A missed wanted call is worse than one spam call |
 | 29 Dec 2026 | One region is the main one. Changing regions never changes what a saved rule means | No surprises in saved rules |
-| 29 Dec 2026 | Solace never answers a call | It would cost roaming charges |
+| 29 Dec 2026 | Solace never answers a call | The user decides who to talk to, and an answered call can cost money |
 | 29 Dec 2026 | No own voice note for blocked callers. The carrier's voicemail does that | An app can only play one after answering the call |
 | 29 Dec 2026 | "Always ring" is an exception list, no longer an action of a rule | One place for numbers that decide before all rules |
 | 29 Dec 2026 | Exceptions can come from contacts, favourites, contact groups and recent callers, and can be turned off as a whole | Easier than typing numbers |
 | 29 Dec 2026 | A rule cannot be for one SIM only | Android does not tell a call-blocking app which SIM a call is for |
-| 29 Dec 2026 | A country can be blocked as a whole, and a rule can work at certain hours only | The main scenario |
+| 29 Dec 2026 | A country can be blocked as a whole, and a rule can work at certain hours only | Unwanted calls often share a country, and often matter most at certain hours |
 | 29 Dec 2026 | Saved contacts ring by default. One contact is stopped with an exception, all of them with "Apply rules to saved contacts" | A rule for a country must not stop family by accident |
 | 30 Dec 2026 | Schedules have a name and are shared by rules, instead of days in each rule | One change is enough for all rules. Hours inside a rule stay, for simple cases |
 | 30 Dec 2026 | The first day of the week follows the phone, and can be changed in Settings | Calendars differ between countries |
@@ -509,6 +507,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 28 Dec 2026 | Only what a new contributor needs is in the repository. No private notes or personal details | It is public |
 | 28 Dec 2026 | A change is merged only when all checks pass, and only by the owner | |
 | 29 Dec 2026 | Test pictures are not stored in the repository. The newest go from the test run to the website | The repository stays small |
+| 31 Dec 2026 | Examples in the app, website and repository are general. No personal story behind the app is published | It is private |
 | 30 Dec 2026 | Few test jobs, similar tests together, each under 10 minutes, every check kept | Earlier limits of 6 and 7 minutes needed too many jobs |
 | 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
 | 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, security and licences. It is made from the files here | Each text exists once |
@@ -518,7 +517,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 
 | Question | Proposal | For |
 |---|---|---|
-| Voicemail while roaming | Only if the carrier confirms that it costs nothing | r2.4 |
+| Cost of voicemail | Only if the carrier confirms that it costs nothing | r2.4 |
 | Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r3.0 |
 | A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r3.0 |
 | First languages | Hindi and Tamil, then Spanish, French and Arabic | Languages |
