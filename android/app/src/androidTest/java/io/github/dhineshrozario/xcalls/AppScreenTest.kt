@@ -220,6 +220,19 @@ class AppScreenTest {
         }
     }
 
+    /** What is wrong with a text on the screen, or null. Its lines must fit, and end between words. */
+    private fun flaw(layout: TextLayoutResult): String? {
+        val text = layout.layoutInput.text.text
+        val lines = 0 until layout.lineCount
+        return when {
+            lines.any(layout::isLineEllipsized) -> "is shortened"
+            layout.getLineBottom(layout.lineCount - 1) > layout.size.height + 1 -> "is too high"
+            lines.any { layout.getLineRight(it) > layout.size.width + 1 } -> "is too wide"
+            lines.drop(1).any { layout.getLineStart(it).let { at -> text[at - 1].isLetter() && text[at].isLetter() } } -> "breaks inside a word"
+            else -> null
+        }
+    }
+
     /** All texts on the screen are complete, on a narrow phone with the largest text. */
     @Test fun nothingIsCutOffWithLargeText() {
         val now = System.currentTimeMillis()
@@ -231,6 +244,7 @@ class AppScreenTest {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) { App() }
             }
         }
+        val flaws = mutableSetOf<String>()
         for (tab in listOf("Rules", "Exceptions", "Activity")) {
             screen.onAllNodesWithText(tab)[0].performSemanticsAction(SemanticsActions.OnClick)
             screen.waitForIdle()
@@ -238,9 +252,10 @@ class AppScreenTest {
             screen.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)).fetchSemanticsNodes().forEach { node ->
                 val layouts = mutableListOf<TextLayoutResult>()
                 node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
-                layouts.forEach { assertTrue("$tab: ${it.layoutInput.text} is cut off", !it.hasVisualOverflow) }
+                layouts.forEach { layout -> flaw(layout)?.let { flaws += "$tab: ${layout.layoutInput.text} $it" } }
             }
         }
+        assertEquals(emptySet<String>(), flaws)
         // The whole width, instead of what a button beside it would leave.
         val number = screen.onNodeWithText(readable("+447700900123", "44")).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
@@ -261,14 +276,14 @@ class AppScreenTest {
     }
 
     @Test fun theUserChoosesTheButtonsAndTheLookOfAWidget() {
-        val all = WidgetButton.all(listOf(Rule(RuleType.PREFIX, "+91")), emptyList())
+        val all = WidgetButton.all(listOf(Rule(RuleType.PREFIX, "+33")), emptyList())
         var saved: WidgetChoice? = null
         screen.setContent {
             WidgetForm(WidgetKind.OVERVIEW, WidgetContent(WidgetText("Protection is on", "Your rules are in use", true), all), WidgetChoice()) { saved = it }
         }
         press("Dark")
         press("Test a number") // was chosen, so this takes it away
-        press("Rule India +91")
+        press("Rule France +33")
         keepPicture("widget-settings")
         press("Save widget")
         assertEquals(WidgetChoice(listOf("ADD_RULE", "ADD_EXCEPTION", "ACTIVITY", all.last().key), WidgetLook.DARK), saved)

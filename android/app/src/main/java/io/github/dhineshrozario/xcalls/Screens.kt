@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -63,6 +64,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.TextButton
@@ -90,7 +92,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -197,10 +201,16 @@ fun SolaceApp(
     Scaffold(
         topBar = { CenterAlignedTopAppBar(title = { Text("Solace", fontWeight = FontWeight.Bold) }) },
         bottomBar = {
-            NavigationBar {
-                Tabs.forEachIndexed { i, (label, icon) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i; search = "" },
-                        icon = { Icon(icon, contentDescription = null) }, label = { Text(label) })
+            BoxWithConstraints {
+                // Four names side by side. Larger text grows only as far as "Exceptions" stays in one piece.
+                val density = LocalDensity.current
+                val names = Density(density.density, density.fontScale.coerceAtMost(maxOf(1f, maxWidth.value / 290)))
+                NavigationBar {
+                    Tabs.forEachIndexed { i, (label, icon) ->
+                        NavigationBarItem(selected = tab == i, onClick = { tab = i; search = "" },
+                            icon = { Icon(icon, contentDescription = null) },
+                            label = { CompositionLocalProvider(LocalDensity provides names) { Text(label, letterSpacing = 0.sp, maxLines = 1) } })
+                    }
                 }
             }
         },
@@ -415,7 +425,8 @@ private fun StatusCard(state: UiState, onProtection: (Boolean) -> Unit) {
                 .fillMaxWidth().padding(16.dp, 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null)
+            // With large text there is only room for the words, which say the same.
+            if (LocalDensity.current.fontScale <= 1.3f) Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning, null)
             Text(if (on) "Protection is on" else "Protection is off", Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (on) Arrow(open)

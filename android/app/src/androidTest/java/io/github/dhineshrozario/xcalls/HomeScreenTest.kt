@@ -78,9 +78,9 @@ class HomeScreenTest {
         }
     }
 
-    private val rules = listOf(Rule(RuleType.PREFIX, "+91"), Rule(RuleType.EXACT, "07700900123", active = false))
+    private val rules = listOf(Rule(RuleType.PREFIX, "+33"), Rule(RuleType.EXACT, "07700900123", active = false))
     private val buttons = WidgetButton.all(rules, listOf(Schedule(1, "Night", DayOfWeek.entries.toSet())))
-    private val on = WidgetContent(WidgetText("Protection is on", "Last call silenced: 30 Dec, 04:12", true), buttons)
+    private val on = WidgetContent(WidgetText("Protection is on", "Last call silenced: 30 Dec, 14:12", true), buttons)
 
     @Test fun theWidgetShowsTheStateAndFitsItsSpace() {
         val off = WidgetContent(WidgetText("Protection is off", "Every call rings", false), buttons)
@@ -116,7 +116,7 @@ class HomeScreenTest {
         for (look in WidgetLook.entries) {
             val name = "chosen-${look.name.lowercase()}"
             val shown = show(name, WidgetKind.OVERVIEW, on, 330, 223, choice = WidgetChoice(chosen.map { it.key }, look))
-            assertEquals(listOf("Settings", "Turn off: Schedule Night", "Turn off: Rule India +91", "Turn on: Rule …123"),
+            assertEquals(listOf("Settings", "Turn off: Schedule Night", "Turn off: Rule France +33", "Turn on: Rule …123"),
                 shown.buttons().map { it.contentDescription.toString() })
             checkFit(name, shown)
         }
