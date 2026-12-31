@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -35,6 +36,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
@@ -56,6 +60,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 class WidgetActivity : ComponentActivity() {
     private var widgets by mutableStateOf(emptyMap<Int, WidgetKind>())
     private var editing by mutableStateOf<Int?>(null)
+
+    /** The home screen did not react to a request to add a widget. */
+    private var noAnswer by mutableStateOf(false)
+    private var leftSinceRequest = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,8 +82,9 @@ class WidgetActivity : ComponentActivity() {
             SolaceTheme(appearance.isDark()) {
                 val id = editing
                 val kind = widgets[id] ?: WidgetKind.OVERVIEW
-                if (id == null) WidgetList(widgets, canAdd = manager?.isRequestPinAppWidgetSupported == true, onEdit = { editing = it }) {
-                    manager?.requestPinAppWidget(ComponentName(this, StatusWidget.provider(it)), null, null)
+                if (id == null) {
+                    WidgetList(widgets, content, canAdd = manager?.isRequestPinAppWidgetSupported == true, onEdit = { editing = it }, onAdd = ::add)
+                    if (noAnswer) AddByHand { noAnswer = false }
                 } else WidgetForm(kind, content, remember(id) { currentChoice(id, content) }) { choice ->
                     runCatching { RuleStore(this).run { widgets = widgets + (id to choice) } }
                         .onSuccess {
@@ -89,10 +98,29 @@ class WidgetActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * The home screen then asks the user, or adds it at once. Some home screens say that they can do this and then do
+     * nothing, so Solace looks whether anything happened.
+     */
+    private fun add(kind: WidgetKind) {
+        val before = StatusWidget.all(this).keys
+        leftSinceRequest = false
+        val asked = runCatching {
+            AppWidgetManager.getInstance(this).requestPinAppWidget(ComponentName(this, StatusWidget.provider(kind)), null, null)
+        }.getOrDefault(false)
+        if (!asked) noAnswer = true
+        else window.decorView.postDelayed({
+            if (!isDestroyed && !leftSinceRequest) {
+                widgets = StatusWidget.all(this)
+                noAnswer = widgets.keys == before
+            }
+        }, 3000)
+    }
+
     /** One may have been added or removed meanwhile. */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) widgets = StatusWidget.all(this)
+        if (hasFocus) widgets = StatusWidget.all(this) else leftSinceRequest = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -118,16 +146,43 @@ private fun Page(title: String, bottom: @Composable () -> Unit = {}, content: @C
     }
 
 @Composable
-internal fun WidgetList(widgets: Map<Int, WidgetKind>, canAdd: Boolean, onEdit: (Int) -> Unit, onAdd: (WidgetKind) -> Unit) =
+internal fun WidgetList(widgets: Map<Int, WidgetKind>, content: WidgetContent, canAdd: Boolean, onEdit: (Int) -> Unit, onAdd: (WidgetKind) -> Unit) =
     Page("Home screen widgets") {
-        Heading("Your widgets")
-        if (widgets.isEmpty()) Hint("None yet.")
-        else widgets.entries.forEach { (id, kind) -> Line(kind.label, "Tap to choose its buttons and look") { onEdit(id) } }
-        if (canAdd) {
-            Heading("Add a widget")
-            WidgetKind.entries.forEach { kind -> Line(kind.label, kind.help) { onAdd(kind) } }
-        } else Hint("To add one, touch and hold an empty part of your home screen, then choose Widgets.")
+        if (widgets.isNotEmpty()) {
+            Heading("Your widgets")
+            widgets.entries.forEach { (id, kind) -> Line(kind.label, "Tap to choose its buttons and look") { onEdit(id) } }
+        }
+        Heading("Add a widget")
+        if (!canAdd) Hint(BY_HAND)
+        WidgetKind.entries.forEach { kind ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WidgetPicture(kind, content, WidgetChoice())
+                    Text(kind.label, style = MaterialTheme.typography.titleMedium)
+                    Hint(kind.help)
+                    if (canAdd) Button(onClick = { onAdd(kind) }, Modifier.semantics { contentDescription = "Add ${kind.label}" }) { Text("Add") }
+                }
+            }
+        }
     }
+
+private const val BY_HAND = "Touch and hold an empty part of your home screen, choose Widgets, then Solace. Drag the one you want to its place."
+
+@Composable
+internal fun AddByHand(onClose: () -> Unit) = AlertDialog(onClose, title = { Text("Add it from your home screen") },
+    text = { Text("Your home screen did not react. $BY_HAND") }, confirmButton = { TextButton(onClose) { Text("OK") } })
+
+/** How it will look, with the phone's real state. Its buttons do nothing here, so screen readers skip it. */
+@Composable
+private fun ColumnScope.WidgetPicture(kind: WidgetKind, content: WidgetContent, choice: WidgetChoice) {
+    val height = if (kind == WidgetKind.OVERVIEW) 200 else 80
+    val width = if (kind == WidgetKind.SWITCH) 160 else 320
+    AndroidView(::FrameLayout, Modifier.widthIn(max = width.dp).fillMaxWidth().height(height.dp).align(Alignment.CenterHorizontally)
+        .clearAndSetSemantics {}) { frame ->
+        frame.removeAllViews()
+        frame.addView(WidgetViews.of(frame.context, kind, content, choice, width, height).apply(frame.context, frame).also(::ignoreTouches))
+    }
+}
 
 @Composable
 private fun Line(title: String, help: String, onClick: () -> Unit) = Card(Modifier.fillMaxWidth()) {
@@ -145,14 +200,7 @@ internal fun WidgetForm(kind: WidgetKind, content: WidgetContent, start: WidgetC
     Page(kind.label, bottom = {
         Button(onClick = { onSave(choice) }, Modifier.fillMaxWidth().padding(16.dp)) { Text("Save widget") }
     }) {
-        val height = if (kind == WidgetKind.OVERVIEW) 200 else 80
-        val width = if (kind == WidgetKind.SWITCH) 160 else 320
-        // A picture of it. Its buttons do nothing here, so screen readers skip it.
-        AndroidView(::FrameLayout, Modifier.widthIn(max = width.dp).fillMaxWidth().height(height.dp).align(Alignment.CenterHorizontally)
-            .clearAndSetSemantics {}) { frame ->
-            frame.removeAllViews()
-            frame.addView(WidgetViews.of(frame.context, kind, content, choice, width, height).apply(frame.context, frame).also(::ignoreTouches))
-        }
+        WidgetPicture(kind, content, choice)
         Heading("Look")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WidgetLook.entries.forEach { FilterChip(look == it, { look = it }, { Text(it.label) }) }

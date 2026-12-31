@@ -24,16 +24,16 @@ Updated 31 December 2026. **Done**: built and tested. **In progress**: being wor
 | r1.0 to r2.3 | Everything in those releases | Done |
 | Closed test | r2.3 with the testers. They need to stay 14 days in a row | In progress |
 | This plan | Requirements for r2.4 to r2.6 and the website | In progress |
-| ACT-01 | Activity: numbers always fit, also with large text | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
-| ACT-02 | Activity: tap or long press for all actions, such as save contact, exception, rule | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
-| ACT-03 | Activity: days, filters and the reason | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
-| HOME-03 | Widgets without empty space, in several kinds | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
-| HOME-04 | Choose what a widget shows | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
-| UX-01 | Every screen looked at again, with large text | In progress, r2.4: large text and search are done. New order of Rules and Settings: pictures first |
+| ACT-01 | Activity: numbers always fit, also with large text | Done, r2.4: phone tests pass on Android 10 and 14. In the internal test since 31 Dec 2026 |
+| ACT-02 | Activity: tap or long press for all actions, such as save contact, exception, rule | Done, r2.4: phone tests pass on Android 10 and 14. In the internal test since 31 Dec 2026 |
+| ACT-03 | Activity: days, filters and the reason | Done, r2.4: phone tests pass on Android 10 and 14. In the internal test since 31 Dec 2026 |
+| HOME-03 | Widgets without empty space, in several kinds | Done, r2.4: phone tests pass on Android 10 and 14. In the internal test since 31 Dec 2026 |
+| HOME-04 | Choose what a widget shows | Done, r2.4: phone tests pass on Android 10 and 14. In the internal test since 31 Dec 2026 |
+| UX-01 | Every screen looked at again, with large text | In progress, r2.4: large text and search are done. New order of Rules and Settings: pictures are drawn, waits for a choice |
 | WEB-10 | Website: one page, the same menu everywhere | Done |
 | WEB-11 | Website: tabs like in the app | Done. Design B |
 | IDEA-01 to IDEA-07 | The best ideas from similar apps | To decide, r2.5 |
-| LEGAL-01 | India's rules for call-blocking apps | Confirmed. Done, r2.4. Not released |
+| LEGAL-01 | India's rules for call-blocking apps | Confirmed. Done, r2.4. In the internal test since 31 Dec 2026 |
 | LEGAL-02 | Rules in other countries | Decided: the same four limits everywhere |
 | LEGAL-03 | Google Play's rule for access to contacts | Answers for the form are drafted. Pending, with A17 |
 | A17-01 to A17-05 | Made for Android 17 | Planned, r2.7 |
@@ -58,7 +58,7 @@ unless the owner says so for that version.
 | **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | Released to testers |
 | **r2.2** | Shortcuts, widget, links to the website | Released to testers with r2.3 |
 | **r2.3** | Schedules: days and hours with a name, for any rule | Released to testers |
-| **r2.4** | A better Activity tab, widgets that can be chosen, clearer screens | Next, internal test only |
+| **r2.4** | A better Activity tab, widgets that can be chosen, clearer screens | In the internal test since 31 Dec 2026 (build 10) |
 | **r2.5** | The chosen ideas from similar apps | To decide, internal test only |
 | **r2.6** | Calls in other apps, such as WhatsApp and Messenger | A trial comes first, internal test only |
 | **r2.7** | Made for Android 17, with Google's form for access to contacts | Planned, after 1.0.0, internal test first |
@@ -394,6 +394,8 @@ The number tester uses the same order and names the step that decided the result
   - the look: as on the phone, light, dark or see-through
 - On Android 10 and 11, the choice opens when the widget is added. **Home screen widgets** in Settings changes it later, on every
   Android version.
+- **Home screen widgets** shows a picture of each kind, with an Add button. Found on a real phone with r2.4: some home screens do
+  nothing when Solace asks them to add a widget. From r2.5, Solace notices this and explains how to add it by hand.
 - Each widget has its own choices, up to eight buttons. If a chosen rule is deleted, its switch disappears from the widget.
 - It still shows no whole phone number. A rule's switch shows the contact's name, the country, the first digits of a "starts with"
   rule, or the last three digits of a number.
