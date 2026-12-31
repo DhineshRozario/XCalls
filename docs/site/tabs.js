@@ -33,13 +33,16 @@ const follow = first => {
   try { target = byId(decodeURIComponent(location.hash.slice(1))); } catch {}
   const panel = target?.closest(".panel") ?? panels[0];
   open(panel);
-  if (target && target !== panel) {
+  const behavior = first === true || calm ? "instant" : "smooth";
+  if (!target) return; // the plain address: stay where the page is
+  if (!panel.contains(target)) scrollTo({ top: 0, behavior }); // the name of the app at the top
+  else if (target !== panel) {
     for (let e = target; e !== panel; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true;
-    target.scrollIntoView({ behavior: first === true || calm ? "instant" : "smooth" });
+    target.scrollIntoView({ behavior });
   } else {
-    // To the top of the part, but only if the page was further down, or if the tabs were not in view.
-    const top = strip.parentElement.offsetTop + strip.previousElementSibling.offsetHeight - document.querySelector(".bar").offsetHeight;
-    if (scrollY > top || strip.getBoundingClientRect().top > innerHeight * .75) scrollTo({ top, behavior: "instant" });
+    // The tabs go right under the bar. Never glide back up through a long part.
+    const top = strip.parentElement.offsetTop - document.querySelector(".bar").offsetHeight;
+    scrollTo({ top, behavior: scrollY > top ? "instant" : behavior });
   }
 };
 // Every link to a part of this page, so that the browser does not jump before the part shows.
