@@ -101,6 +101,9 @@ internal const val PRIVACY_POLICY_URL = "https://dhineshrozario.github.io/solace
 internal const val LICENCES_URL = "https://dhineshrozario.github.io/solace/licences/"
 internal const val CONTACT_URL = "https://dhineshrozario.github.io/solace/contact/"
 
+/** Not ours, so it can move. Look at it before each release. */
+internal const val INDIA_REGISTER_URL = "https://trai.gov.in/preference-registration"
+
 /** From this many rules or exceptions, there is a search field. */
 private const val LONG_LIST = 10
 

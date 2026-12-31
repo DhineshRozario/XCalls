@@ -633,6 +633,28 @@ class AppScreenTest {
         assertEquals(listOf("91", "44"), state.regions)
     }
 
+    @Test fun indiasRegisterShowsOnlyWithIndiaAmongTheRegions() {
+        show()
+        screen.onNodeWithText("Settings").performClick()
+        screen.onNodeWithText("India's Do Not Disturb register").assertDoesNotExist()
+        state = state.copy(regions = listOf("44", "91"))
+        screen.onNodeWithText("India's Do Not Disturb register").performScrollTo().performClick()
+        assertEquals(listOf(INDIA_REGISTER_URL), opened)
+    }
+
+    @Test fun aRuleForAllOfIndiaSaysThatBanksAreIncluded() {
+        state = state.copy(regions = listOf("91"))
+        show(start = Start.ADD_RULE)
+        press("Starts with")
+        screen.onNodeWithText("First digits").performTextInput("+9114")
+        screen.onNodeWithText("1600 or 1601", substring = true).assertDoesNotExist()
+        press("Starts with") // already chosen, so nothing is lost
+        press("Number")
+        press("Starts with")
+        screen.onNodeWithText("First digits").performTextInput("+91")
+        screen.onNodeWithText("1600 or 1601", substring = true).assertExists()
+    }
+
     @Test fun withTwoRegionsANewRuleMustSayWhichOneItMeans() {
         state = state.copy(regions = listOf("44", "91"))
         show()

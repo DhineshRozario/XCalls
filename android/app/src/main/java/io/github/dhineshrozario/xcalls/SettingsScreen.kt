@@ -83,6 +83,11 @@ internal fun SettingsPanel(
                 }
                 Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
+            // Only for people with India among their regions. Nobody else can use it.
+            if ("91" in state.regions) Column {
+                TextButton(onClick = { runCatching { links.openUri(INDIA_REGISTER_URL) } }) { Text("India's Do Not Disturb register") }
+                Hint("For fewer advertising calls. The website of TRAI, India's phone regulator, opens in your browser.")
+            }
             TextButton(onClick = onTestNumber) { Text("Test a number") }
         }
         HorizontalDivider()

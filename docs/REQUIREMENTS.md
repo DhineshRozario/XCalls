@@ -33,7 +33,7 @@ Updated 31 December 2026. **Done**: built and tested. **In progress**: being wor
 | WEB-10 | Website: one page, the same menu everywhere | In progress |
 | WEB-11 | Website: tabs like in the app | In progress. Decided: design B |
 | IDEA-01 to IDEA-07 | The best ideas from similar apps | To decide, r2.5 |
-| LEGAL-01 | India's rules for call-blocking apps | Confirmed. In progress: the hint in r2.4, the help page with the new website |
+| LEGAL-01 | India's rules for call-blocking apps | Confirmed. In progress, r2.4: written, phone tests still to run |
 | LEGAL-02 | Rules in other countries | Decided: the same four limits everywhere |
 | LEGAL-03 | Google Play's rule for access to contacts | Answers for the form are drafted. Pending, with A17 |
 | A17-01 to A17-05 | Made for Android 17 | Planned, r2.7 |
@@ -447,7 +447,8 @@ explained on page 51), [the press note](https://www.trai.gov.in/sites/default/fi
   2. never offer a ready-made or suggested rule for numbers of these series, also not in IDEA-05;
   3. show a hint in the form when a rule that blocks or silences covers 1600 or 1601 numbers in India: banks and government
      use them. The rule can still be saved. A rule for all of India covers them too;
-  4. name the official Do Not Disturb register for 140 calls on the help page.
+  4. link to [the official Do Not Disturb register](https://trai.gov.in/preference-registration) for 140 calls. It shows in
+     Settings, only with India among the regions. The website cannot know that, so it is not there.
 
 ### LEGAL-02 — Rules in other countries
 
