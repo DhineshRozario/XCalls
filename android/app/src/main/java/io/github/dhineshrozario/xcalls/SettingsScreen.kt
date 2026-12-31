@@ -2,6 +2,7 @@
 
 package io.github.dhineshrozario.xcalls
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,6 +83,11 @@ internal fun SettingsPanel(
                 }
                 Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
+            // Only for people with India among their regions. Nobody else can use it.
+            if ("91" in state.regions) Column {
+                TextButton(onClick = { runCatching { links.openUri(INDIA_REGISTER_URL) } }) { Text("India's Do Not Disturb register") }
+                Hint("For fewer advertising calls. The website of TRAI, India's phone regulator, opens in your browser.")
+            }
             TextButton(onClick = onTestNumber) { Text("Test a number") }
         }
         HorizontalDivider()
@@ -106,6 +112,8 @@ internal fun SettingsPanel(
             SwitchRow("Update reminders", "Ask once a day when a new version is on Google Play.",
                 settings.updateReminders) { onSettings(settings.copy(updateReminders = it)) }
             Column {
+                val context = LocalContext.current
+                TextButton(onClick = { context.startActivity(Intent(context, WidgetActivity::class.java)) }) { Text("Home screen widgets") }
                 TextButton(onClick = onCheckForUpdate) { Text("Check for updates") }
                 // Opening a link throws if the phone has no browser; that must not crash the app.
                 TextButton(onClick = { runCatching { links.openUri(HELP_URL) } }) { Text("Help") }
@@ -177,8 +185,8 @@ private fun WeekStartChoice(value: DayOfWeek?, onPick: (DayOfWeek?) -> Unit) = C
 }
 
 @Composable
-internal fun Hint(text: String) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Hint(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 internal fun SwitchRow(title: String, help: String, checked: Boolean, onChange: (Boolean) -> Unit) {

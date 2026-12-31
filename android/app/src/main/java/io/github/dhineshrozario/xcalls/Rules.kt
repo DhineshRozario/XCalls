@@ -183,6 +183,33 @@ object Matcher {
     }
 
     /**
+     * Whether the rule reaches numbers that start with 1600 or 1601 in India, which banks and government call from.
+     * A pattern is only tried on some of them.
+     */
+    fun coversIndianServices(rule: Rule, mainRegion: String = "44"): Boolean {
+        val countryCode = rule.region ?: mainRegion
+        if (check(rule, countryCode) != null) return false
+        return INDIAN_SERVICES.any { series ->
+            val first = series.padEnd(INDIAN_LENGTH, '0')
+            val last = series.padEnd(INDIAN_LENGTH, '9')
+            when (rule.type) {
+                RuleType.EXACT -> Numbers.normalise(rule.value, countryCode)!!.startsWith(series)
+                RuleType.RANGE -> {
+                    val from = Numbers.normalise(rule.value, countryCode)!!
+                    from.length == INDIAN_LENGTH && from <= last && Numbers.normalise(rule.end, countryCode)!! >= first
+                }
+                RuleType.PREFIX -> Numbers.prefix(rule.value, countryCode)!!.let { it.startsWith(series) || series.startsWith(it) }
+                RuleType.REGEX -> listOf(first, last, series + "123456").any { matches(rule, it, mainRegion) }
+            }
+        }
+    }
+
+    private val INDIAN_SERVICES = listOf("+911600", "+911601")
+
+    /** "+91" and 10 digits. */
+    private const val INDIAN_LENGTH = 13
+
+    /**
      * The rule that decides about this number. Exceptions come first, and among those a single number before a wider
      * one. Otherwise ring wins over block, and block over silence, so the order of the rules never matters. Rules
      * that are turned off or outside their hours or schedules never match a call, and no exception does without [useExceptions].
@@ -205,28 +232,34 @@ object Matcher {
     private val STRONGEST = listOf(CallAction.RING, CallAction.BLOCK, CallAction.SILENCE)
 
     /**
-     * Adds a rule with this action for this number, or changes the existing one. It becomes an exception if it must
-     * always ring, or if another exception decides about the number now. It then works all day.
+     * Makes this number ring, silent or blocked, all day, with one entry of its own. That is a rule if a rule is enough.
+     * It is an exception if the number must always ring, if other entries would win over a rule at any time, or for a
+     * [savedContact], whom rules do not reach. An entry it already had moves, so there are never two.
      */
-    fun set(rules: List<Rule>, number: String, action: CallAction, countryCode: String = "44", useExceptions: Boolean = true): List<Rule> {
-        val exception = action == CallAction.RING || match(rules, number, countryCode, useExceptions)?.exception == true
-        val i = rules.indexOfFirst {
-            it.type == RuleType.EXACT && it.exception == exception && matches(it, number, countryCode)
-        }
-        return if (i < 0) rules + Rule(RuleType.EXACT, number, action = action, exception = exception)
-        else rules.mapIndexed { j, rule -> if (j == i) rule.copy(active = true, action = action, hours = null, schedules = emptySet()) else rule }
+    fun set(rules: List<Rule>, number: String, action: CallAction, countryCode: String = "44", useExceptions: Boolean = true,
+            savedContact: Boolean = false): List<Rule> {
+        fun isOwn(rule: Rule) = rule.type == RuleType.EXACT && matches(rule, number, countryCode)
+        val others = rules.filterNot(::isOwn).map { it.copy(hours = null, schedules = emptySet()) }
+        val isEnough = match(others + Rule(RuleType.EXACT, number, action = action), number, countryCode, useExceptions)?.action == action
+        val exception = action == CallAction.RING || savedContact || useExceptions && !isEnough
+        val old = rules.find { isOwn(it) && it.exception == exception } ?: rules.find(::isOwn)
+        val new = (old ?: Rule(RuleType.EXACT, number))
+            .copy(active = true, action = action, exception = exception, hours = null, schedules = emptySet())
+        return if (old == null) rules + new else rules.mapNotNull { if (it === old) new else it.takeUnless(::isOwn) }
     }
 
     /**
-     * What the user can choose with one tap for a listed call: block it if it rang, otherwise always let it ring.
-     * Null if the number is hidden, that is already so, or it needs the exception list while that is off.
+     * What the user can choose for a listed number: every action that would change something and would work.
+     * Nothing for a hidden number. Always ring needs the exception list, so not while that is off.
      */
-    fun opposite(rules: List<Rule>, call: CallEntry, countryCode: String = "44", useExceptions: Boolean = true): CallAction? {
-        if (Numbers.normalise(call.number, countryCode) == null) return null
-        val action = if (call.action == CallAction.RING) CallAction.BLOCK else CallAction.RING
-        // Without rules that only work at times. Otherwise the button would come and go with the time of day.
-        fun actionWith(list: List<Rule>) = match(list.filter { !it.timed }, call.number, countryCode, useExceptions)?.action
-        val works = actionWith(set(rules, call.number, action, countryCode, useExceptions)) == action
-        return action.takeIf { works && actionWith(rules) != action }
+    fun offers(rules: List<Rule>, number: String, countryCode: String = "44", useExceptions: Boolean = true,
+               savedContact: Boolean = false): List<CallAction> {
+        if (Numbers.normalise(number, countryCode) == null) return emptyList()
+        // Without rules that only work at times. Otherwise the choices would come and go with the time of day.
+        fun actionWith(list: List<Rule>) = match(list.filter { !it.timed && (it.exception || !savedContact) }, number, countryCode, useExceptions)
+            ?.action ?: CallAction.RING.takeIf { savedContact }
+        return CallAction.entries.filter {
+            actionWith(rules) != it && actionWith(set(rules, number, it, countryCode, useExceptions, savedContact)) == it
+        }
     }
 }

@@ -87,6 +87,22 @@ class RuleStore(private val context: Context) {
         get() = read().optLong("remindAfter", 0)
         set(v) = edit { put("remindAfter", v) }
 
+    /** What the user chose for each widget, by Android's number for it. A widget without a choice shows the first ones. */
+    var widgets: Map<Int, WidgetChoice>
+        get() = JSONObject(read().optString("widgets", "{}")).let { all ->
+            all.keys().asSequence().associate { id ->
+                val one = all.getJSONObject(id)
+                val buttons = one.getJSONArray("buttons")
+                id.toInt() to WidgetChoice((0 until buttons.length()).map(buttons::getString),
+                    WidgetLook.entries.find { it.name == one.optString("look") } ?: WidgetLook.PHONE)
+            }
+        }
+        set(v) = edit {
+            put("widgets", JSONObject(v.entries.associate { (id, choice) ->
+                id.toString() to JSONObject().put("buttons", JSONArray(choice.buttons)).put("look", choice.look.name)
+            }).toString())
+        }
+
     fun load(): List<Rule> = array("rules").map {
         val action = CallAction.entries.find { a -> a.name == it.optString("action") } ?: CallAction.BLOCK
         Rule(RuleType.valueOf(it.getString("type")), it.getString("value"), it.optString("end"),
@@ -114,13 +130,15 @@ class RuleStore(private val context: Context) {
     fun calls(): List<CallEntry> = array("calls").map {
         // Entries from before r2.0 only say whether the call was blocked.
         val action = if (it.optBoolean("blocked")) CallAction.BLOCK else action(it.optString("action"))
-        CallEntry(it.getString("number"), action, it.getLong("time"))
+        CallEntry(it.getString("number"), action, it.getLong("time"),
+            Reason.entries.find { r -> r.name == it.optString("reason") }, it.optString("by"))
     }
 
     fun log(entry: CallEntry) = saveCalls(listOf(entry) + calls().take(99))
 
     fun saveCalls(calls: List<CallEntry>) = put("calls", calls.map {
         JSONObject().put("number", it.number).put("action", it.action.name).put("time", it.time)
+            .put("reason", it.reason?.name.orEmpty()).put("by", it.by)
     })
 
     /** Deletes everything, for when the saved data can no longer be opened. */

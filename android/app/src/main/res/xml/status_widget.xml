@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Solace updates the widget itself. The hourly update is only for a role that was taken away in Android's settings. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="io.github.dhineshrozario.xcalls.WidgetActivity"
     android:description="@string/widget_description"
-    android:initialLayout="@layout/status_widget"
+    android:initialLayout="@layout/widget_preview"
     android:previewImage="@mipmap/ic_launcher"
-    android:previewLayout="@layout/status_widget"
+    android:previewLayout="@layout/widget_preview"
     android:minWidth="250dp"
     android:minHeight="110dp"
+    android:minResizeWidth="110dp"
     android:minResizeHeight="56dp"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="3600000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

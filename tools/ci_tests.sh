@@ -20,7 +20,7 @@ for part in $parts; do
     adb shell am force-stop "$home_app" # closes a message that is already there
     gradle -p android connectedDebugAndroidTest; code=$?; gradle --stop >/dev/null
     mkdir -p screenshots # made by HomeScreenTest and AppScreenTest
-    find android/app/build/outputs \( -name 'widget-*.png' -o -name update-available.png -o -name '*schedule*.png' \) -exec cp {} screenshots/ \;
+    find android/app/build/outputs \( -name 'widget-*.png' -o -name update-available.png -o -name '*schedule*.png' -o -name 'activity-*.png' -o -name 'large-text-*.png' \) -exec cp {} screenshots/ \;
   else bash tools/e2e.sh "$part"; code=$?; fi
   [ "$code" = 0 ] || { result=1; echo "FAILED  $part"; }
   [ "$code" = 3 ] && break # the emulator hangs, so the other parts cannot run

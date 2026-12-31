@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Downloads test pictures from GitHub runs and makes one page of them. Nothing goes into the repository.
 
-  python tools/test_pages.py FOLDER --main 5     the newest passed runs of main, as published on GitHub Pages
+  python tools/test_pages.py FOLDER --main 5     the newest passed runs of main
+  python tools/test_pages.py FOLDER --main 5 --until COMMIT     the same, up to this commit, as published on GitHub Pages
   python tools/test_pages.py FOLDER --pr 20 21   the newest run of these pull requests, with the app, to look at locally
   python tools/test_pages.py FOLDER              only writes the page again
 
@@ -232,11 +233,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("folder", type=pathlib.Path)
     p.add_argument("--main", type=int, default=0, metavar="COUNT")
+    p.add_argument("--until", default="", metavar="COMMIT", help="leave out newer runs, whose features are not released yet")
     p.add_argument("--pr", type=int, nargs="+", default=[])
     a = p.parse_args()
     a.folder.mkdir(parents=True, exist_ok=True)
     if a.main:
-        for r in runs("--branch", "main", "--event", "push", "--status", "success", "-L", str(a.main)):
+        found = runs("--branch", "main", "--event", "push", "--status", "success", "-L", "100" if a.until else str(a.main))
+        if a.until:
+            found = list(itertools.dropwhile(lambda r: r["headSha"] != a.until, found))
+            if not found:
+                raise SystemExit(f"No passed run of main for {a.until}")
+        for r in found[:a.main]:
             source = json.loads(gh("api", f"repos/{REPO}/commits/{r['headSha']}/pulls"))  # the run's own title can be cut off
             pr, title = (source[0]["number"], source[0]["title"]) if source else (0, r["displayTitle"])
             fetch(a.folder, pr, r["databaseId"], title, apps=False)

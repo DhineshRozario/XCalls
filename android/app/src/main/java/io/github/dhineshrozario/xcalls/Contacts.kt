@@ -43,6 +43,17 @@ object Contacts {
         }.getOrDefault(ContactCheck.FAILED)
     }
 
+    /** The name of the saved contact with this number, or null. */
+    fun name(context: Context, number: String): String? {
+        if (!allowed(context) || number.none(Char::isDigit)) return null
+        return runCatching {
+            val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+            context.contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)!!.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
     private fun isInGroup(context: Context, contact: Long, titles: Set<String>): Boolean {
         val groups = groupTitles(context)
         return context.contentResolver.query(Data.CONTENT_URI, arrayOf(GroupMembership.GROUP_ROW_ID),

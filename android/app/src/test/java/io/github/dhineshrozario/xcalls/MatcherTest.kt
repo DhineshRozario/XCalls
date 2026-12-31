@@ -149,14 +149,21 @@ class MatcherTest {
     }
 
     @Test fun activityAddsExceptionsAndLeavesTheRulesAlone() {
-        val ring = exact.copy(value = "+447700900123", action = CallAction.RING, exception = true)
-        assertEquals(listOf(exact, ring), Matcher.set(listOf(exact), "+447700900123", CallAction.RING))
-        // Blocking a number that an exception lets ring must change the exception; a rule would lose.
-        assertEquals(listOf(exact, ring.copy(action = CallAction.BLOCK)), Matcher.set(listOf(exact, ring), "+447700900123", CallAction.BLOCK))
+        val number = "+447700900123"
+        val ring = exact.copy(action = CallAction.RING, exception = true)
+        // The rule moves to the exceptions and back, so there is never one on both lists.
+        assertEquals(listOf(ring), Matcher.set(listOf(exact), number, CallAction.RING))
+        assertEquals(listOf(exact), Matcher.set(listOf(ring), number, CallAction.BLOCK))
+        assertEquals(listOf(range, ring), Matcher.set(listOf(range, exact, ring), number, CallAction.RING))
+        // A rule would lose against a wider exception, and does not reach a saved contact.
+        val wide = Rule(RuleType.PREFIX, "07700", action = CallAction.RING, exception = true)
+        assertEquals(listOf(wide, ring.copy(action = CallAction.BLOCK)), Matcher.set(listOf(wide, exact), number, CallAction.BLOCK))
+        assertEquals(listOf(ring.copy(action = CallAction.BLOCK)), Matcher.set(listOf(exact), number, CallAction.BLOCK, savedContact = true))
         // With the list off, a rule decides, and "Always ring" would do nothing.
-        assertEquals(listOf(ring, Rule(RuleType.EXACT, "+447700900123")),
-            Matcher.set(listOf(ring), "+447700900123", CallAction.BLOCK, useExceptions = false))
-        assertEquals(null, Matcher.opposite(listOf(exact), CallEntry("+447700900123", CallAction.BLOCK, 1), useExceptions = false))
+        assertEquals(listOf(wide, exact), Matcher.set(listOf(wide, exact), number, CallAction.BLOCK, useExceptions = false))
+        assertEquals(listOf(CallAction.SILENCE), Matcher.offers(listOf(exact), number, useExceptions = false))
+        // The name and the region stay.
+        assertEquals(listOf(ring.copy(name = "Asha", region = "44")), Matcher.set(listOf(exact.copy(name = "Asha", region = "44")), number, CallAction.RING))
     }
 
     @Test fun aNumberIsRecognisedOnTheListHoweverItIsWritten() {
@@ -169,16 +176,20 @@ class MatcherTest {
     @Test fun aListedCallOffersTheOppositeOnlyIfThatWouldWork() {
         val number = "08451234567"
         val block = Rule(RuleType.PREFIX, "0845")
-        fun offer(action: CallAction, rules: List<Rule>, who: String = number) = Matcher.opposite(rules, CallEntry(who, action, 1))
-        assertEquals(CallAction.BLOCK, offer(CallAction.RING, emptyList()))
-        assertEquals(CallAction.RING, offer(CallAction.BLOCK, listOf(block)))
-        assertEquals(CallAction.RING, offer(CallAction.SILENCE, emptyList()))
-        // Already so.
-        assertEquals(null, offer(CallAction.RING, listOf(block)))
-        assertEquals(null, offer(CallAction.BLOCK, Matcher.set(listOf(block), number, CallAction.RING)))
+        fun offers(rules: List<Rule>, who: String = number, saved: Boolean = false) = Matcher.offers(rules, who, savedContact = saved)
+        assertEquals(CallAction.entries.toList(), offers(emptyList()))
+        assertEquals(listOf(CallAction.RING, CallAction.SILENCE), offers(listOf(block)))
+        assertEquals(listOf(CallAction.SILENCE, CallAction.BLOCK), offers(Matcher.set(listOf(block), number, CallAction.RING)))
         // One number can still be blocked inside a wider exception.
-        assertEquals(CallAction.BLOCK, offer(CallAction.RING, listOf(block.copy(action = CallAction.RING, exception = true))))
-        assertEquals(null, offer(CallAction.BLOCK, emptyList(), "Hidden number"))
+        assertEquals(listOf(CallAction.SILENCE, CallAction.BLOCK), offers(listOf(block.copy(action = CallAction.RING, exception = true))))
+        // A saved contact rings already, whatever the rules say, and an exception can still stop them.
+        assertEquals(listOf(CallAction.SILENCE, CallAction.BLOCK), offers(listOf(block), saved = true))
+        assertEquals(listOf(CallAction.SILENCE, CallAction.BLOCK), offers(emptyList(), saved = true))
+        assertEquals(emptyList<CallAction>(), offers(emptyList(), "Hidden number"))
+        // Every offer does what it says.
+        for (saved in listOf(false, true)) for (rules in listOf(emptyList(), listOf(block), listOf(block.copy(exception = true))))
+            for (action in offers(rules, saved = saved))
+                assertFalse(action in offers(Matcher.set(rules, number, action, savedContact = saved), saved = saved))
     }
 
     private fun at(hour: Int, minute: Int = 0) = hour * 60 + minute
@@ -286,10 +297,9 @@ class MatcherTest {
         val number = "08451234567"
         val now = Moment.now().minute
         fun aroundNow(rule: Rule) = rule.copy(hours = Hours((now + 1430) % 1440, (now + 10) % 1440))
-        val rang = CallEntry(number, CallAction.RING, 1)
-        assertEquals(CallAction.BLOCK, Matcher.opposite(listOf(aroundNow(Rule(RuleType.PREFIX, "0845"))), rang))
+        assertTrue(CallAction.BLOCK in Matcher.offers(listOf(aroundNow(Rule(RuleType.PREFIX, "0845"))), number))
         val exact = Rule(RuleType.EXACT, number)
-        assertEquals(CallAction.BLOCK, Matcher.opposite(listOf(aroundNow(exact)), rang))
+        assertTrue(CallAction.BLOCK in Matcher.offers(listOf(aroundNow(exact)), number))
         assertEquals(listOf(exact), Matcher.set(listOf(aroundNow(exact)), number, CallAction.BLOCK))
         assertEquals(listOf(exact), Matcher.set(listOf(exact.copy(schedules = setOf(1))), number, CallAction.BLOCK))
     }
@@ -299,5 +309,23 @@ class MatcherTest {
         assertEquals("1", Rule(RuleType.PREFIX, "+1").country)
         listOf(Rule(RuleType.PREFIX, "+9198"), Rule(RuleType.PREFIX, "0845"), Rule(RuleType.EXACT, "+91"), Rule(RuleType.REGEX, "+91"))
             .forEach { assertEquals(null, it.country) }
+    }
+
+    @Test fun rulesThatReachIndianBanksAndGovernmentAreRecognised() {
+        fun covers(type: RuleType, value: String, end: String = "", main: String = "91") =
+            Matcher.coversIndianServices(Rule(type, value, end), main)
+        assertTrue("all of India", covers(RuleType.PREFIX, "+91", main = "44"))
+        assertTrue(covers(RuleType.PREFIX, "+911600"))
+        assertTrue(covers(RuleType.PREFIX, "+91160"))
+        assertTrue(covers(RuleType.PREFIX, "+9116012"))
+        assertTrue("written without the country", covers(RuleType.EXACT, "1600123456"))
+        assertTrue(covers(RuleType.RANGE, "1500000000", "1700000000"))
+        assertTrue(covers(RuleType.REGEX, "\\+91.*"))
+        assertFalse("advertising", covers(RuleType.PREFIX, "+91140"))
+        assertFalse(covers(RuleType.PREFIX, "+911602"))
+        assertFalse(covers(RuleType.EXACT, "9876543210"))
+        assertFalse(covers(RuleType.RANGE, "1602000000", "1700000000"))
+        assertFalse("another country", covers(RuleType.EXACT, "1600123456", main = "44"))
+        assertFalse("nothing typed yet", covers(RuleType.PREFIX, ""))
     }
 }

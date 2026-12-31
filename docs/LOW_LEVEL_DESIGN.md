@@ -12,16 +12,9 @@ Not in scope: SMS, VoIP calls (WhatsApp, Teams and similar), online spam lists, 
 ## 2. Architecture
 There is no server. Solace is a native app with on-device storage.
 
-```mermaid
-flowchart LR
-  subgraph Android
-    UI[MainActivity + Compose screens] <--> Store[(SharedPreferences: rules)]
-    Telecom[Android Telecom] -->|onScreenCall| Svc[BlockerService]
-    Svc --> Matcher
-    Svc <--> Store
-    UI --> Matcher
-  end
-```
+- **The screens** (`MainActivity` with Compose) read and save the rules in `RuleStore`, and ask `Matcher` about a typed number.
+- **A call:** Android Telecom asks `BlockerService`, which reads `RuleStore`, asks `Matcher` and answers.
+- **`RuleStore`** keeps everything in one encrypted text in `SharedPreferences`.
 
 | | |
 |---|---|
@@ -55,29 +48,18 @@ flowchart LR
 | `Theme.kt` | Light and dark colour schemes, and which one applies |
 
 ### 3.2 Classes
-```mermaid
-classDiagram
-  class Rule { RuleType type; String value; String end; Boolean active; CallAction action; Boolean exception; String name; Hours hours; Set~Int~ schedules }
-  class Schedule { Int id; String name; Set~DayOfWeek~ days; Hours hours; Boolean active }
-  class CallEntry { String number; CallAction action; Long time }
-  class AppSettings { protection; unknownCallers; hiddenNumbers; schedules; unknownSchedules; hiddenSchedules; rulesApplyToContacts; useExceptions; favouritesRing; keepHistory; updateReminders }
-  class Decision { CallAction action; Reason reason; Rule? rule }
-  class Decider { decide(number, rules, cc, settings, isContact) Decision }
-  class Numbers { normalise(raw, cc) String?; national(n, cc) String? }
-  class Matcher { validate(rule, cc) String?; matches(rule, number, cc) Boolean; match(rules, number, cc) Rule? }
-  class RuleStore { regions; settings; remindAfter; load(); save(rules); calls(); log(entry); saveCalls(list) }
-  class BlockerService { onScreenCall(details) }
-  class MainActivity { UiState state; refresh(); changeProtection(on); changeSettings(settings) }
-  BlockerService --> RuleStore
-  BlockerService --> Decider
-  MainActivity --> Decider : number tester
-  Decider --> Matcher
-  MainActivity --> RuleStore
-  Matcher --> Rule
-  Matcher --> Schedule
-  Matcher --> Numbers
-  RuleStore --> CallEntry
-```
+| Class | Holds or does | Uses |
+|---|---|---|
+| `Rule` | Type, value, end, active, action, region, exception, name, hours, schedules | |
+| `Schedule` | Id, name, days, hours, active | |
+| `CallEntry` | Number, action, time, and what decided | |
+| `AppSettings` | Protection, unknown callers, hidden numbers, schedules, contacts, exceptions, favourites, history, reminders | |
+| `Numbers` | `normalise`: a number with its country code. `national`: how it is dialled at home | |
+| `Matcher` | `validate` a rule, `matches` one rule, `match`: the rule that decides | `Rule`, `Schedule`, `Numbers` |
+| `Decider` | `decide`: ring, silence or block, with the reason, as a `Decision` | `Matcher`, `AppSettings` |
+| `RuleStore` | Loads and saves rules, settings, regions and checked calls | `Rule`, `AppSettings`, `CallEntry` |
+| `BlockerService` | `onScreenCall`: answers Android for each call | `RuleStore`, `Decider` |
+| `MainActivity` | `UiState` and every change made on the screens | `RuleStore`, `Decider` for the number test |
 
 ### 3.3 Permissions and role
 | Item | Why | Required |
@@ -99,25 +81,11 @@ shown as off (`AppSettings.limitedTo`), but the saved choice stays (`AppSettings
 once access is back.
 
 ### 3.4 Incoming call sequence
-```mermaid
-sequenceDiagram
-  participant C as Caller
-  participant T as Android Telecom
-  participant S as BlockerService
-  participant R as RuleStore
-  participant D as Decider
-  C->>T: incoming call
-  T->>S: onScreenCall(details)
-  alt direction is not incoming
-    S->>T: allow
-  else incoming
-    S->>R: load(), main region and settings
-    S->>D: decide(number, rules, settings, contact lookup)
-    D-->>S: ring, silence or block (ring on any error)
-    S->>T: respondToCall(allow, silence, or reject)
-    S->>R: log(number, action, time) if history is on
-  end
-```
+1. Android Telecom calls `onScreenCall` in `BlockerService`. If the call is not incoming, the service allows it and stops here.
+2. The service loads the rules, main region and settings from `RuleStore`.
+3. It asks `Decider` to ring, silence or block. Any error means ring.
+4. It answers Android with `respondToCall`.
+5. It writes the call to the history in `RuleStore`, if history is on.
 The service answers before it writes the log, so storage cannot delay the decision. Android allows
 a few seconds for a response. Any error lets the call through.
 
@@ -279,7 +247,7 @@ about the app; run the job again.
 | Workflow | Trigger | Output |
 |---|---|---|
 | `android.yml` | Pull requests and `main` with Android changes, or manual | Unit tests, debug APK, unsigned release bundle, emulator tests, screenshots on branch `ci-screenshots` |
-| `pages.yml` | A passed build of `main`, or a change of the README or the website there | The website: every page from `docs/site`, the README and the policy files, made by `tools/home_page.py`, which also gives them all the same bar, links and styles (`bar.html`, `links.html`, `site.css`, `site.js`), and `/pictures/` with the pictures of the newest five runs, made by `tools/test_pages.py` with one section per topic and both Android versions side by side. A new picture needs a title and a sentence in `TOPICS` there. The list of runs loads live from GitHub; the pictures go from the runs to GitHub Pages, not into the repository |
+| `pages.yml` | A passed build of `main`, or a change of the README or the website there | The website: every page from `docs/site`, the README and the policy files, made by `tools/home_page.py`, which also gives them all the same bar, links and styles (`bar.html`, `links.html`, `site.css`, `site.js`), and `/pictures/` with the pictures of five runs up to the version that testers have (`RELEASED` in the workflow), made by `tools/test_pages.py` with one section per topic and both Android versions side by side. A new picture needs a title and a sentence in `TOPICS` there. The list of runs loads live from GitHub; the pictures go from the runs to GitHub Pages, not into the repository |
 | `release.yml` | Android `rX.Y` tag or manual dispatch | Signed `.aab` for manual Play upload. Needs signing secrets |
 
 Google Play may require a declaration to justify

@@ -5,5 +5,10 @@
     <string name="shortcut_add_exception">Add exception</string>
     <string name="shortcut_test_number">Test a number</string>
     <string name="shortcut_activity">Activity</string>
-    <string name="widget_description">Turn protection on or off, see when a call was last stopped, and add a rule</string>
+    <string name="widget_overview">Solace overview</string>
+    <string name="widget_description">The protection switch, the last stopped call, and buttons you choose</string>
+    <string name="widget_switch">Protection switch</string>
+    <string name="widget_switch_description">Turn protection on or off</string>
+    <string name="widget_actions">Solace buttons</string>
+    <string name="widget_actions_description">Buttons you choose: add a rule, test a number, or switch a schedule or rule</string>
 </resources>

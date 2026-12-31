@@ -3,8 +3,8 @@
 The one place for what Solace must do, what comes next, and what was decided and why.
 [LOW_LEVEL_DESIGN.md](LOW_LEVEL_DESIGN.md) explains how it works. V1 means release r1.0.
 
-[Main goal](#main-goal) · [Release plan](#release-plan) · [Requirements](#functional-requirements) ·
-[Acceptance](#user-acceptance-scenarios) · [Decisions](#decisions) · [Open decisions](#open-decisions)
+[Main goal](#main-goal) · [Status](#status) · [Release plan](#release-plan) · [Requirements](#functional-requirements) ·
+[Acceptance](#user-acceptance-scenarios) · [Ideas](#ideas-from-similar-apps) · [Decisions](#decisions) · [Open decisions](#open-decisions)
 
 ## Main goal
 
@@ -14,20 +14,59 @@ Every feature is checked against this one.
 - The people who matter still ring.
 - The caller hears what the carrier plays: usually "user busy", or voicemail if it is set up.
 
+## Status
+
+Updated 31 December 2026. **Done**: built and tested. **In progress**: being worked on now. **Pending**: agreed, not started.
+**To decide**: waits for the owner. **Later**: no date.
+
+| Item | What | Status |
+|---|---|---|
+| r1.0 to r2.3 | Everything in those releases | Done |
+| Closed test | r2.3 with the testers. They need to stay 14 days in a row | In progress |
+| This plan | Requirements for r2.4 to r2.6 and the website | In progress |
+| ACT-01 | Activity: numbers always fit, also with large text | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| ACT-02 | Activity: tap or long press for all actions, such as save contact, exception, rule | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| ACT-03 | Activity: days, filters and the reason | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| HOME-03 | Widgets without empty space, in several kinds | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| HOME-04 | Choose what a widget shows | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
+| UX-01 | Every screen looked at again, with large text | In progress, r2.4: large text and search are done. New order of Rules and Settings: pictures first |
+| WEB-10 | Website: one page, the same menu everywhere | Done |
+| WEB-11 | Website: tabs like in the app | Done. Design B |
+| IDEA-01 to IDEA-07 | The best ideas from similar apps | To decide, r2.5 |
+| LEGAL-01 | India's rules for call-blocking apps | Confirmed. Done, r2.4. Not released |
+| LEGAL-02 | Rules in other countries | Decided: the same four limits everywhere |
+| LEGAL-03 | Google Play's rule for access to contacts | Answers for the form are drafted. Pending, with A17 |
+| A17-01 to A17-05 | Made for Android 17 | Planned, r2.7 |
+| APPTRIAL-01 to 05 | Trial: calls in WhatsApp and other apps | To decide, r2.6 |
+| APP-01 to APP-05 | Calls in other apps | Waits for the trial |
+| BACKUP-01 to 03 | Backup to the user's Google account | Pending, r3.0 |
+| 1.0.0 | First official release | Pending, not before 12 January 2027 |
+| LANG, WORLD | More languages and countries | Order decided, work comes later |
+| VOICE-01 to 03 | Voicemail | Later |
+| iPhone, VIDEO-01, SPEED-04 | iPhone app, video, older update test | Later |
+
 ## Release plan
+
+New versions go only to the internal test, so that the owner can try them. Nothing goes to other testers or to production
+unless the owner says so for that version.
+
 
 | Release | Contents | State |
 |---|---|---|
 | **r1.0** | Block a number, a range or a pattern. Activity and number test | Released to testers |
 | **r2.0** | Settings, silence or block per rule, "starts with", unknown and hidden callers, regions, encryption, notifications, update reminder | Released to testers |
 | **r2.1** | Exceptions, country rules, certain hours, light or dark, collapsible sections, help page | Released to testers |
-| **r2.2** | Shortcuts, widget, links to the website | In the internal test |
-| **r2.3** | Schedules: days and hours with a name, for any rule | Next, for testers |
-| **r2.4** | Voicemail for blocked callers | Planned, for testers |
-| **r3.0** | Optional backup to the user's own Google account | Planned, for testers |
+| **r2.2** | Shortcuts, widget, links to the website | Released to testers with r2.3 |
+| **r2.3** | Schedules: days and hours with a name, for any rule | Released to testers |
+| **r2.4** | A better Activity tab, widgets that can be chosen, clearer screens | Next, internal test only |
+| **r2.5** | The chosen ideas from similar apps | To decide, internal test only |
+| **r2.6** | Calls in other apps, such as WhatsApp and Messenger | A trial comes first, internal test only |
+| **r2.7** | Made for Android 17, with Google's form for access to contacts | Planned, after 1.0.0, internal test first |
+| **r3.0** | Optional backup to the user's own Google account | Planned, internal test only |
 | **1.0.0** | The first official release: the newest version that testers have approved when Google opens production | Production |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
 | **iPhone** | The same features, as far as iOS allows them | Later, no date |
+| **Voicemail** | Voicemail for blocked callers | Later, no date |
 
 ### r2.2: for testers
 
@@ -53,14 +92,34 @@ Every feature is checked against this one.
 
 - [x] TIME-02: schedules with days, hours and a switch, for rules, unknown callers and hidden numbers
 - [x] TIME-03: the number test answers for any day and time
-- [ ] Tried on a real phone, then used by testers for some days
+- [x] Tried on a real phone
+- [ ] Used by testers for some days
 
-### r2.4: voicemail
+### r2.6: calls in other apps
 
-- [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost
-- [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about the cost and opens the phone's own
-  call-forwarding settings. Off by default
-- [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
+Not started. Nothing is built for release before the trial has answers. What is possible, and why, is in [APP-01](#app-01--calls-in-other-apps-planned).
+
+Step 1, trial on real phones, with a test version that is not published:
+
+- [ ] APPTRIAL-01: does pressing the app's own Decline button from Solace end the call, on Android 10 and on the newest
+  Android, with the screen on, off and locked
+- [ ] APPTRIAL-02: how long the phone rings before that
+- [ ] APPTRIAL-03: what the notification says about the caller: a saved contact, a number that is not saved, a group call, a
+  video call
+- [ ] APPTRIAL-04: the same for WhatsApp, WhatsApp Business, Messenger, Telegram, Signal and Viber. The result is a list of apps
+  that work
+- [ ] APPTRIAL-05: can a single call be silenced without muting the whole phone
+- [ ] Decision: go on, only for the apps that work, or stop
+
+Step 2, the feature:
+
+- [ ] APP-01 to APP-05
+- [ ] A small test app that shows call notifications like these apps do, for the automatic tests on Android 10 and 14
+
+Step 3, before it goes to anyone:
+
+- [ ] Privacy policy, store answers, store description and help page say what notification access is used for
+- [ ] The current Google Play rules for notification access are checked again
 
 ### r3.0: backup
 
@@ -73,7 +132,9 @@ Every feature is checked against this one.
 
 - [ ] LANG-01: all texts in resource files, with correct plurals
 - [ ] LANG-02: follow the phone's language, or choose another one for Solace
-- [ ] LANG-03: first languages, each checked by a native speaker, above all the warnings about missed calls
+- [ ] LANG-03: Hindi, Spanish, Brazilian Portuguese, Indonesian and Tamil, in this order. Each is checked by a native
+  speaker, above all the warnings about missed calls. Without one, that language waits and the next one goes first
+- [ ] LANG-05: then Arabic, French, Vietnamese and Telugu, in an order that follows where Solace is really installed by then
 - [ ] LANG-04: right-to-left layout. Phone numbers and patterns stay left to right
 - [ ] WORLD-01: number rules of more countries, such as Russia, Mexico and Brazil
 - [ ] WORLD-02: store page and privacy policy in those languages
@@ -82,6 +143,11 @@ Every feature is checked against this one.
 
 - [ ] iPhone: finish the code on the branch `archive/ios-r2`. iOS cannot silence a single number for an app, and wants every
   blocked number listed in advance
+- [ ] Voicemail for blocked callers, not before the owner asks for it again:
+  - [ ] VOICE-01: trial on real SIMs: does a call that Solace blocks reach the carrier's voicemail, and what does it cost
+  - [ ] VOICE-02: "Voicemail for blocked callers" in Settings explains it, warns about the cost and opens the phone's own
+    call-forwarding settings. Off by default
+  - [ ] VOICE-03: "Call back" and "Open voicemail" on a blocked call in Activity
 - [ ] VIDEO-01: a short product video and a guide, with sample numbers only
 - [ ] SPEED-04: remove the test that updates from r1.0, once nobody uses r1.0
 
@@ -275,6 +341,219 @@ The number tester uses the same order and names the step that decided the result
 
 - If the time makes a difference, the number test can answer for any day and time, not only for now.
 
+### ACT-01 — Activity: numbers always fit (r2.4)
+
+- Why: the **Always ring** button is on the same line as the number and takes its room. With large text, the number breaks or
+  is cut off.
+- The number, or the contact's name, has the whole width of the card. Below it: blocked, silenced or allowed, then when, and
+  how often. No button is beside the number.
+- Numbers are written with spaces, as is usual in their country, so they are easier to read.
+- At 200% text size, on a narrow phone, a number with 15 digits is complete: it may use two lines, but is never cut off.
+- "Just now" instead of "0 minutes ago".
+- A test takes pictures at normal and at the largest text size.
+
+### ACT-02 — Activity: actions for a caller (r2.4)
+
+- A tap or a long press on a caller opens the same sheet. A long press alone would be hard to find, and hard with a screen reader.
+- The sheet shows the full number, every call with its time, and only the actions that make sense for this caller:
+  - **Save as contact**: opens the phone's own contacts app with the number filled in, for a new or an existing contact. It
+    needs no permission
+  - **Always ring**: moves the number to the exceptions
+  - **Block** or **Silence**: makes a rule for the number, or an exception where a rule would not be enough: inside a stronger
+    rule or a wider exception, and for a saved contact
+  - **More rules**: opens the rule form with the number filled in, to choose starts with, country or schedule first
+  - **Call back**: opens the phone app with the number. Solace does not call by itself
+  - **Copy number** and **Remove from Activity**
+- If the number already is a rule or an exception, the sheet says so and offers to change it. Moving from one to the other never
+  leaves both behind. Every change offers **Undo**.
+- A hidden caller has no number, so only the choice for hidden numbers is offered.
+
+### ACT-03 — Activity: find and understand calls (r2.4)
+
+- Calls are listed under Today, Yesterday and the date. Filters: All, Blocked, Silenced, Allowed.
+- Each call says why: the rule, exception or setting that decided. Calls saved by older versions show no reason.
+- With Contacts access, saved contacts show their name.
+- **Clear history** moves into a menu, so that it is not touched by accident, and asks first.
+
+### HOME-03 — Widgets without empty space (r2.4)
+
+- Why: the widget asks for two rows. On many phones two rows are nearly twice as high as its content, and the rest is empty.
+- The content fills the space the home screen gives: larger buttons, or more of them, never an empty border. Checked with home
+  screens of 4x5, 4x6 and 5x5.
+- Three kinds, each with its own preview:
+  - **Switch**: small, only the protection switch and its state
+  - **Actions**: one row of buttons, chosen by the user
+  - **Overview**: the switch, the last stopped call and buttons
+- A widget that is already on a home screen keeps working after the update.
+
+### HOME-04 — Choose what a widget shows (r2.4)
+
+- When adding a widget, and later with a long press on it (Android 12 and newer), the user chooses:
+  - the buttons, from Add rule, Add exception, Test a number, Activity, Settings
+  - switches for a rule or schedule, such as "Night"
+  - the look: as on the phone, light, dark or see-through
+- On Android 10 and 11, the choice opens when the widget is added. **Home screen widgets** in Settings changes it later, on every
+  Android version.
+- Each widget has its own choices, up to eight buttons. If a chosen rule is deleted, its switch disappears from the widget.
+- It still shows no whole phone number. A rule's switch shows the contact's name, the country, the first digits of a "starts with"
+  rule, or the last three digits of a number.
+
+### UX-01 — Every screen looked at again (r2.4)
+
+- Each screen gets pictures at normal and largest text size, on a small and a large phone. What is cut off or crowded is fixed.
+- **Rules** is the longest screen: protection, notices, rules, other callers and schedules. Proposal: rules first, and schedules
+  and other callers as one line each that opens its own screen.
+- **Settings** is one long list. Proposal: short groups that open their own screen, with the most used ones on top.
+- With more than ten rules or exceptions, a search field appears.
+- For larger changes, the owner sees pictures of the choices before anything is built.
+
+### WEB-10 — One website, one kind of menu
+
+- Why: Rules, Features and Privacy scroll on the home page, but Help, Contact and Screens open another page. The same menu does
+  two different things.
+- Proposal: one page. Help, Contact and Screens become parts of it, and every link in the menu moves to a part of this page.
+- The addresses `help/`, `help/#schedules`, `contact/` and the others keep working and lead to the right part. Solace itself and
+  emails that were already sent use them.
+- The privacy policy, security page and licences stay pages of their own, linked at the end only. Google Play needs the address of
+  the privacy policy.
+- Text and pictures of a feature that is only in the internal test do not appear on the website until others can get it. The
+  pictures stay at the version that testers have. Text for a new feature waits until that version goes to them.
+
+### WEB-11 — Tabs like in the app
+
+- The page looks and works like the app: tabs for Rules, Exceptions, Activity, Settings, Privacy and Help. A touch on a tab, a
+  swipe or the arrow at the end shows the next part, without loading another page.
+- Help is there once, as a tab. The bar at the top has only the name, Contact and Get started.
+- In Rules, buttons for the five kinds of rule change the picture and the text next to it.
+- Every tab has its own address, so a link can open it. Old addresses such as `help/#schedules` lead to the right tab and part.
+- It works with a keyboard and a screen reader, without animations if the visitor's device asks for that. If scripts are off, all
+  parts are shown below each other.
+- Examples are general. No personal story behind the app is published.
+
+### LEGAL-01 — India's rules for call-blocking apps (confirmed, before 1.0.0)
+
+Read in the official texts of the regulator, TRAI, on 31 December 2026:
+[the regulation of 18 September 2026](https://www.trai.gov.in/sites/default/files/2026-09/Regulation_18092026.pdf) (34A on page 12,
+explained on page 51), [the press note](https://www.trai.gov.in/sites/default/files/2026-09/PR_No119of2026.pdf) (point x), and
+[the clarification of 10 July 2026](https://www.trai.gov.in/sites/default/files/2026-07/PR_No91of2026.pdf).
+
+- Rule 34A is for apps that let users **report spam**. They may not tag, block or filter calls from the series 140 (advertising),
+  1600 (banks, finance and government) and 1601 (service calls of others), and must pass reports on to the operators.
+- The same rule leaves everyone free to filter or block any call on their own phone for themselves, if it does not affect others.
+- Solace has no spam reports, labels or shared lists, and only the user's own rules decide. So Solace as it is seems to fit.
+  This is our reading, not legal advice.
+- Confirmed on 31 December 2026:
+  1. never add spam reports, labels or shared lists;
+  2. never offer a ready-made or suggested rule for numbers of these series, also not in IDEA-05;
+  3. show a hint in the form when a rule that blocks or silences covers 1600 or 1601 numbers in India: banks and government
+     use them. The rule can still be saved. A rule for all of India covers them too;
+  4. link to [the official Do Not Disturb register](https://trai.gov.in/preference-registration) for 140 calls. It shows in
+     Settings, only with India among the regions. The website cannot know that, so it is not there.
+
+### LEGAL-02 — Rules in other countries
+
+What we found on 31 December 2026. It is not a complete legal check of every country, and not legal advice.
+
+| Where | What we found | For Solace |
+|---|---|---|
+| United States, Canada, United Kingdom, Australia | The regulators themselves name call-blocking apps as a choice for consumers. Duties to block, and to let emergency calls through, are for phone companies | Fits |
+| European Union | Privacy law decides. France's authority says it does not apply to the software if the user alone decides and [the maker cannot reach the data](https://cnil.fr/sites/cnil/files/2025-05/recommendation-mobiles-app.pdf) | Fits, as long as nothing leaves the phone. A backup (r3.0) needs a new look |
+| Turkey, Kazakhstan | In 2018 they blocked apps that showed how other people had saved a number | Fits: Solace never uploads or shares contacts |
+| South Africa | The regulator looked into a caller name app that collects contacts | Fits, for the same reason |
+| Brazil | New rules make phone companies check who is calling. We found none for apps like Solace | Look again before Portuguese |
+| Indonesia, Saudi Arabia, United Arab Emirates and others | No rule for call-blocking apps found. That does not prove that there is none | Look again before the language of that country |
+
+Decided: one app for all countries, with four limits that also cover the strictest rules found:
+
+1. No spam reports, labels, caller names from others, or shared lists.
+2. Contacts, calls and rules never leave the phone. The backup of r3.0 goes only to the user's own account, encrypted.
+3. Only the user's own rules block. Nothing is blocked from the start, and suggestions never name official or emergency numbers.
+4. If something is not certain, the call rings. Still to check: calls back from an emergency service, with a hint on the help page.
+
+### LEGAL-03 — Google Play's rule for access to contacts
+
+- [Google Play limits access to all contacts](https://support.google.com/googleplay/android-developer/answer/16935362) for apps made for
+  Android 17 or newer. They must explain in Play Console why Android's contact picker is not enough. The rule starts on 27 January 2027.
+- Google names call blocking that has to know all saved contacts as an example of an allowed use. That is what Solace does.
+- Solace is made for Android 16 today. The declaration is due when it moves to Android 17, or earlier if Play Console asks for it.
+- An exception for one person can use the picker, without access to all contacts. Solace does that already.
+- Draft for the form. Category: **Call Screening**. Why the picker is not enough: "Solace is a call blocker. Saved contacts ring,
+  and rules skip them unless the user wants otherwise. When a call arrives, the app must check at once whether the number belongs
+  to any saved contact, contact group or favourite, also to one added later. The picker shares only the people chosen at that
+  moment. Contacts are read on the phone only, are never stored elsewhere or shared, and the app has no internet permission. The
+  permission is optional."
+- If Play Console shows the form earlier, it can be sent earlier. It does not need a new version.
+
+### A17 — Made for Android 17 (planned, r2.7)
+
+Solace made for Android 16 already runs on newer phones, so this is not urgent. Google Play asks for Android 16 today and has not
+announced a date for 17. If it follows other years, that would be the end of August 2027. That date is our guess.
+
+When: after 1.0.0, so that a new review does not meet the first one. Then there are still months left.
+
+- [ ] A17-01: build with the tools for Android 17 and set it as the target. First check that they are final, not a preview
+- [ ] A17-02: phone tests also on Android 17, in the same few jobs, each under 10 minutes
+- [ ] A17-03: the form for contacts (LEGAL-03) is sent and accepted **before** such a version goes to anyone
+- [ ] A17-04: try Android's new contact picker for exceptions. It exists only on Android 17 and newer, so older phones keep today's
+- [ ] A17-05: go through the changes below on a real phone or emulator
+
+| [What changes for apps made for 17](https://developer.android.com/about/versions/17/behavior-changes-17) | For Solace, from a first look at the code |
+|---|---|
+| Widgets with large pictures are refused | The widgets use no pictures of that kind. Test all sizes |
+| On tablets and foldables, an app can no longer refuse other sizes or turning | Solace never did. Test the layout on a wide screen |
+| Stricter questions to the contacts list without contacts access | Look at each one, with access allowed and refused |
+| Stricter rules for opening screens from the background | Solace does this only from its notification, shortcuts and widgets. Test each |
+
+### APP-01 — Calls in other apps (planned)
+
+Android asks Solace only about normal phone calls. Its own code skips the check for calls that apps such as WhatsApp handle
+themselves, so rules cannot reach them. The ways that are left:
+
+| Way | Result |
+|---|---|
+| The check Android offers to call-blocking apps | Not possible. Android skips it for these calls, on Android 10 as well as in the newest code |
+| Remove the app's call notification | Not possible. Android does not let another app remove a notification that is marked as ongoing |
+| **Notification access:** see the call notification and press the app's own Decline button | Possible in principle, to be proven in the trial. Other apps say they do it for WhatsApp |
+| Accessibility access: read the screen and tap Decline | Not chosen. It can read the whole screen and is meant for people with disabilities |
+| The app's own setting, such as **Silence unknown callers** in WhatsApp | Works today without Solace. The help page and the setup should mention it first |
+
+Requirements:
+
+- Off by default. The user turns it on for each app, and only then does Solace explain and ask for notification access.
+- For each app: ring or block, everyone or only callers who are not saved contacts, always or during schedules (TIME-02).
+- Only an incoming call is declined. Never an outgoing or a running call, never a call of the phone app itself, never a message.
+- If the notification has no clear Decline button, or anything else fails, the call rings. Solace never answers.
+- The protection switch and "Use exceptions" count here too.
+
+### APP-02 — Who is calling in another app (planned)
+
+- These apps give a name, not always a number. Rules for numbers, ranges and countries therefore do not apply, and the screen
+  says so.
+- "Not a saved contact" compares the shown name or number with the contacts. Without Contacts access this choice is not offered.
+- A caller can choose any name. A caller who uses the name of a saved contact rings.
+- Favourites, groups and exceptions ring when their saved name or number is the one shown.
+
+### APP-03 — Which apps (planned)
+
+- The list shows the apps from the trial that are installed. Another app is offered after its first call with a Decline
+  button, and is marked as not tested by us.
+- After an update of such an app it can stop working. The list shows when a call was last declined.
+
+### APP-04 — Honest about the limits (planned)
+
+- The phone may ring or light up for a moment, because Solace sees the call only once it is shown.
+- The caller sees a declined call. The call stays in the other app's own list, and other devices with that account may ring.
+- "Silence" is offered only if the trial finds a way that does not mute other calls.
+- Activity shows these calls with the name of the app.
+
+### APP-05 — Privacy (planned)
+
+- Android's notification access covers the notifications of all apps, not only calls. Solace looks at the app and the type first,
+  and drops everything that is not a call from a chosen app. It never saves or logs the text of a message.
+- The explanation before Android asks says this in plain words. When the last app is turned off, Solace stops listening and
+  offers the way to take the access back.
+- Turning it off or refusing it changes nothing for normal phone calls.
+
 ### EXCEPT-01 — Exception list (r2.1, replaces ALLOW-01)
 
 - The Exceptions tab lists numbers, ranges, "starts with" entries and patterns that decide before every rule, before
@@ -437,6 +716,28 @@ The number tester uses the same order and names the step that decided the result
 18. **Schedule:** Given France is blocked during Night (every day, 22:00 to 09:00) and Weekend, a call from +33 is blocked on
     Sunday at 12:00 and rings on Monday at 12:00. Turn Weekend off, and it rings on Sunday at 12:00 but not at 02:00.
 
+## Ideas from similar apps
+
+Looked at on 31 December 2026: SpamBlocker, CallShield, Call Blocker, Corta Spam and CallStop, from their own descriptions, and
+reviews of the large ones. A common complaint is a wanted call that was blocked, so ideas that prevent this come first.
+
+| ID | Idea | Why it fits | Proposal |
+|---|---|---|---|
+| IDEA-01 | **Expecting a call:** unknown callers ring for 1 or 3 hours, or until a time, then everything is as before | Deliveries, doctors. Today people turn protection off and forget it | r2.5, first |
+| IDEA-02 | **Second call rings:** a caller who tries again within some minutes gets through. Off by default | Emergencies at night. Some spam calls twice too, so the user chooses | r2.5 |
+| IDEA-03 | **Buttons on the notification:** Always ring, Block | A mistake is corrected at once | r2.5 |
+| IDEA-04 | **Quick Settings tile** for protection and "Expecting a call" | Works from every screen, also without a widget | r2.5 |
+| IDEA-05 | **Suggested rule:** several stopped calls start with the same digits, so Solace offers one rule for them. Worked out on the phone | Spam from a block of numbers | r2.5 |
+| IDEA-06 | **People you called ring:** a number you dialled gets through for some days | They call back. Needs a trial: Android's documentation says call-screening apps are told about outgoing calls too | r2.5, after a trial |
+| IDEA-07 | **Save rules to a file** and load them, protected with a password | A new phone, without internet access or an account | r2.5 or with the backup |
+| IDEA-08 | Numbers like those of a contact ring, such as other lines of a clinic | Useful, but hard to explain | Later |
+| IDEA-09 | Calls that fail the network's check of the caller's number | Depends on the carrier. Is it used in India and the UK? | Later |
+| IDEA-10 | Numbers over weeks: how many calls were stopped, and when | Nice to have | Later |
+| IDEA-11 | A PIN before protection can be turned off | For parents and older people | Later |
+
+Not taken over: shared spam lists and online lookups (need internet, and see LEGAL-01), answering and hanging up (Solace never
+answers), checking text messages, windows over other apps, and access to the call log.
+
 ## Decisions
 
 A later decision replaces an earlier one. Replaced ones stay here, so that nobody goes the same way twice.
@@ -498,7 +799,17 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | The package name stays `io.github.dhineshrozario.xcalls`. Everything people see is named Solace | A new package name would be a new app, and testers would have to start again |
 | 30 Dec 2026 | The company name is DR Services everywhere | |
 | 30 Dec 2026 | The production release is 1.0.0, the first official one. Every feature goes to testers first, in r2.2, r2.3, r3.0 and so on | A fix found in testing must not use up the number 1.0.0. Google Play goes by the build number, which keeps rising |
-| 30 Dec 2026 | Schedules are r2.3, voicemail moves to r2.4 | They help against night calls at once, and do not depend on the carrier |
+| 30 Dec 2026 | Voicemail waits, without a date. Calls in other apps take its place in the plan, first as a trial | The owner wants to wait with voicemail. Calls in other apps also ring at bad moments |
+| 31 Dec 2026 | New versions go only to the internal test. The owner decides for each version whether others get it | The owner tries everything first |
+| 31 Dec 2026 | r2.4 is the Activity tab, widgets and clearer screens. Calls in other apps move to r2.6 | Found while using r2.3 on a real phone |
+| 31 Dec 2026 | All five accounts stay in the internal test | The owner wants it so |
+| 31 Dec 2026 | Languages: Hindi, Spanish, Brazilian Portuguese, Indonesian, Tamil. It replaces a first proposal (Hindi, Tamil, Spanish, French, Arabic) that had no numbers behind it | India, Brazil, Indonesia and Mexico are four of the five countries with the most installs from Google Play in 2025, and Spanish works in many more. Unknown calls are most often spam in Indonesia and Chile, with Brazil and India in the first five. In India, Tamil is among the languages people really use online. Arabic also needs a right-to-left layout |
+| 31 Dec 2026 | The four points for India (LEGAL-01) are confirmed | They keep Solace outside the rule for apps with spam reports |
+| 31 Dec 2026 | Android 17 gets its own release, r2.7, after 1.0.0. The form for contacts is prepared now | Two reviews at the same time could slow down the first official release |
+| 31 Dec 2026 | One app for all countries, inside the four limits of LEGAL-02 | Rules that forbid apps are about shared data and reports, which Solace does not have |
+| 31 Dec 2026 | The status of every item is kept in this file | One place to see what is done, pending or later |
+| 30 Dec 2026 | No new release for now | r2.3 is with the testers |
+| 30 Dec 2026 | Schedules are r2.3, voicemail moves to r2.4. Replaced on the same day | They help against night calls at once, and do not depend on the carrier |
 
 ### Project
 
@@ -508,16 +819,21 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 28 Dec 2026 | A change is merged only when all checks pass, and only by the owner | |
 | 29 Dec 2026 | Test pictures are not stored in the repository. The newest go from the test run to the website | The repository stays small |
 | 31 Dec 2026 | Examples in the app, website and repository are general. No personal story behind the app is published | It is private |
+| 31 Dec 2026 | No drawn diagrams in the documents, only lists and tables | GitHub draws them with a separate service that fails in some browsers |
 | 30 Dec 2026 | Few test jobs, similar tests together, each under 10 minutes, every check kept | Earlier limits of 6 and 7 minutes needed too many jobs |
 | 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
 | 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, security and licences. It is made from the files here | Each text exists once |
+| 31 Dec 2026 | The website gets tabs like the app (design B), with Help only once | Chosen by the owner from three pictures |
 | 30 Dec 2026 | Every page of the website has the same bar, look and footer as the home page | Help and contact felt like another website |
 
 ## Open decisions
 
 | Question | Proposal | For |
 |---|---|---|
-| Cost of voicemail | Only if the carrier confirms that it costs nothing | r2.4 |
+| Which ideas from similar apps | IDEA-01 to IDEA-05 | r2.5 |
+| Go on with calls in other apps | After the trial, only for apps where Decline works each time | r2.6 |
+| When calls in other apps are released | After 1.0.0. New access to all notifications could make Google's review for production harder | r2.6 |
+| Notification access together with internet access | Not in the same version without a new look at privacy: today nothing can leave the phone, because Solace has no internet access | r2.6 and r3.0 |
+| Cost of voicemail | Only if the carrier confirms that it costs nothing | Voicemail |
 | Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r3.0 |
 | A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r3.0 |
-| First languages | Hindi and Tamil, then Spanish, French and Arabic | Languages |
