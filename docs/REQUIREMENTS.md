@@ -30,8 +30,8 @@ Updated 31 December 2026. **Done**: built and tested. **In progress**: being wor
 | HOME-03 | Widgets without empty space, in several kinds | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
 | HOME-04 | Choose what a widget shows | Done, r2.4: phone tests pass on Android 10 and 14. Not released |
 | UX-01 | Every screen looked at again, with large text | In progress, r2.4: large text and search are done. New order of Rules and Settings: pictures first |
-| WEB-10 | Website: one page, the same menu everywhere | In progress |
-| WEB-11 | Website: tabs like in the app | In progress. Decided: design B |
+| WEB-10 | Website: one page, the same menu everywhere | Done |
+| WEB-11 | Website: tabs like in the app | Done. Design B |
 | IDEA-01 to IDEA-07 | The best ideas from similar apps | To decide, r2.5 |
 | LEGAL-01 | India's rules for call-blocking apps | Confirmed. Done, r2.4. Not released |
 | LEGAL-02 | Rules in other countries | Decided: the same four limits everywhere |
@@ -416,8 +416,8 @@ The number tester uses the same order and names the step that decided the result
   emails that were already sent use them.
 - The privacy policy, security page and licences stay pages of their own, linked at the end only. Google Play needs the address of
   the privacy policy.
-- Text about a feature that is only in the internal test does not appear on the website until others can get it. Today the
-  website is published with every merge, so this needs a mark that keeps such text back.
+- Text and pictures of a feature that is only in the internal test do not appear on the website until others can get it. The
+  pictures stay at the version that testers have. Text for a new feature waits until that version goes to them.
 
 ### WEB-11 — Tabs like in the app
 
