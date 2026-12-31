@@ -394,6 +394,8 @@ The number tester uses the same order and names the step that decided the result
   - the look: as on the phone, light, dark or see-through
 - On Android 10 and 11, the choice opens when the widget is added. **Home screen widgets** in Settings changes it later, on every
   Android version.
+- **Home screen widgets** shows a picture of each kind, with an Add button. Found on a real phone with r2.4: some home screens do
+  nothing when Solace asks them to add a widget. From r2.5, Solace notices this and explains how to add it by hand.
 - Each widget has its own choices, up to eight buttons. If a chosen rule is deleted, its switch disappears from the widget.
 - It still shows no whole phone number. A rule's switch shows the contact's name, the country, the first digits of a "starts with"
   rule, or the last three digits of a number.

@@ -289,6 +289,25 @@ class AppScreenTest {
         assertEquals(WidgetChoice(listOf("ADD_RULE", "ADD_EXCEPTION", "ACTIVITY", all.last().key), WidgetLook.DARK), saved)
     }
 
+    @Test fun everyKindOfWidgetIsShownAndCanBeAdded() {
+        val added = mutableListOf<WidgetKind>()
+        screen.setContent {
+            WidgetList(emptyMap(), WidgetContent(WidgetText("Protection is on", "Your rules are in use", true),
+                WidgetButton.all(emptyList(), emptyList())), canAdd = true, onEdit = {}, onAdd = { added += it })
+        }
+        keepPicture("widget-list")
+        WidgetKind.entries.forEach { screen.onNodeWithContentDescription("Add ${it.label}").performScrollTo().performClick() }
+        assertEquals(WidgetKind.entries.toList(), added)
+    }
+
+    @Test fun aHomeScreenThatDoesNotReactIsExplained() {
+        var closed = false
+        screen.setContent { AddByHand { closed = true } }
+        screen.onNodeWithText("Your home screen did not react.", substring = true).assertExists()
+        press("OK")
+        assertTrue(closed)
+    }
+
     @Test fun pictureOfActivity() {
         val now = System.currentTimeMillis()
         state = state.copy(contactsAllowed = true, rules = listOf(Rule(RuleType.PREFIX, "0845")), calls = listOf(

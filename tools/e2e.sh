@@ -530,6 +530,19 @@ if found: a, b, c, d = map(int, found.groups()); print((a + c) // 2, b - 100)')
   adb shell input keyevent KEYCODE_BACK; sleep 2
   check "Back then leaves Solace at once" 0 "$(in_front)"
 fi
+# Adding one from Solace's own settings: each time, the home screen has to come forward and ask.
+open_app; tap "Settings"
+for _ in 1 2 3 4 5 6; do
+  [ "$(on_screen 'text="Home screen widgets"')" = 0 ] || break
+  adb shell input swipe 500 1600 500 900 500; sleep 1
+done
+tap "Home screen widgets"
+for kind in "Overview" "Protection switch" "Buttons"; do
+  [ "$(on_screen "content-desc=\"Add $kind\"")" = 0 ] && { adb shell input swipe 500 1700 500 700 500; sleep 1; }
+  tap "Add $kind"; sleep 2
+  check "the home screen offers to add: $kind" 0 "$(in_front)"
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+done
 adb shell am start -W --activity-clear-task -a "$PKG.ADD_RULE" -n "$PKG/.MainActivity" >/dev/null; sleep 1
 check "the Add rule shortcut opens the form" 1 "$(on_screen 'text="Starts with"')"
 # Opening Solace again, from the icon, the widget or a notification, must not leave a second one behind it.
