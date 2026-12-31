@@ -1,12 +1,31 @@
 <resources>
     <color name="ic_launcher_background">#1F2A5C</color>
-    <color name="widget_background">#F7F7FB</color>
-    <color name="widget_text">#1B1B21</color>
-    <color name="widget_text_soft">#46464F</color>
-    <color name="widget_on">#1E6B3A</color>
-    <color name="widget_off">#B3261E</color>
-    <color name="widget_track_off">#76767F</color>
-    <color name="widget_thumb">#FFFFFF</color>
-    <color name="widget_action">#1F2A5C</color>
-    <color name="widget_action_background">#E3E3ED</color>
+    <!-- Widgets: light, dark, and below them the ones that follow the phone. -->
+    <color name="light_background">#F7F7FB</color>
+    <color name="light_text">#1B1B21</color>
+    <color name="light_text_soft">#46464F</color>
+    <color name="light_on">#1E6B3A</color>
+    <color name="light_off">#B3261E</color>
+    <color name="light_track_off">#76767F</color>
+    <color name="light_thumb">#FFFFFF</color>
+    <color name="light_action">#1F2A5C</color>
+    <color name="light_action_background">#E3E3ED</color>
+    <color name="dark_background">#1B1B21</color>
+    <color name="dark_text">#E4E1E9</color>
+    <color name="dark_text_soft">#C7C5D0</color>
+    <color name="dark_on">#8FD6A6</color>
+    <color name="dark_off">#FF8A78</color>
+    <color name="dark_track_off">#90909A</color>
+    <color name="dark_thumb">#1B1B21</color>
+    <color name="dark_action">#BAC3FF</color>
+    <color name="dark_action_background">#303039</color>
+    <color name="widget_background">@color/light_background</color>
+    <color name="widget_text">@color/light_text</color>
+    <color name="widget_text_soft">@color/light_text_soft</color>
+    <color name="widget_on">@color/light_on</color>
+    <color name="widget_off">@color/light_off</color>
+    <color name="widget_track_off">@color/light_track_off</color>
+    <color name="widget_thumb">@color/light_thumb</color>
+    <color name="widget_action">@color/light_action</color>
+    <color name="widget_action_background">@color/light_action_background</color>
 </resources>

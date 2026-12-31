@@ -2,7 +2,6 @@
 
 package io.github.dhineshrozario.xcalls
 
-import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -65,12 +64,14 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -90,13 +91,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Installed apps keep these addresses, so they must go on working. If a page moves, leave a redirect there. */
 internal const val HELP_URL = "https://dhineshrozario.github.io/solace/help/"
 internal const val PRIVACY_POLICY_URL = "https://dhineshrozario.github.io/solace/privacy/"
 internal const val LICENCES_URL = "https://dhineshrozario.github.io/solace/licences/"
 internal const val CONTACT_URL = "https://dhineshrozario.github.io/solace/contact/"
+
+/** From this many rules or exceptions, there is a search field. */
+private const val LONG_LIST = 10
 
 /** How many recent callers the exception form offers. */
 private const val RECENT = 20
@@ -114,15 +120,19 @@ fun SolaceApp(
     onProtection: (Boolean) -> Unit,
     onRules: (List<Rule>) -> Unit,
     onRegions: (List<String>) -> Unit,
-    onClearCalls: () -> Unit,
+    /** Changes the saved list of calls, whatever is in it by then. */
+    onCalls: ((List<CallEntry>) -> List<CallEntry>) -> Unit,
     onSettings: (AppSettings) -> Unit,
     onAccess: (Access) -> Unit,
     onCheckForUpdate: () -> Unit,
     checkContact: (String) -> ContactCheck,
+    contactName: (String) -> String? = { null },
     start: Start? = null,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(start?.tab ?: 0) }
     var adding by rememberSaveable { mutableStateOf(start == Start.ADD_RULE || start == Start.ADD_EXCEPTION) }
+    /** The number that the new rule starts with, from Activity. */
+    var addingFor by rememberSaveable { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     /** Whose action is being chosen: UNKNOWN_CALLER or HIDDEN_NUMBER. */
     var choosing by rememberSaveable { mutableStateOf<Reason?>(null) }
@@ -137,11 +147,28 @@ fun SolaceApp(
     /** The id of the schedule in the form. */
     var editingSchedule by rememberSaveable { mutableStateOf<Int?>(null) }
     var openCaller by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Which calls Activity shows. Null means all. */
+    var shownCalls by rememberSaveable { mutableStateOf<CallAction?>(null) }
     val callers = remember(state.calls, state.countryCode) { CallHistory.group(state.calls, state.countryCode) }
+    val names by produceState(emptyMap<String, String>(), callers, state.contactsAllowed, tab == 2) {
+        if (tab == 2) value = withContext(Dispatchers.IO) {
+            callers.mapNotNull { c -> contactName(c.latest.number)?.let { c.key to it } }.toMap()
+        }
+    }
+    /** What is typed in the search field of a long list. */
+    var search by rememberSaveable { mutableStateOf("") }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val rules by rememberUpdatedState(state.rules)
     val settings by rememberUpdatedState(state.settings)
+
+    /** Says what was done, and takes it back if the user wants that. */
+    fun done(text: String, undo: () -> Unit) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(text, "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) undo()
+        }
+    }
 
     fun delete(index: Int) {
         val removed = rules[index]
@@ -169,7 +196,7 @@ fun SolaceApp(
         bottomBar = {
             NavigationBar {
                 Tabs.forEachIndexed { i, (label, icon) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i },
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i; search = "" },
                         icon = { Icon(icon, contentDescription = null) }, label = { Text(label) })
                 }
             }
@@ -200,6 +227,14 @@ fun SolaceApp(
                     onEdit = { editing = i }, onDelete = { delete(i) },
                     onActive = { on -> onRules(rules.mapIndexed { j, r -> if (j == i) r.copy(active = on) else r }) })
             }
+            fun found(list: List<IndexedValue<Rule>>) = if (list.size <= LONG_LIST) list else list.filter { matchesSearch(it.value, search) }
+            fun searchField(list: List<IndexedValue<Rule>>, label: String) {
+                if (list.size > LONG_LIST) item {
+                    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(label) },
+                        trailingIcon = if (search.isEmpty()) null else ({ IconButton({ search = "" }) { Icon(Icons.Filled.Close, "Clear search") } }))
+                }
+                if (list.isNotEmpty() && found(list).isEmpty()) item { Hint("Nothing found") }
+            }
             fun isOpen(section: Section) = section !in state.settings.closedSections
             when (tab) {
                 0 -> {
@@ -217,7 +252,8 @@ fun SolaceApp(
                             Text("Tap a rule to edit it.", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        cards(ordinary)
+                        searchField(ordinary, "Search rules")
+                        cards(found(ordinary))
                     }
                     item { SectionHeading("Other callers", Section.OTHER_CALLERS, state.settings, onSettings) }
                     if (isOpen(Section.OTHER_CALLERS)) item {
@@ -273,30 +309,14 @@ fun SolaceApp(
                             Empty("No exceptions yet", "Tap Add exception to choose a contact or type a number, a range or a pattern. " +
                                 "It rings even if a rule would block it.")
                         }
-                        cards(exceptions)
+                        searchField(exceptions, "Search exceptions")
+                        cards(found(exceptions))
                     }
                 }
-                2 -> {
-                    item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Heading("Incoming calls checked", Modifier.weight(1f))
-                            if (state.calls.isNotEmpty()) TextButton(onClick = onClearCalls) { Text("Clear history") }
-                        }
-                    }
-                    if (state.calls.isEmpty()) item {
-                        Empty("Nothing yet", "Each incoming call Android passes to Solace is listed here. " +
-                            "If a test call does not appear, check protection is on and whether the caller is a saved contact.")
-                    }
-                    itemsIndexed(callers) { _, caller ->
-                        val call = caller.latest
-                        CallCard(caller, open = openCaller == caller.key,
-                            onOpen = { openCaller = if (openCaller == caller.key) null else caller.key },
-                            offer = Matcher.opposite(state.rules, call, state.countryCode, state.settings.useExceptions),
-                        ) { onRules(Matcher.set(state.rules, call.number, it, state.countryCode, state.settings.useExceptions)) }
-                    }
-                }
+                2 -> activity(callers, state, names, shownCalls, onShow = { shownCalls = it }, onOpen = { openCaller = it.key },
+                    onClear = { onCalls { emptyList() } })
                 else -> item {
-                    SettingsPanel(state, onProtection, onSettings, { choosingRegions = true }, onClearCalls, onAccess,
+                    SettingsPanel(state, onProtection, onSettings, { choosingRegions = true }, onClearCalls = { onCalls { emptyList() } }, onAccess,
                         onCheckForUpdate, onTestNumber = { testing = true })
                 }
             }
@@ -336,9 +356,33 @@ fun SolaceApp(
     }
     else if (askingRegion) RegionSheet(listOfNotNull(state.suggestedRegion), rulesThatFollow,
         onDismiss = { regionLater = true }) { onRegions(it) }
-    if (adding && !askingRegion) RuleSheet(null, exception = tab == 1, state, onSettings, onDismiss = { adding = false }) {
+    callers.find { it.key == openCaller }?.let { caller ->
+        val number = caller.latest.number
+        // Looked up once for each caller. Rules do not reach a saved contact, unless the user wants that.
+        val contact = remember(number, state.contactsAllowed) { checkContact(number) }
+        CallerSheet(caller, names[caller.key], state, contact, onDismiss = { openCaller = null },
+            onAction = { action, protected ->
+                val before = rules
+                onRules(Matcher.set(before, number, action, state.countryCode, state.settings.useExceptions, protected))
+                done(when (action) {
+                    CallAction.RING -> "Always rings now"
+                    CallAction.SILENCE -> "Silenced from now on"
+                    CallAction.BLOCK -> "Blocked from now on"
+                }) { onRules(before) }
+            },
+            onMoreRules = { addingFor = number; adding = true },
+            onHiddenNumbers = { choosing = Reason.HIDDEN_NUMBER },
+            onRemove = {
+                onCalls { it - caller.calls.toSet() }
+                done("Removed from Activity") { onCalls { now -> (now + caller.calls).distinct().sortedByDescending { it.time } } }
+            },
+            onMessage = { scope.launch { snackbar.showSnackbar(it) } })
+    }
+    if (adding && !askingRegion) RuleSheet(null, exception = tab == 1, state, onSettings,
+        onDismiss = { adding = false; addingFor = "" }, number = addingFor) {
         onRules(state.rules + it)
         adding = false
+        addingFor = ""
         // Show what was just added.
         val section = if (it.exception) Section.EXCEPTIONS else Section.RULES
         val closed = state.settings.closedSections
@@ -433,7 +477,7 @@ internal fun Heading(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
 @Composable
-private fun Empty(title: String, body: String) {
+internal fun Empty(title: String, body: String) {
     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
@@ -447,20 +491,20 @@ private fun regionNote(rule: Rule, regions: List<String>): String {
     return if (rule.needsRegion && (regions.size > 1 || region != regions.first())) " · ${Regions.label(region)}" else ""
 }
 
-private fun title(rule: Rule) = when {
+internal fun title(rule: Rule) = when {
     rule.type == RuleType.RANGE -> "${rule.value} – ${rule.end}"
     else -> rule.country?.let(Regions::label) ?: rule.value
 }
 
-private fun nameOrTitle(rule: Rule) = rule.name.ifEmpty { title(rule) }
+internal fun nameOrTitle(rule: Rule) = rule.name.ifEmpty { title(rule) }
 
-private fun name(action: CallAction) = when (action) {
+internal fun name(action: CallAction) = when (action) {
     CallAction.RING -> "Ring"
     CallAction.SILENCE -> "Silence"
     CallAction.BLOCK -> "Block"
 }
 
-private fun kind(rule: Rule) = if (rule.country != null) "Whole country" else when (rule.type) {
+internal fun kind(rule: Rule) = if (rule.country != null) "Whole country" else when (rule.type) {
     RuleType.EXACT -> "Fixed number"
     RuleType.RANGE -> "Number range"
     RuleType.PREFIX -> "Starts with"
@@ -472,6 +516,14 @@ private fun kind(rule: Rule) = if (rule.country != null) "Whole country" else wh
 private fun RuleCard(rule: Rule, regions: List<String>, schedules: List<Schedule>, works: Boolean, onEdit: () -> Unit,
                      onDelete: () -> Unit, onActive: (Boolean) -> Unit) {
     val word = if (rule.exception) "exception" else "rule"
+    // With large text, the switch and the bin would leave no room for a number, so they go below it.
+    val large = LocalDensity.current.fontScale > 1.3f
+    val controls = @Composable {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use $word ${nameOrTitle(rule)}" })
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Delete $word ${nameOrTitle(rule)}") }
+        }
+    }
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         ListItem(
             modifier = Modifier.clickable(onClickLabel = "Edit $word", onClick = onEdit),
@@ -482,14 +534,17 @@ private fun RuleCard(rule: Rule, regions: List<String>, schedules: List<Schedule
             },
             supportingContent = { Text("${if (rule.name.isEmpty()) kind(rule) else title(rule)} · ${if (rule.action == CallAction.RING) "Always ring" else name(rule.action)}" +
                 timesText(rule, schedules, " · ") + (if (rule.active) "" else " · Off") + regionNote(rule, regions)) },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(rule.active, onActive, Modifier.semantics { contentDescription = "Use $word ${nameOrTitle(rule)}" })
-                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Delete $word ${nameOrTitle(rule)}") }
-                }
-            },
+            trailingContent = if (large) null else controls,
         )
+        if (large) Row(Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) { controls() }
     }
+}
+
+/** By name, country or number, however the number is written. */
+private fun matchesSearch(rule: Rule, text: String): Boolean {
+    val digits = text.filter(Char::isDigit)
+    return "${rule.name} ${title(rule)} ${kind(rule)}".contains(text.trim(), ignoreCase = true) ||
+        digits.isNotEmpty() && listOf(rule.value, rule.end).any { digits in it.filter(Char::isDigit) }
 }
 
 @Composable
@@ -561,52 +616,7 @@ private fun OtherCallersSheet(unknown: Boolean, settings: AppSettings, onSetting
     }
 }
 
-@Composable
-private fun CallCard(caller: CallGroup, open: Boolean, onOpen: () -> Unit, offer: CallAction?, onRule: (CallAction) -> Unit) {
-    val call = caller.latest
-    val repeated = caller.calls.size > 1
-    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        ListItem(
-            modifier = if (repeated) Modifier.clickable(
-                onClickLabel = if (open) "Hide calls" else "Show all calls", onClick = onOpen) else Modifier,
-            headlineContent = { Text(call.number, fontWeight = FontWeight.Medium) },
-            supportingContent = {
-                val whenText = DateUtils.getRelativeTimeSpanString(call.time).toString()
-                val count = if (repeated) " · ${CallHistory.count(caller.calls.size)}" else ""
-                Text("${result(call.action)} · $whenText$count")
-            },
-            leadingContent = {
-                val blocked = call.action == CallAction.BLOCK
-                Icon(if (blocked) Icons.Filled.Warning else Icons.Filled.Call, null,
-                    tint = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-            },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (offer != null) {
-                        val label = if (offer == CallAction.RING) "Always ring" else "Block"
-                        // A screen reader also says which caller the button is for.
-                        TextButton(onClick = { onRule(offer) }, Modifier.semantics { contentDescription = "$label ${call.number}" }) {
-                            Text(label)
-                        }
-                    }
-                    if (repeated) Arrow(open)
-                }
-            },
-        )
-        if (repeated && open) Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val context = LocalContext.current
-            caller.calls.forEach {
-                val time = DateUtils.formatDateTime(context, it.time,
-                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
-                Text("$time, ${result(it.action).lowercase()}", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-private fun result(action: CallAction) = when (action) {
+internal fun result(action: CallAction) = when (action) {
     CallAction.BLOCK -> "Blocked"
     CallAction.SILENCE -> "Silenced"
     CallAction.RING -> "Allowed"
@@ -742,11 +752,11 @@ private fun GroupSheet(current: Set<String>, onDismiss: () -> Unit, onSave: (Set
 
 @Composable
 private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onSettings: (AppSettings) -> Unit, onDismiss: () -> Unit,
-                      onSave: (Rule) -> Unit) {
+                      number: String = "", onSave: (Rule) -> Unit) {
     val regions = state.regions
     val word = if (exception) "exception" else "rule"
     var type by rememberSaveable { mutableStateOf(old?.type ?: RuleType.EXACT) }
-    var value by rememberSaveable { mutableStateOf(old?.value.orEmpty()) }
+    var value by rememberSaveable { mutableStateOf(old?.value ?: number) }
     var end by rememberSaveable { mutableStateOf(old?.end.orEmpty()) }
     var action by rememberSaveable { mutableStateOf(old?.action ?: if (exception) CallAction.RING else CallAction.BLOCK) }
     /** A country is a "Starts with" rule that is easier to fill in. */
@@ -804,7 +814,8 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onSettings
                     val selected = type == choice && byCountry == country
                     FilterChip(
                         selected = selected,
-                        onClick = { if (!selected) { type = choice; byCountry = country; value = ""; end = ""; contactName = ""; tried = false } },
+                        onClick = { if (!selected) { type = choice; byCountry = country
+                            value = if (country || choice == RuleType.REGEX) "" else number; end = ""; contactName = ""; tried = false } },
                         label = { Text(label) },
                     )
                 }
@@ -825,8 +836,8 @@ private fun RuleSheet(old: Rule?, exception: Boolean, state: UiState, onSettings
                     if (showRecent) recent.forEach { call ->
                         ListItem(
                             modifier = Modifier.clickable { value = call.number; contactName = ""; showRecent = false },
-                            headlineContent = { Text(call.number) },
-                            supportingContent = { Text("${result(call.action)} · ${DateUtils.getRelativeTimeSpanString(call.time)}") },
+                            headlineContent = { Text(readable(call.number, state.countryCode)) },
+                            supportingContent = { Text("${result(call.action)} · ${ago(call.time)}") },
                         )
                     }
                     // Another number is no longer this contact's.

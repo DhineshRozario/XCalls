@@ -7,25 +7,27 @@
     android:background="@drawable/widget_background"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="4dp">
+    android:padding="8dp">
 
     <LinearLayout
+        android:id="@+id/widget_status"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="56dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
+            android:id="@+id/widget_logo"
             android:layout_width="40dp"
             android:layout_height="40dp"
+            android:layout_marginStart="4dp"
             android:importantForAccessibility="no"
             android:src="@mipmap/ic_launcher" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="8dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:orientation="vertical">
@@ -38,7 +40,7 @@
                 android:maxLines="1"
                 android:text="Protection is on"
                 android:textColor="@color/widget_text"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -61,92 +63,23 @@
             android:src="@drawable/widget_switch_on" />
     </LinearLayout>
 
-    <!-- Only while the widget is high enough. -->
+    <!-- Rows of buttons, added by the code. They share the space below the switch. -->
     <LinearLayout
-        android:id="@+id/widget_actions"
+        android:id="@+id/widget_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/widget_add_rule"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="3dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_action"
-            android:contentDescription="@string/shortcut_add_rule"
-            android:drawableTop="@drawable/ic_add_rule"
-            android:drawableTint="@color/widget_action"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="48dp"
-            android:paddingHorizontal="2dp"
-            android:paddingVertical="5dp"
-            android:text="Rule"
-            android:textColor="@color/widget_text"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/widget_add_exception"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="3dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_action"
-            android:contentDescription="@string/shortcut_add_exception"
-            android:drawableTop="@drawable/ic_add_exception"
-            android:drawableTint="@color/widget_action"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="48dp"
-            android:paddingHorizontal="2dp"
-            android:paddingVertical="5dp"
-            android:text="Exception"
-            android:textColor="@color/widget_text"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/widget_test_number"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="3dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_action"
-            android:contentDescription="@string/shortcut_test_number"
-            android:drawableTop="@drawable/ic_test_number"
-            android:drawableTint="@color/widget_action"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="48dp"
-            android:paddingHorizontal="2dp"
-            android:paddingVertical="5dp"
-            android:text="Test"
-            android:textColor="@color/widget_text"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/widget_activity"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="3dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_action"
-            android:contentDescription="@string/shortcut_activity"
-            android:drawableTop="@drawable/ic_activity"
-            android:drawableTint="@color/widget_action"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minHeight="48dp"
-            android:paddingHorizontal="2dp"
-            android:paddingVertical="5dp"
-            android:text="Activity"
-            android:textColor="@color/widget_text"
-            android:textSize="11sp" />
-    </LinearLayout>
+        android:gravity="center"
+        android:text="Open Solace"
+        android:textColor="@color/widget_text"
+        android:textSize="14sp"
+        android:visibility="gone" />
 </LinearLayout>

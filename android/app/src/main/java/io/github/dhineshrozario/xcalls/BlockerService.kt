@@ -42,7 +42,7 @@ class BlockerService : CallScreeningService() {
                 CallNotifier.show(this, caller, action)
             }
             if (settings.keepHistory) {
-                store.log(CallEntry(caller, action, System.currentTimeMillis()))
+                store.log(CallEntry.of(caller, decision, System.currentTimeMillis()))
                 if (action != CallAction.RING) StatusWidget.update(this)
             }
         }

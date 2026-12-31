@@ -111,11 +111,12 @@ class MainActivity : ComponentActivity() {
                     onProtection = ::changeProtection,
                     onRules = { save { save(it) } },
                     onRegions = { save { regions = it } },
-                    onClearCalls = { save { saveCalls(emptyList()) } },
+                    onCalls = { change -> save { saveCalls(change(calls())) } },
                     onSettings = ::changeSettings,
                     onAccess = ::changeAccess,
                     onCheckForUpdate = ::checkForUpdateNow,
                     checkContact = { Contacts.check(this, it, state.settings.ringingGroups) },
+                    contactName = { Contacts.name(this, it) },
                     start = start,
                 )
                 if (updateAvailable) UpdateDialog(::answerUpdate)

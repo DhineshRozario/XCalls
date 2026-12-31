@@ -1,11 +1,11 @@
 <resources>
-    <color name="widget_background">#1B1B21</color>
-    <color name="widget_text">#E4E1E9</color>
-    <color name="widget_text_soft">#C7C5D0</color>
-    <color name="widget_on">#8FD6A6</color>
-    <color name="widget_off">#FF8A78</color>
-    <color name="widget_track_off">#90909A</color>
-    <color name="widget_thumb">#1B1B21</color>
-    <color name="widget_action">#BAC3FF</color>
-    <color name="widget_action_background">#303039</color>
+    <color name="widget_background">@color/dark_background</color>
+    <color name="widget_text">@color/dark_text</color>
+    <color name="widget_text_soft">@color/dark_text_soft</color>
+    <color name="widget_on">@color/dark_on</color>
+    <color name="widget_off">@color/dark_off</color>
+    <color name="widget_track_off">@color/dark_track_off</color>
+    <color name="widget_thumb">@color/dark_thumb</color>
+    <color name="widget_action">@color/dark_action</color>
+    <color name="widget_action_background">@color/dark_action_background</color>
 </resources>

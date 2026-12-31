@@ -269,14 +269,14 @@ incoming "number with no rule"     07700900999  rings
 open_app; tap "Activity"; shot calls-of-all-types; home
 
 # Outgoing calls must not be touched or logged.
-before=$(logged 07700900123)
+before=$(logged "7700 *900 *123")
 adb shell am start -a android.intent.action.CALL -d tel:07700900123 >/dev/null; sleep 6
 check "outgoing call to a blocked number goes through" 2 "$(call_state)"
 adb emu gsm cancel 07700900123 >/dev/null 2>&1; sleep 4
 # Only while the call is still there: without a call, this key turns the screen off.
 [ "$(call_state)" = 0 ] || { adb shell input keyevent KEYCODE_ENDCALL; sleep 4; }
 check "the outgoing call has ended" 0 "$(call_state)"
-check "outgoing call is not logged" "$before" "$(logged 07700900123)"
+check "outgoing call is not logged" "$before" "$(logged "7700 *900 *123")"
 
 EXTRA_RULES='[{"type":"EXACT","value":"07700900777","end":"","active":false},
   {"type":"PREFIX","value":"077009008","end":"","active":true,"action":"SILENCE"}]' seed; home
@@ -510,7 +510,14 @@ tap "Settings"; tap "Regions"; shot regions
 if [ "$sdk" -ge 31 ]; then # on the Android 10 emulator, this swipe does not open the list of apps
   home; adb shell input swipe 500 1900 500 300; sleep 2; tap "Solace" 1200; shot icon-menu
   tap "Widgets"; shot widget-choice
-  adb shell input draganddrop 540 1950 540 900 3000; sleep 3
+  # The list has a sample of each widget with its name below it. Drag the sample of the overview.
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  read -r x y < <(adb shell cat /sdcard/ui.xml | python3 -c '
+import re, sys
+found = re.search(r"text=\"Solace overview[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", sys.stdin.read())
+if found: a, b, c, d = map(int, found.groups()); print((a + c) // 2, b - 100)')
+  check "the overview is offered as a widget" yes "$([ -n "${x:-}" ] && echo yes)"
+  adb shell input draganddrop "${x:-540}" "${y:-1950}" 540 900 3000; sleep 3
   adb shell input keyevent KEYCODE_BACK; sleep 1 # the home screen first offers to change the size
   check "the widget is on the home screen" 1 "$(on_screen 'content-desc="Turn protection off"')"
   tap "Turn protection off"

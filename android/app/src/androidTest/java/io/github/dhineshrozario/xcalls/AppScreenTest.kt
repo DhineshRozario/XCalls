@@ -17,7 +17,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
@@ -40,6 +44,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -71,7 +77,7 @@ class AppScreenTest {
             SolaceApp(
                 state,
                 onProtection = { state = state.copy(settings = state.settings.copy(protection = it)) },
-                onRules = { state = state.copy(rules = it) }, onRegions = { state = state.copy(regions = it, askForRegion = false) }, onClearCalls = {}, onSettings = { state = state.copy(settings = it) },
+                onRules = { state = state.copy(rules = it) }, onRegions = { state = state.copy(regions = it, askForRegion = false) }, onCalls = { change -> state = state.copy(calls = change(state.calls)) }, onSettings = { state = state.copy(settings = it) },
                 onAccess = { asked += it }, onCheckForUpdate = {},
                 checkContact = { ContactCheck.NOT_SAVED },
                 start = start,
@@ -152,20 +158,134 @@ class AppScreenTest {
         screen.onNodeWithText("Activity").performClick()
         screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(0)
         screen.onNodeWithText("3 calls", substring = true).assertIsDisplayed()
-        screen.onNodeWithText("07700900123").performClick()
+        press(readable("07700900123", "44"))
         screen.onAllNodesWithText(", blocked", substring = true).assertCountEquals(3)
+        // Nobody can see what happens to a call without the rest of the sheet.
+        listOf("Save as contact", "Call back", "Copy number", "More rules").forEach { screen.onNodeWithText(it).assertExists() }
     }
 
-    @Test fun aBlockedCallerCanBeSetToAlwaysRingFromActivity() {
-        state = state.copy(rules = listOf(Rule(RuleType.PREFIX, "0845")),
-            calls = listOf(CallEntry("08451234567", CallAction.BLOCK, 1)))
+    @Test fun aBlockedCallerCanBeSetToAlwaysRingFromActivityAndBack() {
+        val block = Rule(RuleType.PREFIX, "0845")
+        state = state.copy(rules = listOf(block), calls = listOf(CallEntry("08451234567", CallAction.BLOCK, 1)))
         show()
         screen.onNodeWithText("Activity").performClick()
-        screen.onNodeWithText("Always ring").performClick()
-        assertEquals(Rule(RuleType.EXACT, "08451234567", action = CallAction.RING, exception = true), state.rules.last())
-        screen.onAllNodesWithText("Always ring").assertCountEquals(0)
-        screen.onNodeWithText("Exceptions").performClick()
-        screen.onNodeWithText("Fixed number · Always ring").assertIsDisplayed()
+        press(readable("08451234567", "44"))
+        screen.onNodeWithText("Block").assertDoesNotExist() // it is blocked already
+        press("Always ring")
+        assertEquals(listOf(block, Rule(RuleType.EXACT, "08451234567", action = CallAction.RING, exception = true)), state.rules)
+        press("Undo")
+        assertEquals(listOf(block), state.rules)
+    }
+
+    @Test fun moreRulesStartsWithTheNumberOfTheCaller() {
+        state = state.copy(calls = listOf(CallEntry("08451234567", CallAction.RING, 1)))
+        show()
+        screen.onNodeWithText("Activity").performClick()
+        press(readable("08451234567", "44"))
+        press("More rules")
+        screen.onNodeWithText("Save rule").assertExists()
+        screen.onAllNodesWithText("08451234567").assertCountEquals(1)
+    }
+
+    @Test fun activityCanBeFilteredAndCallersRemoved() {
+        state = state.copy(calls = listOf(CallEntry("07700900123", CallAction.BLOCK, 3, Reason.RULE), CallEntry("07700900124", CallAction.RING, 2),
+            CallEntry("Hidden number", CallAction.SILENCE, 1)))
+        show()
+        val (blocked, allowed) = listOf("07700900123", "07700900124").map { readable(it, "44") }
+        screen.onNodeWithText("Activity").performClick()
+        screen.onNodeWithText("Rule for this number").assertIsDisplayed()
+        press("Blocked")
+        screen.onNodeWithText(allowed).assertDoesNotExist()
+        press(blocked)
+        press("Remove from Activity")
+        assertEquals(2, state.calls.size)
+        screen.onNodeWithText("No calls like this in the list.").assertIsDisplayed()
+        press("Undo")
+        assertEquals(listOf(3L, 2L, 1L), state.calls.map { it.time })
+        press("All")
+        press("Hidden number")
+        screen.onNodeWithText("Block").assertDoesNotExist() // a rule cannot recognise them
+        press("Change what hidden callers do")
+    }
+
+    @Test fun clearingTheHistoryAsksFirst() {
+        state = state.copy(calls = listOf(CallEntry("07700900123", CallAction.BLOCK, 1)))
+        show()
+        screen.onNodeWithText("Activity").performClick()
+        repeat(2) { round ->
+            screen.onNodeWithContentDescription("More options").performClick()
+            press("Clear history")
+            press(if (round == 0) "Keep" else "Clear")
+            assertEquals(1 - round, state.calls.size)
+        }
+    }
+
+    /** All texts on the screen are complete, on a narrow phone with the largest text. */
+    @Test fun nothingIsCutOffWithLargeText() {
+        val now = System.currentTimeMillis()
+        state = state.copy(calls = listOf(CallEntry("+447700900123", CallAction.BLOCK, now, Reason.RULE), CallEntry("+917700900123", CallAction.RING, now - 1)),
+            rules = listOf(Rule(RuleType.EXACT, "+447700900123"), Rule(RuleType.RANGE, "+447700900100", "+447700900199"),
+                Rule(RuleType.EXACT, "+447700900124", action = CallAction.RING, exception = true)))
+        screen.setContent {
+            Box(Modifier.width(320.dp)) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) { App() }
+            }
+        }
+        for (tab in listOf("Rules", "Exceptions", "Activity")) {
+            screen.onAllNodesWithText(tab)[0].performSemanticsAction(SemanticsActions.OnClick)
+            screen.waitForIdle()
+            keepPicture("large-text-${tab.lowercase()}")
+            screen.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)).fetchSemanticsNodes().forEach { node ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+                layouts.forEach { assertTrue("$tab: ${it.layoutInput.text} is cut off", !it.hasVisualOverflow) }
+            }
+        }
+        // The whole width, instead of what a button beside it would leave.
+        val number = screen.onNodeWithText(readable("+447700900123", "44")).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        number.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        assertTrue("the number takes ${layouts[0].lineCount} lines", layouts[0].lineCount <= 2)
+    }
+
+    @Test fun aLongListOfRulesCanBeSearched() {
+        state = state.copy(rules = (10..21).map { Rule(RuleType.EXACT, "077009001$it") } + Rule(RuleType.EXACT, "07700900150", name = "Asha"))
+        show()
+        screen.onNodeWithText("Search rules").performTextInput("00 9001 21")
+        screen.onNodeWithText("07700900121").assertExists()
+        screen.onNodeWithText("07700900110").assertDoesNotExist()
+        screen.onNodeWithContentDescription("Clear search").performClick()
+        screen.onNodeWithText("Search rules").performTextInput("ash")
+        screen.onNodeWithText("Asha").assertExists()
+        screen.onNodeWithText("07700900121").assertDoesNotExist()
+    }
+
+    @Test fun theUserChoosesTheButtonsAndTheLookOfAWidget() {
+        val all = WidgetButton.all(listOf(Rule(RuleType.PREFIX, "+91")), emptyList())
+        var saved: WidgetChoice? = null
+        screen.setContent {
+            WidgetForm(WidgetKind.OVERVIEW, WidgetContent(WidgetText("Protection is on", "Your rules are in use", true), all), WidgetChoice()) { saved = it }
+        }
+        press("Dark")
+        press("Test a number") // was chosen, so this takes it away
+        press("Rule India +91")
+        keepPicture("widget-settings")
+        press("Save widget")
+        assertEquals(WidgetChoice(listOf("ADD_RULE", "ADD_EXCEPTION", "ACTIVITY", all.last().key), WidgetLook.DARK), saved)
+    }
+
+    @Test fun pictureOfActivity() {
+        val now = System.currentTimeMillis()
+        state = state.copy(contactsAllowed = true, rules = listOf(Rule(RuleType.PREFIX, "0845")), calls = listOf(
+            CallEntry("08451234567", CallAction.BLOCK, now - 600_000, Reason.RULE, "0845"),
+            CallEntry("08451234567", CallAction.BLOCK, now - 700_000, Reason.RULE, "0845"),
+            CallEntry("+447700900123", CallAction.RING, now - 90_000_000, Reason.UNKNOWN_CALLER),
+            CallEntry("Hidden number", CallAction.SILENCE, now - 95_000_000, Reason.HIDDEN_NUMBER)))
+        show()
+        screen.onNodeWithText("Activity").performClick()
+        keepPicture("activity-list")
+        press(readable("08451234567", "44"))
+        keepPicture("activity-caller")
     }
 
     /** Stands in for the phone's contact list. The end to end tests use the real one. */
@@ -191,7 +311,7 @@ class AppScreenTest {
         press("Choose from recent calls")
         screen.onNodeWithText("can't see your phone's own call log", substring = true).assertExists()
         screen.onNodeWithText("Hidden number").assertDoesNotExist()
-        press("+447700900123")
+        press(readable("+447700900123", "44"))
         press("Save exception")
         assertEquals(listOf(Rule(RuleType.EXACT, "+447700900123", action = CallAction.RING, exception = true)), state.rules)
     }

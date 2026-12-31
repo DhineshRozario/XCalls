@@ -33,6 +33,9 @@ object Regions {
         return "$names +$code".trim()
     }
 
+    /** A two-letter country with this calling code, for writing its numbers as people there do. */
+    fun country(code: String): String? = COUNTRIES[code]?.first()
+
     /** The calling code for a two-letter country, or null if it is not listed. */
     fun codeOf(country: String): String? =
         COUNTRIES.entries.find { country.uppercase(Locale.ROOT) in it.value }?.key
