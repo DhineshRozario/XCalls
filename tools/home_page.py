@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes the website: the home page, docs/site/index.html with the details filled in from the README, help.html and contact.html,
-and the privacy, security and licences pages, docs/site/page.html with the text of the files in the repository. Every page, and
+and the privacy, terms, security and licences pages, docs/site/page.html with the text of the files in the repository. Every page, and
 the pictures page if it is there, gets the same bar at the top and the same links at the end: docs/site/bar.html and links.html.
 The old addresses of the help and contact pages lead to their part of the home page.
 
@@ -13,7 +13,7 @@ import html, json, pathlib, re, shutil, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILES = "https://github.com/DhineshRozario/solace/blob/main/"
 SITE = "https://dhineshrozario.github.io/solace/"
-PAGES = {"store/PRIVACY.md": "privacy/", "SECURITY.md": "security/", "THIRD_PARTY_NOTICES.md": "licences/", "LICENSE": "licences/#solace"}  # files with a page on the website
+PAGES = {"store/PRIVACY.md": "privacy/", "store/TERMS.md": "terms/", "SECURITY.md": "security/", "THIRD_PARTY_NOTICES.md": "licences/", "LICENSE": "licences/#solace"}  # files with a page on the website
 
 
 def to_html(text, home="./"):
@@ -97,6 +97,7 @@ def other_pages(out):
     licence = f'<div class="text wide" id="solace"><h2>Licence of Solace</h2><pre>{html.escape(text("LICENSE"))}</pre></div>'
     for folder, title, about, content in (
         ("privacy", "Privacy policy", "What Solace saves, where it stays, and how to delete it.", body("store/PRIVACY.md")),
+        ("terms", "Terms of service", "What you can expect from Solace, and what it cannot promise.", body("store/TERMS.md")),
         ("security", "Security", "How to report a security problem in Solace privately.", body("SECURITY.md")),
         ("licences", "Licences", "The licence of Solace, and of the libraries in it.", body("THIRD_PARTY_NOTICES.md") + licence),
     ):

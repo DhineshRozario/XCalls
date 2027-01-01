@@ -36,6 +36,7 @@ Updated 31 December 2026. **Done**: built and tested. **In progress**: being wor
 | LEGAL-01 | India's rules for call-blocking apps | Confirmed. Done, r2.4. In the internal test since 31 Dec 2026 |
 | LEGAL-02 | Rules in other countries | Decided: the same four limits everywhere |
 | LEGAL-03 | Google Play's rule for access to contacts | Answers for the form are drafted. Pending, with A17 |
+| LEGAL-04 | Terms of service on the website, for the store page | The page is made. Then add its address in Play Console |
 | A17-01 to A17-05 | Made for Android 17 | Planned, r2.8 |
 | APPTRIAL-01 to 05 | Trial: calls in WhatsApp and other apps | To decide, r2.7 |
 | APP-01 to APP-05 | Calls in other apps | Waits for the trial |
@@ -826,8 +827,9 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 31 Dec 2026 | No drawn diagrams in the documents, only lists and tables | GitHub draws them with a separate service that fails in some browsers |
 | 30 Dec 2026 | Few test jobs, similar tests together, each under 10 minutes, every check kept | Earlier limits of 6 and 7 minutes needed too many jobs |
 | 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
-| 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, security and licences. It is made from the files here | Each text exists once |
+| 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, terms, security and licences. It is made from the files here | Each text exists once |
 | 31 Dec 2026 | The website gets tabs like the app (design B), with Help only once | Chosen by the owner from three pictures |
+| 1 Jan 2027 | The app has terms of service, in `store/TERMS.md`, under the name DR Services | Google Play asks traders for them |
 | 30 Dec 2026 | Every page of the website has the same bar, look and footer as the home page | Help and contact felt like another website |
 
 ## Open decisions
