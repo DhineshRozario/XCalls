@@ -44,7 +44,9 @@ Updated 31 December 2026. **Done**: built and tested. **In progress**: being wor
 | 1.0.0 | First official release | Pending, not before 12 January 2027 |
 | LANG, WORLD | More languages and countries | Order decided, work comes later |
 | VOICE-01 to 03 | Voicemail | Later |
-| iPhone, VIDEO-01, SPEED-04 | iPhone app, video, older update test | Later |
+| IOS-01 | iPhone: rules, exceptions, regions, number test, settings | In progress: being built and tested |
+| IOS-02 to IOS-04 | iPhone: certain hours, widget and shortcuts, App Store | Planned |
+| VIDEO-01, SPEED-04 | Video, older update test | Later |
 
 ## Release plan
 
@@ -67,7 +69,8 @@ unless the owner says so for that version.
 | **r3.0** | Optional backup to the user's own Google account | Planned, internal test only |
 | **1.0.0** | The first official release: the newest version that testers have approved when Google opens production | Production |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
-| **iPhone** | The same features, as far as iOS allows them | Later, no date |
+| **iPhone 0.1** | Rules, exceptions, regions, number test and settings, like on Android (IOS-01) | In progress, only for the owner's own iPhone |
+| **iPhone, later** | Certain hours, widget and shortcuts, then TestFlight and the App Store | Planned |
 | **Voicemail** | Voicemail for blocked callers | Later, no date |
 
 ### r2.2: for testers
@@ -410,6 +413,34 @@ The number tester uses the same order and names the step that decided the result
 - **Settings** is one long list. Proposal: short groups that open their own screen, with the most used ones on top.
 - With more than ten rules or exceptions, a search field appears.
 - For larger changes, the owner sees pictures of the choices before anything is built.
+
+### iPhone (IOS-01 to IOS-04)
+
+The iPhone app follows the Android app: the same tabs, words, colours and way of reading numbers. What differs comes from iOS.
+Android asks Solace about each call. An iPhone never does: Solace gives it a list of blocked numbers in advance, and iOS blocks
+them by itself.
+
+| Android | iPhone |
+|---|---|
+| Number, range, "starts with", pattern | Yes. All rules together can list up to 2,000,000 numbers, so at most 6 digits can be open |
+| A whole country | Not possible: too many numbers |
+| Block or silence | Block only. iOS has no silence for an app |
+| Exceptions: a contact, number, range, start or pattern that rings | Yes. They take numbers off the list, so they can be as wide as the user wants |
+| Saved contacts | They always ring. iOS decides that, and a rule cannot change it |
+| Unknown and hidden callers | The iPhone's own settings do this. Solace says where |
+| Certain hours and schedules | Not by itself. Planned with the Shortcuts app, which can change protection at a time of day (IOS-02) |
+| Activity, notifications | Not possible: iOS does not tell the app about a call |
+| Regions, number test, appearance, encryption | Yes |
+| Widget and shortcuts on the icon | Planned (IOS-03) |
+| Update reminder | Not needed: TestFlight and the App Store do this |
+
+- **IOS-01:** everything marked yes. The Rules tab shows how many numbers the iPhone has taken over, so the user can see that the
+  rules arrived. A rule that lists too many numbers is refused, with the reason.
+- **IOS-02:** actions for the Shortcuts app: turn protection, or one rule, on or off. Try on a real iPhone first whether they run on time
+  while the phone is locked.
+- **IOS-03:** a widget with the protection switch, and shortcuts on the icon.
+- **IOS-04:** TestFlight and the App Store. This needs a paid Apple developer account.
+- The tests run on a simulated iPhone, which cannot receive calls. Only a real iPhone shows that a call is blocked.
 
 ### WEB-10 — One website, one kind of menu
 
@@ -829,6 +860,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
 | 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, terms, security and licences. It is made from the files here | Each text exists once |
 | 31 Dec 2026 | The website gets tabs like the app (design B), with Help only once | Chosen by the owner from three pictures |
+| 1 Jan 2027 | The iPhone app is built now, like the Android app as far as iOS allows. Until there is an Apple developer account, it is only for the owner's own iPhone | Asked by the owner |
 | 1 Jan 2027 | The app has terms of service, in `store/TERMS.md`, under the name DR Services | Google Play asks traders for them |
 | 30 Dec 2026 | Every page of the website has the same bar, look and footer as the home page | Help and contact felt like another website |
 

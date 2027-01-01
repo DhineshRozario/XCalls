@@ -1,0 +1,84 @@
+# Xcode's project file is made from this one: xcodegen
+name: Solace
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Solace:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Solace
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    entitlements:
+      path: App/Solace.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.dhineshrozario.xcalls]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.xcalls
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: CallDirectory
+  CallDirectory:
+    type: app-extension
+    platform: iOS
+    sources: [Extension, Shared]
+    info:
+      path: Extension/Info.plist
+      properties:
+        CFBundleDisplayName: Solace
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+    entitlements:
+      path: Extension/CallDirectory.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.dhineshrozario.xcalls]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.xcalls.CallDirectory
+  SolaceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.xcalls.tests
+    dependencies:
+      - target: Solace
+  SolaceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dhineshrozario.xcalls.uitests
+    dependencies:
+      - target: Solace
+schemes:
+  Solace:
+    build:
+      targets:
+        Solace: all
+    test:
+      targets: [SolaceTests, SolaceUITests]

@@ -8,6 +8,7 @@ first, so that the approach is agreed before you spend time on it.
 | Folder | Contents |
 |---|---|
 | `android/` | The Android app (Kotlin, Jetpack Compose) and its tests |
+| `ios/` | The iPhone app (Swift, SwiftUI) and its tests. Needs a Mac with Xcode and `xcodegen` |
 | `docs/` | [Requirements and plan](docs/REQUIREMENTS.md), [design](docs/LOW_LEVEL_DESIGN.md) and [build guide](docs/BUILDING.md) |
 | `store/` | [Privacy policy](store/PRIVACY.md), [terms of service](store/TERMS.md) and the banner image |
 | `tools/` | Emulator tests |
