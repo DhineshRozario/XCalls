@@ -1,5 +1,5 @@
 name: Pages
-# The website: product page, help, contact, privacy, security, licences and the pictures of main's newest test runs. Published when one of the pages changes
+# The website: product page, help, contact, privacy, terms, security, licences and the pictures of main's newest test runs. Published when one of the pages changes
 # and after each passed build of main. The pictures go from the runs straight to GitHub Pages, not into the repository.
 on:
   workflow_run:
@@ -8,7 +8,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ["docs/site/**", "README.md", "store/PRIVACY.md", "SECURITY.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "tools/home_page.py", "tools/test_pages.py", ".github/workflows/pages.yml"]
+    paths: ["docs/site/**", "README.md", "store/PRIVACY.md", "store/TERMS.md", "SECURITY.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "tools/home_page.py", "tools/test_pages.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 concurrency: { group: pages, cancel-in-progress: true }
 permissions: {}

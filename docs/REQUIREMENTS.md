@@ -32,12 +32,13 @@ Updated 31 December 2026. **Done**: built and tested. **In progress**: being wor
 | UX-01 | Every screen looked at again, with large text | In progress, r2.4: large text and search are done. New order of Rules and Settings: pictures are drawn, waits for a choice |
 | WEB-10 | Website: one page, the same menu everywhere | Done |
 | WEB-11 | Website: tabs like in the app | Done. Design B |
-| IDEA-01 to IDEA-07 | The best ideas from similar apps | To decide, r2.5 |
+| IDEA-01 to IDEA-07 | The best ideas from similar apps | To decide, r2.6 |
 | LEGAL-01 | India's rules for call-blocking apps | Confirmed. Done, r2.4. In the internal test since 31 Dec 2026 |
 | LEGAL-02 | Rules in other countries | Decided: the same four limits everywhere |
 | LEGAL-03 | Google Play's rule for access to contacts | Answers for the form are drafted. Pending, with A17 |
-| A17-01 to A17-05 | Made for Android 17 | Planned, r2.7 |
-| APPTRIAL-01 to 05 | Trial: calls in WhatsApp and other apps | To decide, r2.6 |
+| LEGAL-04 | Terms of service on the website, for the store page | The page is made. Then add its address in Play Console |
+| A17-01 to A17-05 | Made for Android 17 | Planned, r2.8 |
+| APPTRIAL-01 to 05 | Trial: calls in WhatsApp and other apps | To decide, r2.7 |
 | APP-01 to APP-05 | Calls in other apps | Waits for the trial |
 | BACKUP-01 to 03 | Backup to the user's Google account | Pending, r3.0 |
 | 1.0.0 | First official release | Pending, not before 12 January 2027 |
@@ -59,9 +60,10 @@ unless the owner says so for that version.
 | **r2.2** | Shortcuts, widget, links to the website | Released to testers with r2.3 |
 | **r2.3** | Schedules: days and hours with a name, for any rule | Released to testers |
 | **r2.4** | A better Activity tab, widgets that can be chosen, clearer screens | In the internal test since 31 Dec 2026 (build 10) |
-| **r2.5** | The chosen ideas from similar apps | To decide, internal test only |
-| **r2.6** | Calls in other apps, such as WhatsApp and Messenger | A trial comes first, internal test only |
-| **r2.7** | Made for Android 17, with Google's form for access to contacts | Planned, after 1.0.0, internal test first |
+| **r2.5** | Widgets: a picture of each kind, and help when the home screen does not add one | In the internal test since 31 Dec 2026 (build 11) |
+| **r2.6** | The chosen ideas from similar apps | To decide, internal test only |
+| **r2.7** | Calls in other apps, such as WhatsApp and Messenger | A trial comes first, internal test only |
+| **r2.8** | Made for Android 17, with Google's form for access to contacts | Planned, after 1.0.0, internal test first |
 | **r3.0** | Optional backup to the user's own Google account | Planned, internal test only |
 | **1.0.0** | The first official release: the newest version that testers have approved when Google opens production | Production |
 | **Languages** | Texts in more languages, number rules for more countries | Last, after all other features |
@@ -95,7 +97,7 @@ unless the owner says so for that version.
 - [x] Tried on a real phone
 - [ ] Used by testers for some days
 
-### r2.6: calls in other apps
+### r2.7: calls in other apps
 
 Not started. Nothing is built for release before the trial has answers. What is possible, and why, is in [APP-01](#app-01--calls-in-other-apps-planned).
 
@@ -486,7 +488,7 @@ Decided: one app for all countries, with four limits that also cover the stricte
   permission is optional."
 - If Play Console shows the form earlier, it can be sent earlier. It does not need a new version.
 
-### A17 — Made for Android 17 (planned, r2.7)
+### A17 — Made for Android 17 (planned, r2.8)
 
 Solace made for Android 16 already runs on newer phones, so this is not urgent. Google Play asks for Android 16 today and has not
 announced a date for 17. If it follows other years, that would be the end of August 2027. That date is our guess.
@@ -725,13 +727,13 @@ reviews of the large ones. A common complaint is a wanted call that was blocked,
 
 | ID | Idea | Why it fits | Proposal |
 |---|---|---|---|
-| IDEA-01 | **Expecting a call:** unknown callers ring for 1 or 3 hours, or until a time, then everything is as before | Deliveries, doctors. Today people turn protection off and forget it | r2.5, first |
-| IDEA-02 | **Second call rings:** a caller who tries again within some minutes gets through. Off by default | Emergencies at night. Some spam calls twice too, so the user chooses | r2.5 |
-| IDEA-03 | **Buttons on the notification:** Always ring, Block | A mistake is corrected at once | r2.5 |
-| IDEA-04 | **Quick Settings tile** for protection and "Expecting a call" | Works from every screen, also without a widget | r2.5 |
-| IDEA-05 | **Suggested rule:** several stopped calls start with the same digits, so Solace offers one rule for them. Worked out on the phone | Spam from a block of numbers | r2.5 |
-| IDEA-06 | **People you called ring:** a number you dialled gets through for some days | They call back. Needs a trial: Android's documentation says call-screening apps are told about outgoing calls too | r2.5, after a trial |
-| IDEA-07 | **Save rules to a file** and load them, protected with a password | A new phone, without internet access or an account | r2.5 or with the backup |
+| IDEA-01 | **Expecting a call:** unknown callers ring for 1 or 3 hours, or until a time, then everything is as before | Deliveries, doctors. Today people turn protection off and forget it | r2.6, first |
+| IDEA-02 | **Second call rings:** a caller who tries again within some minutes gets through. Off by default | Emergencies at night. Some spam calls twice too, so the user chooses | r2.6 |
+| IDEA-03 | **Buttons on the notification:** Always ring, Block | A mistake is corrected at once | r2.6 |
+| IDEA-04 | **Quick Settings tile** for protection and "Expecting a call" | Works from every screen, also without a widget | r2.6 |
+| IDEA-05 | **Suggested rule:** several stopped calls start with the same digits, so Solace offers one rule for them. Worked out on the phone | Spam from a block of numbers | r2.6 |
+| IDEA-06 | **People you called ring:** a number you dialled gets through for some days | They call back. Needs a trial: Android's documentation says call-screening apps are told about outgoing calls too | r2.6, after a trial |
+| IDEA-07 | **Save rules to a file** and load them, protected with a password | A new phone, without internet access or an account | r2.6 or with the backup |
 | IDEA-08 | Numbers like those of a contact ring, such as other lines of a clinic | Useful, but hard to explain | Later |
 | IDEA-09 | Calls that fail the network's check of the caller's number | Depends on the carrier. Is it used in India and the UK? | Later |
 | IDEA-10 | Numbers over weeks: how many calls were stopped, and when | Nice to have | Later |
@@ -809,6 +811,7 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 31 Dec 2026 | The four points for India (LEGAL-01) are confirmed | They keep Solace outside the rule for apps with spam reports |
 | 31 Dec 2026 | Android 17 gets its own release, r2.7, after 1.0.0. The form for contacts is prepared now | Two reviews at the same time could slow down the first official release |
 | 31 Dec 2026 | One app for all countries, inside the four limits of LEGAL-02 | Rules that forbid apps are about shared data and reports, which Solace does not have |
+| 31 Dec 2026 | r2.5 is only the fix for adding widgets. The ideas move to r2.6, calls in other apps to r2.7 and Android 17 to r2.8 | A fault found on a real phone should not wait for new features |
 | 31 Dec 2026 | The status of every item is kept in this file | One place to see what is done, pending or later |
 | 30 Dec 2026 | No new release for now | r2.3 is with the testers |
 | 30 Dec 2026 | Schedules are r2.3, voicemail moves to r2.4. Replaced on the same day | They help against night calls at once, and do not depend on the carrier |
@@ -824,18 +827,19 @@ A later decision replaces an earlier one. Replaced ones stay here, so that nobod
 | 31 Dec 2026 | No drawn diagrams in the documents, only lists and tables | GitHub draws them with a separate service that fails in some browsers |
 | 30 Dec 2026 | Few test jobs, similar tests together, each under 10 minutes, every check kept | Earlier limits of 6 and 7 minutes needed too many jobs |
 | 30 Dec 2026 | The builds and phone tests run only for changes to the app, its tests or their setup. Text and website changes do not start them | They take 12 machines and test nothing that such a change can break |
-| 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, security and licences. It is made from the files here | Each text exists once |
+| 30 Dec 2026 | The product website has the features, help, pictures, contact, privacy, terms, security and licences. It is made from the files here | Each text exists once |
 | 31 Dec 2026 | The website gets tabs like the app (design B), with Help only once | Chosen by the owner from three pictures |
+| 1 Jan 2027 | The app has terms of service, in `store/TERMS.md`, under the name DR Services | Google Play asks traders for them |
 | 30 Dec 2026 | Every page of the website has the same bar, look and footer as the home page | Help and contact felt like another website |
 
 ## Open decisions
 
 | Question | Proposal | For |
 |---|---|---|
-| Which ideas from similar apps | IDEA-01 to IDEA-05 | r2.5 |
-| Go on with calls in other apps | After the trial, only for apps where Decline works each time | r2.6 |
-| When calls in other apps are released | After 1.0.0. New access to all notifications could make Google's review for production harder | r2.6 |
-| Notification access together with internet access | Not in the same version without a new look at privacy: today nothing can leave the phone, because Solace has no internet access | r2.6 and r3.0 |
+| Which ideas from similar apps | IDEA-01 to IDEA-05 | r2.6 |
+| Go on with calls in other apps | After the trial, only for apps where Decline works each time | r2.7 |
+| When calls in other apps are released | After 1.0.0. New access to all notifications could make Google's review for production harder | r2.7 |
+| Notification access together with internet access | Not in the same version without a new look at privacy: today nothing can leave the phone, because Solace has no internet access | r2.7 and r3.0 |
 | Cost of voicemail | Only if the carrier confirms that it costs nothing | Voicemail |
 | Internet access | Used for the backup only. Otherwise, save an encrypted file by hand | r3.0 |
 | A password for the backup | Optional. Without it, whoever controls the Google account can open the backup | r3.0 |
